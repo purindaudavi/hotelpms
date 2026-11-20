@@ -83,6 +83,7 @@ export function useReservationActions(options: UseReservationActionsOptions) {
         booking = await updateReservation(propertyId, { ...draft, status: existing.status });
       }
 
+      const pendingStayExtension = booking.pendingStayExtension;
       booking = await applyReservationStatus(
         propertyId,
         booking,
@@ -113,7 +114,13 @@ export function useReservationActions(options: UseReservationActionsOptions) {
       } else {
         setToast(`Reservation ${existing ? "updated" : "created"} in MongoDB`);
       }
-      return { ok: true, reservation: booking };
+      return {
+        ok: true,
+        reservation: {
+          ...booking,
+          pendingStayExtension: ["Confirmed", "Checked-in"].includes(booking.status) ? pendingStayExtension : undefined
+        }
+      };
     } catch (error) {
       return { ok: false, error: getBookingsApiErrorMessage(error) };
     }

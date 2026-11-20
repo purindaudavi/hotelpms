@@ -85,11 +85,6 @@ export type EventBooking = {
   status: "Confirmed" | "Tentative" | "Blocked";
 };
 
-export type CrossBookLink = {
-  primaryRoom: string;
-  blockedRooms: string[];
-};
-
 export type MovementKind = "arrivals" | "departures" | "in-house";
 
 export type TravelAgent = {

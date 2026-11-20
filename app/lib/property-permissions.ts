@@ -1,7 +1,9 @@
 import type { PropertyRole } from "./property-workspaces";
 
-const frontDeskPages = new Set(["dashboard", "front-desk", "reservation/bookings", "reservation/arrivals", "reservation/departures", "reservation/in-house", "reservation/guest-profile", "reservation/travel-agents", "rooms-rates/rooms", "rooms-rates/rates", "rooms-rates/inventory", "housekeeping/board", "housekeeping/information", "financials/invoices"]);
+const frontDeskPages = new Set(["dashboard", "front-desk", "reservation/bookings", "reservation/cross-booking", "reservation/arrivals", "reservation/departures", "reservation/in-house", "reservation/guest-profile", "reservation/travel-agents", "rooms-rates/rooms", "rooms-rates/rates", "rooms-rates/inventory", "housekeeping/board", "housekeeping/information", "financials/invoices"]);
 export function canOpenPropertyPage(role: PropertyRole | "demo" | null, permissions: string[], path: string) {
+  // Temporarily hide the unfinished import feature from navigation and direct URLs.
+  if (path === "settings/data-import") return false;
   if (path === "settings/activity-logs") return role === "owner" || role === "administrator";
   if (path === "money-requests") return ["owner", "administrator", "finance", "front_desk", "housekeeping"].includes(role || "");
   if (path === "financials-2") return ["owner", "administrator", "finance"].includes(role || "") || (role === "member" && permissions.includes("operations.manage"));

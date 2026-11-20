@@ -11,16 +11,16 @@ import { RatePlan, ReservationForm, ReservationRoomDraft } from "../types";
 import { IconButton } from "./controls";
 import { CheckoutReviewDialog } from "./checkout-review-dialog";
 import { InputField, SelectField, TextAreaField } from "./form-fields";
-import { useCrossBookingLinks } from "@/app/components/hooks/use-cross-booking-links";
 import { roomTypeAvailability } from "@/app/lib/business-block-repository";
 import type { BusinessBlock, TravelAgent } from "../../reservation/types";
-import { crossBookedRoomCodes, roomsAreCrossBooked } from "@/app/lib/cross-booking";
 import { getTravelAgentApiErrorMessage, getTravelAgents } from "@/app/lib/travel-agent-api";
 import type { RoomTypeRecord } from "../../rooms-rates/types";
 import { getMealAllocations } from "@/app/lib/property-api";
 import type { MealAllocation } from "../../settings/property/property-types";
 
-type SaveResult = { ok: true } | { ok: false; error: string };
+import { getApiErrorMessage } from "@/app/lib/api";
+import { createStayExtensionDraft, type PendingStayExtension } from "@/app/lib/financial-documents-api";
+import type { ReservationSaveResult as SaveResult } from "../use-reservation-actions";
 
 type ReservationEditorProps = {
   propertyId: string;
@@ -43,7 +43,6 @@ type ReservationEditorProps = {
 export function ReservationEditor(props: ReservationEditorProps) {
   const frontDesk = usePropertyAccess().role === "front_desk";
   const { propertyId, booking, initialForm, reservations, roomList, roomTypes, businessBlocks, ratePlans, setRatePlans, homeCurrency, defaultDate, onClose, onSave, onDelete, setToast } = props;
-  const { links: crossBookLinks } = useCrossBookingLinks(propertyId);
   const [travelAgents, setTravelAgents] = useState<TravelAgent[]>([]);
   const [travelAgentsLoading, setTravelAgentsLoading] = useState(true);
   const [travelAgentsError, setTravelAgentsError] = useState("");
@@ -55,6 +54,14 @@ export function ReservationEditor(props: ReservationEditorProps) {
   const [expanded, setExpanded] = useState(false);
   const submitLock = useRef(false);
   const [error, setError] = useState("");
+  const [extension, setExtension] = useState<PendingStayExtension>();
+  const [extensionInvoice, setExtensionInvoice] = useState("");
+  const [creatingExtension, setCreatingExtension] = useState(false);
+  const extensionLock = useRef(false);
+  const extensionNotice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (extension || extensionInvoice) extensionNotice.current?.scrollIntoView({ block: "nearest" });
+  }, [extension, extensionInvoice]);
   const [checkoutForm, setCheckoutForm] = useState<ReservationForm | null>(null);
   const [rateDialogOpen, setRateDialogOpen] = useState(false);
   const [editingLineId, setEditingLineId] = useState(form.roomLines[0]?.id ?? "");
@@ -122,12 +129,6 @@ export function ReservationEditor(props: ReservationEditorProps) {
     });
     return () => { cancelled = true; };
   }, [form.checkIn, form.checkOut, form.isDayRoom, propertyId, quoteEnabled, quotedRoomLines, selectedPlan]);
-
-  function crossBookConflict(roomCode: string, checkIn: string, checkOut: string) {
-    return crossBookedRoomCodes(crossBookLinks, roomCode).find((linkedRoom) =>
-      roomHasOverlap(reservations, linkedRoom, checkIn, checkOut, booking?.id)
-    );
-  }
 
   function update<K extends keyof ReservationForm>(key: K, value: ReservationForm[K]) {
     if (["checkIn", "checkOut", "nights", "isDayRoom"].includes(String(key))) setQuoteEnabled(true);
@@ -214,11 +215,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
           unavailableReason = `${room.housekeeping.toLowerCase()} housekeeping`;
         } else if (!currentAssignment && roomHasOverlap(reservations, room.code, form.checkIn, checkOut, booking?.id)) {
           unavailableReason = "reserved for these dates";
-        } else if (!currentAssignment && crossBookConflict(room.code, form.checkIn, checkOut)) {
-          unavailableReason = "linked room is reserved";
-        } else if (!currentAssignment && form.roomLines.some((other) => other.id !== line.id && (
-          other.roomNumber === room.code || roomsAreCrossBooked(crossBookLinks, other.roomNumber, room.code)
-        ))) {
+        } else if (!currentAssignment && form.roomLines.some((other) => other.id !== line.id && other.roomNumber === room.code)) {
           unavailableReason = "already selected";
         }
 
@@ -309,13 +306,6 @@ export function ReservationEditor(props: ReservationEditorProps) {
     }
     const assignedRoomNumbers = form.roomLines.map((line) => line.roomNumber).filter(Boolean);
     if (new Set(assignedRoomNumbers).size !== assignedRoomNumbers.length) return "The same physical room cannot be assigned twice.";
-    for (const line of form.roomLines) {
-      if (!line.roomNumber) continue;
-      const linkedLine = form.roomLines.find((other) =>
-        other.id !== line.id && other.roomNumber && roomsAreCrossBooked(crossBookLinks, line.roomNumber, other.roomNumber)
-      );
-      if (linkedLine) return `Rooms ${line.roomNumber} and ${linkedLine.roomNumber} are cross-booked and cannot be assigned together.`;
-    }
     if (!form.businessBlockId) {
       const dates = stayDates(form.checkIn, form.isDayRoom ? addDays(form.checkIn, 1) : form.checkOut);
       const counts = form.roomLines.reduce<Record<string, number>>((result, line) => ({ ...result, [line.roomType]: (result[line.roomType] || 0) + 1 }), {});
@@ -350,8 +340,6 @@ export function ReservationEditor(props: ReservationEditorProps) {
       if (physicalRoomRequired && !savedOnExisting && room.housekeeping !== "Clean") return `Room ${line.roomNumber} must be clean before check-in.`;
       if (line.isFoc && !line.focReason.trim()) return `Enter a complimentary reason for room ${line.roomNumber}.`;
       if (roomHasOverlap(reservations, line.roomNumber, form.checkIn, form.isDayRoom ? addDays(form.checkIn, 1) : form.checkOut, booking?.id)) return `Room ${line.roomNumber} overlaps another active reservation.`;
-      const linkedConflict = crossBookConflict(line.roomNumber, form.checkIn, form.isDayRoom ? addDays(form.checkIn, 1) : form.checkOut);
-      if (linkedConflict) return `Room ${line.roomNumber} is unavailable because cross-booked room ${linkedConflict} has an overlapping reservation.`;
     }
     if (form.sendEmail && !isValidEmail(form.email)) return "Enter a valid guest email before sending confirmation.";
     return "";
@@ -359,7 +347,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitLock.current) return;
+    if (submitLock.current || extensionLock.current) return;
     if (frontDesk && (quoteLoading || quoteError)) { setError(quoteError || "Wait for the rate quote before saving."); return; }
     const validationError = validate();
     if (validationError) { setError(validationError); return; }
@@ -376,10 +364,31 @@ export function ReservationEditor(props: ReservationEditorProps) {
     try {
       const result = await onSave(value);
       if (!result.ok) setError(result.error);
+      else {
+        setExtension(result.reservation.pendingStayExtension);
+        setExtensionInvoice("");
+      }
       return result;
     } finally {
       submitLock.current = false;
       setSaving(false);
+    }
+  }
+
+  async function createExtensionInvoice() {
+    if (!extension || extensionLock.current || submitLock.current) return;
+    extensionLock.current = true;
+    setCreatingExtension(true);
+    setError("");
+    try {
+      const invoice = await createStayExtensionDraft(propertyId, extension);
+      setExtensionInvoice(invoice.invoice_no);
+      setExtension(undefined);
+    } catch (failure) {
+      setError(getApiErrorMessage(failure, "Could not create the stay extension draft."));
+    } finally {
+      extensionLock.current = false;
+      setCreatingExtension(false);
     }
   }
 
@@ -399,6 +408,21 @@ export function ReservationEditor(props: ReservationEditorProps) {
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {form.businessBlockId ? <div className="mb-3 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800">Linked Business Block reservation. Saving updates pickup and remaining counts automatically.</div> : null}
           {error ? <div role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
+          {(extension || extensionInvoice) && (
+            <div ref={extensionNotice} role="status" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+              <p className="font-semibold">
+                {extension
+                  ? `Stay extended by ${extension.nights} ${extension.nights === 1 ? "night" : "nights"}. ${new Intl.NumberFormat("en-US", { style: "currency", currency: extension.currency, currencyDisplay: "code" }).format(extension.amount)} to invoice.`
+                  : `Invoice ${extensionInvoice} is ready in Financials for review.`}
+              </p>
+              {extension && (
+                <button type="button" disabled={saving || creatingExtension} onClick={() => void createExtensionInvoice()}
+                  className="rounded-md bg-emerald-700 px-3 py-2 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">
+                  {creatingExtension ? "Creating…" : "Create Draft Invoice"}
+                </button>
+              )}
+            </div>
+          )}
           <section className="rounded-md bg-slate-50 p-3"><div className="grid gap-3 lg:grid-cols-4">
             <SelectField
               label="Booking Source"
@@ -469,7 +493,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
           </div>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.checkInNow} onChange={(e) => update("checkInNow", e.target.checked)} />Check in guest immediately</label><label className={`flex items-center gap-2 text-sm ${isValidEmail(form.email) ? "text-slate-600" : "text-slate-400"}`}><input type="checkbox" disabled={!isValidEmail(form.email)} checked={form.sendEmail} onChange={(e) => update("sendEmail", e.target.checked)} />Send confirmation email to guest</label><div className="flex gap-2">{booking && !frontDesk ? <button type="button" disabled={saving} className="rounded-md border border-red-200 px-4 text-sm text-red-600 disabled:opacity-60" onClick={() => { if (window.confirm("Delete this reservation?")) void onDelete(booking.id); }}>Delete</button> : null}<button type="submit" disabled={saving} className="reservation-primary-action h-12 rounded-md bg-ink px-8 text-sm font-semibold text-white disabled:opacity-60">{saving ? "Saving..." : booking ? "Update" : "Reserve"}</button></div></footer>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.checkInNow} onChange={(e) => update("checkInNow", e.target.checked)} />Check in guest immediately</label><label className={`flex items-center gap-2 text-sm ${isValidEmail(form.email) ? "text-slate-600" : "text-slate-400"}`}><input type="checkbox" disabled={!isValidEmail(form.email)} checked={form.sendEmail} onChange={(e) => update("sendEmail", e.target.checked)} />Send confirmation email to guest</label><div className="flex gap-2">{booking && !frontDesk ? <button type="button" disabled={saving || creatingExtension} className="rounded-md border border-red-200 px-4 text-sm text-red-600 disabled:opacity-60" onClick={() => { if (window.confirm("Delete this reservation?")) void onDelete(booking.id); }}>Delete</button> : null}<button type="submit" disabled={saving || creatingExtension} className="reservation-primary-action h-12 rounded-md bg-ink px-8 text-sm font-semibold text-white disabled:opacity-60">{saving ? "Saving..." : booking ? "Update" : "Reserve"}</button></div></footer>
       </form>
       {rateDialogOpen && !frontDesk ? <RatePlanDialog propertyId={propertyId} homeCurrency={homeCurrency} defaultDate={defaultDate} roomTypes={roomTypes} onClose={() => setRateDialogOpen(false)} onCreate={(plan) => { setRatePlans((current) => [...current, plan]); if (plan.active) applyRatePlan(plan); setRateDialogOpen(false); }} /> : null}
     </div>

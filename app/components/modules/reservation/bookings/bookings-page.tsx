@@ -146,7 +146,11 @@ export function BookingsPage(props: ReservationModuleProps & { initialReference?
         ...refreshed.logs
       ]);
     }
-    closeReservationEditor(); setSelectedBookingId(result.reservation.id); return { ok: true as const };
+    if (!result.reservation.pendingStayExtension) {
+      closeReservationEditor();
+      setSelectedBookingId(result.reservation.id);
+    }
+    return result;
   }
   async function removeReservation(bookingId: string) {
     await reservationActions.removeReservation(bookingId);

@@ -36,10 +36,11 @@ export type TransactionListResponse = {
 
 export async function listFinancialTransactions(
   propertyId: string,
-  params: { page?: number; limit?: number; status?: BackendTransactionStatus | "all"; dateFrom?: string; dateTo?: string } = {}
+  params: { page?: number; limit?: number; status?: BackendTransactionStatus | "all"; dateFrom?: string; dateTo?: string; mine?: boolean; signal?: AbortSignal } = {}
 ) {
-  const { dateFrom, dateTo, ...query } = params;
+  const { dateFrom, dateTo, signal, ...query } = params;
   const response = await api.get<TransactionListResponse>("/transactions", {
+    signal,
     params: { property_id: propertyId, status: "all", limit: 100, ...query, date_from: dateFrom || undefined, date_to: dateTo || undefined }
   });
   return response.data;

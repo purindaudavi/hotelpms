@@ -4,6 +4,7 @@ import { RecordedFundsCard } from "../money-requests-page";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileText, Filter, Loader2, Plus, RefreshCw, Search, WalletCards } from "lucide-react";
 import { api, getApiErrorMessage } from "@/app/lib/api";
+import { getPendingStayExtensions, type PendingStayExtension } from "@/app/lib/financial-documents-api";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import { InvoiceDrawer } from "@/app/components/modules/financials/financial-documents-page";
 import { ProfitLossPage } from "@/app/components/modules/financials/profit&loss";
@@ -31,6 +32,8 @@ export function Financials2Page({ propertyId, setToast }: Props) {
   const canApprove = ["owner", "administrator"].includes(access.role || "");
   const canVoidCosts = canApprove || access.permissions.includes("operations.manage");
   const [data, setData] = useState<FinanceData>(emptyFinanceData);
+  const [extensions, setExtensions] = useState<PendingStayExtension[]>([]);
+  const [extensionError, setExtensionError] = useState("");
   const [tab, setTab] = useState<Tab>("activity"); const [search, setSearch] = useState(""); const [from, setFrom] = useState(""); const [to, setTo] = useState(""); const [currency, setCurrency] = useState("all");
   const [direction, setDirection] = useState("all"); const [kind, setKind] = useState("all"); const [state, setState] = useState("all"); const [billStatus, setBillStatus] = useState("all"); const [unpaidGroup, setUnpaidGroup] = useState<"guests" | "suppliers">("guests"); const [overdueOnly, setOverdueOnly] = useState(false);
   const [page, setPage] = useState(1); const [pageSize, setPageSize] = useState(10); const [loading, setLoading] = useState(true); const [errors, setErrors] = useState<string[]>([]); const [updated, setUpdated] = useState("");
@@ -40,10 +43,18 @@ export function Financials2Page({ propertyId, setToast }: Props) {
     request.current?.abort(); const controller = new AbortController(); request.current = controller;
     setLoading(true); setErrors([]);
     const entries = [["invoices", "/invoices"], ["credits", "/credits"], ["refunds", "/refunds"], ["withdrawals", "/withdrawals"], ["purchases", "/purchases"], ["expenses", "/expenses"], ["transactions", "/transactions"]] as const;
-    const results = await Promise.allSettled(entries.map(([key, path]) => readPages(path, key, propertyId, controller.signal)));
+    const [results, extensionResult] = await Promise.all([
+      Promise.allSettled(entries.map(([key, path]) => readPages(path, key, propertyId, controller.signal))),
+      getPendingStayExtensions(propertyId, controller.signal).then(
+        values => ({ values, error: "" }),
+        failure => ({ values: [], error: getApiErrorMessage(failure, "Could not load pending stay extensions. Refresh to retry.") })
+      )
+    ]);
     if (controller.signal.aborted) return;
     const next = { ...emptyFinanceData }, failures: string[] = [];
     results.forEach((result, i) => { const key = entries[i][0]; if (result.status === "fulfilled") Object.assign(next, { [key]: result.value }); else failures.push(`${pretty(key)}: ${getApiErrorMessage(result.reason, "Could not load records. Refresh to retry.")}`); });
+    setExtensions(extensionResult.values);
+    setExtensionError(extensionResult.error);
     setData(next); setErrors(failures); setUpdated(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })); setLoading(false);
   }, [propertyId]);
   useEffect(() => { void refresh(); return () => request.current?.abort(); }, [refresh]);
@@ -76,7 +87,7 @@ export function Financials2Page({ propertyId, setToast }: Props) {
   }
 
   return <main className="financials2-page min-w-0 space-y-6 p-4 text-ink lg:p-7">
-    <header className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex flex-wrap items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50"><WalletCards size={23} /></span><h1 className="text-3xl font-bold tracking-tight">Financials 2</h1><span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300">Comparison view</span></div><p className="mt-3 text-sm text-slate-500">Payments, bills and balances in one place.</p><Link href={`/properties/${propertyId}/financials/transactions`} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-blue-600"><ArrowLeftRight size={14} />Compare with original Financials</Link></div><div className="flex flex-wrap items-center gap-2"><button onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-semibold disabled:opacity-50"><RefreshCw size={16} className={loading ? "animate-spin" : ""} />Refresh</button><button onClick={exportView} disabled={loading || Boolean(errors.length) || dateInvalid} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-semibold disabled:opacity-50"><Download size={16} />Export CSV</button><div className="relative"><button aria-expanded={menu} aria-haspopup="menu" onClick={event => { event.stopPropagation(); setMenu(value => !value); }} disabled={loading || Boolean(errors.length)} className={`${primaryClass} inline-flex items-center gap-2`}><Plus size={17} />Add Record<ChevronDown size={14} /></button>{menu && <div role="menu" aria-label="Add financial record" className="absolute right-0 z-20 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-white p-1 shadow-xl">{([["payment", "Receive guest payment"], ["new-invoice", "Create guest invoice"], ["credit", "Create credit note"], ["refund", "Record guest refund"], ["withdrawal", "Request money"], ["expense", "Record paid expense"], ["purchase", "Record a bill"]] as Array<[CreateAction, string]>).map(([value, label]) => <button role="menuitem" key={value} onClick={() => { setMenu(false); if (value === "withdrawal") { window.location.href = `/properties/${propertyId}/money-requests`; return; } setCreate(value); }} className="block w-full rounded-lg px-3 py-2.5 text-left text-sm hover:bg-slate-50">{label}</button>)}</div>}</div></div></header>
+    <header className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex flex-wrap items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50"><WalletCards size={23} /></span><h1 className="text-3xl font-bold tracking-tight">Financials 2</h1><span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300">Comparison view</span></div><p className="mt-3 text-sm text-slate-500">Payments, bills and balances in one place.</p><Link href={`/properties/${propertyId}/financials/transactions`} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-blue-600"><ArrowLeftRight size={14} />Compare with original Financials</Link></div><div className="flex flex-wrap items-center gap-2"><button onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-semibold disabled:opacity-50"><RefreshCw size={16} className={loading ? "animate-spin" : ""} />Refresh</button><button onClick={exportView} disabled={loading || Boolean(errors.length) || dateInvalid} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-semibold disabled:opacity-50"><Download size={16} />Export CSV</button><div className="relative"><button aria-expanded={menu} aria-haspopup="menu" onClick={event => { event.stopPropagation(); setMenu(value => !value); }} disabled={loading || Boolean(errors.length)} className={`${primaryClass} relative inline-flex items-center gap-2`}><Plus size={17} />Add Record{extensions.length > 0 && <PendingExtensionDot count={extensions.length} className="absolute -left-1 -top-1" />}<ChevronDown size={14} /></button>{menu && <div role="menu" aria-label="Add financial record" className="absolute right-0 z-20 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-white p-1 shadow-xl">{([["payment", "Receive guest payment"], ["new-invoice", "Create guest invoice"], ["credit", "Create credit note"], ["refund", "Record guest refund"], ["withdrawal", "Request money"], ["expense", "Record paid expense"], ["purchase", "Record a bill"]] as Array<[CreateAction, string]>).map(([value, label]) => <button role="menuitem" key={value} onClick={() => { setMenu(false); if (value === "withdrawal") { window.location.href = `/properties/${propertyId}/money-requests`; return; } setCreate(value); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-slate-50">{label}{value === "new-invoice" && extensions.length > 0 && <PendingExtensionDot count={extensions.length} />}</button>)}</div>}</div></div></header>
 
     {["owner", "administrator"].includes(access.role || "") && <RecordedFundsCard propertyId={propertyId} refreshKey={updated} />}
     {errors.length > 0 && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"><p className="font-semibold">Some financial records could not be loaded. Refresh before recording changes.</p><ul className="mt-2 list-disc space-y-1 pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
@@ -102,7 +113,7 @@ export function Financials2Page({ propertyId, setToast }: Props) {
       </div>
     </section>
     {create && ["payment", "credit", "refund"].includes(create) && <InvoicePicker action={create as InvoiceAction} invoices={data.invoices} onClose={() => setCreate(null)} onChoose={selectInvoice} />}
-    {create === "new-invoice" && <NewInvoice propertyId={propertyId} onClose={() => setCreate(null)} onCreated={invoice => { created("Draft invoice created."); selectInvoice(invoice._id); }} />}
+    {create === "new-invoice" && <NewInvoice propertyId={propertyId} invoices={data.invoices} extensions={extensions} extensionError={extensionError} canOverride={access.role === "owner"} onClose={() => setCreate(null)} onViewInvoices={() => { setCreate(null); setTab("invoices"); }} onCreated={invoice => { created("Draft invoice created."); selectInvoice(invoice._id); }} />}
     {(create === "expense" || create === "purchase") && <CostForm propertyId={propertyId} kind={create} onClose={() => setCreate(null)} onSaved={() => created(create === "expense" ? "Expense recorded." : "Bill recorded.")} />}
     {create === "withdrawal" && <CreateWithdrawalDialog propertyId={propertyId} setToast={setToast} onClose={() => setCreate(null)} onCreated={async message => created(message)} />}
     {selected?.kind === "invoice" && <InvoiceDrawer key={selected.id} propertyId={propertyId} invoiceId={selected.id} setToast={setToast} onClose={() => setSelected(null)} onChanged={changed} />}
@@ -114,6 +125,13 @@ export function Financials2Page({ propertyId, setToast }: Props) {
     {selected?.kind === "expense" && selectedExpense && <ExpenseDetails key={selected.id} propertyId={propertyId} expense={selectedExpense} canVoid={canVoidCosts} onClose={() => setSelected(null)} onSaved={closedAfterSave} />}
     {selected && selected.kind !== "invoice" && selected.kind !== "credit_note" && selected.kind !== "refund" && selected.kind !== "withdrawal" && !(selected.kind === "payment" && selected.invoiceId) && !(["purchase", "supplier_payment"].includes(selected.kind) && selectedPurchase) && !(selected.kind === "expense" && selectedExpense) && selectedActivity && <Sheet title={selectedActivity.number} subtitle={kindNames[selectedActivity.kind]} onClose={() => setSelected(null)}><div className="space-y-4"><Status value={selectedActivity.status} /><p className="text-3xl font-bold">{money(selectedActivity.amount, selectedActivity.currency)}</p><p>{selectedActivity.description}</p><p className="text-sm text-slate-500">{dateLabel(selectedActivity.date)} · {selectedActivity.actor} · {selectedActivity.reference}</p>{selectedActivity.kind === "night_audit" && <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">This is a Night Audit posting, not a recorded guest payment. It is excluded from this view’s cash totals.</p>}</div></Sheet>}
   </main>;
+}
+
+function PendingExtensionDot({ count, className = "" }: { count: number; className?: string }) {
+  return <span className={`inline-flex ${className}`} title={`${count} pending stay ${count === 1 ? "extension" : "extensions"}`}>
+    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-500 ring-1 ring-white/70" />
+    <span className="sr-only">{count} pending stay {count === 1 ? "extension" : "extensions"}</span>
+  </span>;
 }
 
 function directionLabel(item: Activity) { return ["pending", "draft"].includes(item.status) ? "Not posted" : item.direction === "in" ? "Money In" : item.direction === "out" ? "Money Out" : item.direction === "review" ? "Review" : "Non-cash"; }

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { LucideIcon } from "lucide-react";
+import { WorkspaceLoading } from "@/app/components/workspace-loading";
 import { appName } from "@/app/data/pms-data";
 import { useColorScheme } from "@/app/components/hooks/use-color-scheme";
 import { getAuthErrorMessage, loginUser, registerUser } from "@/app/lib/auth-api";
@@ -31,6 +32,7 @@ const rememberedEmailKey = "staypilot-remembered-email";
 const workspacePath = "/properties/demo/dashboard";
 
 type AuthMode = "login" | "register";
+type AuthProgress = "idle" | "signing-in" | "opening-workspace" | "registering";
 type MessageType = "info" | "success" | "error";
 
 const initialRegisterForm = {
@@ -49,7 +51,8 @@ export default function LoginPage() {
   const [registerForm, setRegisterForm] = useState(initialRegisterForm);
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState<AuthProgress>("idle");
+  const loading = progress !== "idle";
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<MessageType>("info");
 
@@ -76,12 +79,14 @@ export default function LoginPage() {
     }
 
     if (hasStoredWorkspaceSession()) {
+      setProgress("opening-workspace");
       void workspaceDestination().then((path) => router.replace(path)).catch(() => router.replace("/properties"));
     }
   }, [router]);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
     showMessage("", "info");
 
     if (!email.trim() || !password) {
@@ -89,7 +94,7 @@ export default function LoginPage() {
       return;
     }
 
-    setLoading(true);
+    setProgress("signing-in");
     try {
       await loginUser({ email: email.trim(), password });
       if (rememberMe) {
@@ -97,16 +102,17 @@ export default function LoginPage() {
       } else {
         window.localStorage.removeItem(rememberedEmailKey);
       }
+      setProgress("opening-workspace");
       router.push(await workspaceDestination().catch(() => "/properties"));
     } catch (error) {
+      setProgress("idle");
       showMessage(getAuthErrorMessage(error, "Sign in failed. Check your email and password."), "error");
-    } finally {
-      setLoading(false);
     }
   }
 
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
     showMessage("", "info");
 
     const name = registerForm.name.trim();
@@ -127,7 +133,7 @@ export default function LoginPage() {
       return;
     }
 
-    setLoading(true);
+    setProgress("registering");
     try {
       const result = await registerUser({
         name,
@@ -143,12 +149,13 @@ export default function LoginPage() {
     } catch (error) {
       showMessage(getAuthErrorMessage(error, "Registration failed. Try another email address."), "error");
     } finally {
-      setLoading(false);
+      setProgress("idle");
     }
   }
 
   function openDemoWorkspace() {
     storeDemoSession();
+    setProgress("opening-workspace");
     router.push(workspacePath);
   }
 
@@ -160,6 +167,8 @@ export default function LoginPage() {
     setMessage(text);
     setMessageType(type);
   }
+
+  if (progress === "opening-workspace") return <WorkspaceLoading />;
 
   const panelTitle = authMode === "login" ? "Welcome back" : "Create your account";
   const panelSubtitle = authMode === "login"
@@ -235,10 +244,10 @@ export default function LoginPage() {
             <Building2 className="size-9 text-[#087cff]" strokeWidth={1.8} />
           </span>
 
-          <div className="login-mode-switch mt-6 flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+          <fieldset disabled={loading} className="login-mode-switch mt-6 flex rounded-lg border border-slate-200 bg-slate-50 p-1">
             <ModeButton active={authMode === "login"} icon={LogIn} label="Sign in" onClick={() => setAuthMode("login")} />
             <ModeButton active={authMode === "register"} icon={UserPlus} label="Register" onClick={() => setAuthMode("register")} />
-          </div>
+          </fieldset>
 
           <h2 className="login-panel-title mt-6 text-[35px] font-bold leading-none tracking-tight text-[#071635]">
             {panelTitle}
@@ -295,7 +304,7 @@ export default function LoginPage() {
                 disabled={loading}
                 type="submit"
               >
-                {loading ? "Signing in..." : "Sign in"}
+                <span aria-live="polite">{loading ? "Signing in..." : "Sign in"}</span>
               </button>
             </form>
           ) : (
@@ -358,6 +367,7 @@ export default function LoginPage() {
 
           <button
             className="login-demo-button flex h-[50px] w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#102044] transition hover:border-blue-300 hover:bg-blue-50/50"
+            disabled={loading}
             onClick={openDemoWorkspace}
             type="button"
           >

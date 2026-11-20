@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { usePropertyAccess } from "./property-access-gate";
 import {
   Activity,
@@ -17,16 +17,17 @@ import {
   X
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { FinancialTransaction } from "@/app/data/pms-data";
+import { canOpenPropertyPage } from "@/app/lib/property-permissions";
+import { propertyRoleLabel } from "@/app/lib/property-workspaces";
 import { getAuthErrorMessage, resetPassword } from "@/app/lib/auth-api";
 import { getUserInitials, type SessionUser } from "@/app/lib/current-user";
 import {
-  listAllFinancialTransactions,
+  listFinancialTransactions,
   type BackendFinancialTransaction
 } from "@/app/lib/transactions-api";
 import {
   listWithdrawals,
-  type Withdrawal
+  type WithdrawalListResponse
 } from "@/app/lib/withdrawals-api";
 
 type CurrentUserProfileDrawerProps = {
@@ -38,20 +39,10 @@ type CurrentUserProfileDrawerProps = {
   propertyId: string;
   propertyName: string;
   currency: string;
-  cachedTransactions: FinancialTransaction[];
+  accessibleModules: string[];
 };
 
-const permissions = [
-  "Dashboard",
-  "Front Desk",
-  "Reservations",
-  "Rooms & Rates",
-  "Housekeeping",
-  "Financials",
-  "Reports",
-  "Settings",
-  "Night Audit"
-] as const;
+type FinancialResult<T> = { key: string; data: T | null };
 
 export function CurrentUserProfileDrawer({
   open,
@@ -62,12 +53,18 @@ export function CurrentUserProfileDrawer({
   propertyId,
   propertyName,
   currency,
-  cachedTransactions
+  accessibleModules
 }: CurrentUserProfileDrawerProps) {
-  const housekeepingOnly = usePropertyAccess().role === "housekeeping";
-  const [transactions, setTransactions] = useState<BackendFinancialTransaction[]>([]);
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { role, permissions } = usePropertyAccess();
+  const roleLabel = propertyRoleLabel(role);
+  const authenticated = user.mode !== "demo" && role !== "demo";
+  const showActivity = authenticated && canOpenPropertyPage(role, permissions, "financials/transactions");
+  const showWithdrawals = authenticated && (role === "owner" || role === "administrator");
+  const financialKey = propertyId + ":" + user.id;
+  const [activity, setActivity] = useState<FinancialResult<BackendFinancialTransaction[]> | null>(null);
+  const [withdrawalSummary, setWithdrawalSummary] = useState<FinancialResult<WithdrawalListResponse["totals"]> | null>(null);
+  const personalActivity = activity?.key === financialKey ? activity.data : undefined;
+  const withdrawalTotals = withdrawalSummary?.key === financialKey ? withdrawalSummary.data : undefined;
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -76,33 +73,32 @@ export function CurrentUserProfileDrawer({
   const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
-    if (!open || housekeepingOnly) return;
+    if (!open) return;
 
-    let cancelled = false;
-    setLoading(true);
+    const controller = new AbortController();
+    setActivity(null);
+    setWithdrawalSummary(null);
+    if (showActivity) {
+      void listFinancialTransactions(propertyId, { mine: true, limit: 6, signal: controller.signal })
+        .then(({ transactions }) => {
+          if (!controller.signal.aborted) setActivity({ key: financialKey, data: transactions });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setActivity({ key: financialKey, data: null });
+        });
+    }
+    if (showWithdrawals) {
+      void listWithdrawals(propertyId, { mine: true, status: "completed", limit: 1, signal: controller.signal })
+        .then(({ totals }) => {
+          if (!controller.signal.aborted) setWithdrawalSummary({ key: financialKey, data: totals });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setWithdrawalSummary({ key: financialKey, data: null });
+        });
+    }
 
-    Promise.all([
-      listAllFinancialTransactions(propertyId),
-      listWithdrawals(propertyId, { status: "all", limit: 100 })
-    ])
-      .then(([savedTransactions, savedWithdrawals]) => {
-        if (cancelled) return;
-        setTransactions(savedTransactions);
-        setWithdrawals(savedWithdrawals.withdrawals);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setTransactions([]);
-        setWithdrawals([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, propertyId, housekeepingOnly]);
+    return () => controller.abort();
+  }, [open, showActivity, showWithdrawals, propertyId, financialKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -112,42 +108,6 @@ export function CurrentUserProfileDrawer({
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose, open]);
-
-  const personalTransactions = useMemo(() => {
-    const email = user.email.toLowerCase();
-    const name = user.name.toLowerCase();
-    return transactions
-      .filter((item) => {
-        const actorEmail = item.created_by?.email?.toLowerCase() || "";
-        const actorName = item.created_by?.name?.toLowerCase() || "";
-        return actorEmail === email || actorName === name;
-      })
-      .sort((left, right) => Date.parse(right.transaction_date) - Date.parse(left.transaction_date));
-  }, [transactions, user.email, user.name]);
-
-  const fallbackActivity = useMemo(() => {
-    const email = user.email.toLowerCase();
-    const name = user.name.toLowerCase();
-    return cachedTransactions
-      .filter((item) => {
-        const actor = item.createdBy.toLowerCase();
-        return actor === email || actor === name;
-      })
-      .sort((left, right) => Date.parse(right.date) - Date.parse(left.date))
-      .slice(0, 6);
-  }, [cachedTransactions, user.email, user.name]);
-
-  const ownerWithdrawals = useMemo(
-    () => withdrawals.filter((item) => item.status === "completed" && (
-      item.paid_to.toLowerCase() === user.name.toLowerCase() ||
-      item.recorded_by?.email?.toLowerCase() === user.email.toLowerCase()
-    )),
-    [user.email, user.name, withdrawals]
-  );
-
-  const withdrawalTotal = ownerWithdrawals
-    .filter((item) => item.currency === currency)
-    .reduce((sum, item) => sum + item.effective_amount, 0);
 
   async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -212,13 +172,14 @@ export function CurrentUserProfileDrawer({
             </div>
             <div className="min-w-0">
               <h2 id="current-user-profile-title" className="truncate text-2xl font-bold">{user.name}</h2>
-              <p className="mt-1 text-sm font-semibold text-slate-600">{housekeepingOnly ? "Housekeeping" : user.role}</p>
+              <p className="mt-1 text-sm font-semibold text-slate-600">{roleLabel}</p>
               <p className="mt-1 truncate text-sm text-slate-500">{user.email}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onSignOut} aria-label="Sign out" className="rounded-md border border-line p-2 text-slate-500 hover:bg-slate-50">
-              <LogOut className="h-5 w-5" />
+            <button type="button" onClick={onSignOut} className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+              <span>Logout</span>
+              <LogOut aria-hidden="true" className="h-5 w-5" />
             </button>
             <button type="button" onClick={onClose} aria-label="Close profile" className="rounded-md border border-line p-2 text-slate-500 hover:bg-slate-50">
               <X className="h-5 w-5" />
@@ -231,8 +192,7 @@ export function CurrentUserProfileDrawer({
             <SectionTitle icon={UserRound} title="Profile details" />
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Detail icon={BadgeCheck} label="Employee No." value={user.empNo || "-"} />
-              <Detail icon={Activity} label="Status" value="Active" />
-              <Detail icon={Building2} label="Role" value={housekeepingOnly ? "Housekeeping" : user.role || "Staff"} />
+              <Detail icon={Building2} label="Property role" value={roleLabel || "-"} />
               <Detail icon={CalendarDays} label="Session" value={user.mode === "demo" ? "Demo workspace" : "Authenticated"} />
               <Detail icon={Mail} label="Email" value={user.email} />
               <Detail icon={Phone} label="Phone" value={user.mobile || "-"} />
@@ -246,7 +206,7 @@ export function CurrentUserProfileDrawer({
               <p className="mt-1 text-sm text-slate-500">Property ID: {propertyId}</p>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              {(housekeepingOnly ? ["My dashboard", "My housekeeping tasks"] : permissions).map((permission) => (
+              {accessibleModules.map((permission) => (
                 <span key={permission} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
                   {permission}
                 </span>
@@ -254,52 +214,39 @@ export function CurrentUserProfileDrawer({
             </div>
           </section>
 
-          {!housekeepingOnly ? <><section className="rounded-xl border border-line p-5">
-            <SectionTitle icon={CircleDollarSign} title="Owner financial activity" />
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Summary label="Completed withdrawals" value={String(ownerWithdrawals.length)} />
-              <Summary label={`Withdrawals (${currency})`} value={money(withdrawalTotal, currency)} />
+          {showWithdrawals && <section className="rounded-xl border border-line p-5">
+            <SectionTitle icon={CircleDollarSign} title="My withdrawals" />
+            <div className="mt-4">
+              {withdrawalTotals === undefined ? <EmptyActivity text="Loading withdrawals..." />
+                : withdrawalTotals === null ? <EmptyActivity text="Couldn't load withdrawals." />
+                : <div className="grid gap-3 sm:grid-cols-2">
+                  <Summary label="Completed withdrawals" value={String(withdrawalTotals.reduce((sum, item) => sum + item.count, 0))} />
+                  <Summary label={"Withdrawals (" + currency + ")"} value={money(withdrawalTotals.find((item) => item.currency === currency)?.amount ?? 0, currency)} />
+                </div>}
             </div>
-            <p className="mt-3 text-xs leading-5 text-slate-500">
-              The hotel opening balance is a property accounting figure, so it remains under Financials → Transactions and is not treated as Asiri&apos;s personal balance.
-            </p>
-          </section>
+          </section>}
 
-          <section className="rounded-xl border border-line p-5">
+          {showActivity && <section className="rounded-xl border border-line p-5">
             <SectionTitle icon={Activity} title="My recent financial actions" />
             <div className="mt-4 space-y-3">
-              {loading ? <EmptyActivity text="Loading activity..." /> : null}
-              {!loading && personalTransactions.slice(0, 6).map((item) => (
-                <article key={item._id} className="rounded-lg border border-line p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold">{transactionLabel(item.source_type)}</p>
-                      <p className="mt-1 text-sm text-slate-500">{item.description || item.source_number}</p>
+              {personalActivity === undefined ? <EmptyActivity text="Loading activity..." />
+                : personalActivity === null ? <EmptyActivity text="Couldn't load activity." />
+                : personalActivity.length === 0 ? <EmptyActivity text="No financial activity recorded for this account." />
+                : personalActivity.map((item) => (
+                  <article key={item._id} className="rounded-lg border border-line p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold">{transactionLabel(item.source_type)}</p>
+                        <p className="mt-1 text-sm text-slate-500">{item.description || item.source_number}</p>
+                      </div>
+                      <p className="shrink-0 text-sm font-semibold">{money(item.amount, item.currency)}</p>
                     </div>
-                    <p className="shrink-0 text-sm font-semibold">{money(item.amount, item.currency)}</p>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-400">{dateTime(item.transaction_date)} · {item.transaction_no}</p>
-                </article>
-              ))}
-              {!loading && personalTransactions.length === 0 && fallbackActivity.map((item) => (
-                <article key={item.id} className="rounded-lg border border-line p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold">{item.type}</p>
-                      <p className="mt-1 text-sm text-slate-500">{item.documentNo}</p>
-                    </div>
-                    <p className="shrink-0 text-sm font-semibold">{money(item.value, currency)}</p>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-400">{dateTime(item.date)} · Local cache</p>
-                </article>
-              ))}
-              {!loading && personalTransactions.length === 0 && fallbackActivity.length === 0 ? (
-                <EmptyActivity text="No activity has been recorded for this user yet." />
-              ) : null}
+                    <p className="mt-2 text-xs text-slate-400">{dateTime(item.transaction_date)} &middot; {item.transaction_no}</p>
+                  </article>
+                ))}
             </div>
-          </section>
+          </section>}
 
-          </> : null}
           <section className="rounded-xl border border-line p-5">
             <SectionTitle icon={ShieldCheck} title="Account security" />
             {user.mode === "demo" ? (

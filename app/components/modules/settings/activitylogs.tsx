@@ -7,7 +7,7 @@ import { api, getApiErrorMessage } from "@/app/lib/api";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 
 type Filters = { search: string; user: string; entity_type: string; date_from: string; date_to: string };
-type Log = { id: string; created_at: string; entity_type: string; entity_id: string; action: string; description: string;
+type Log = { id: string; created_at: string; entity_type: string; entity_id: string; action: string; description: string; audit_business_date?: string;
   actor: { user_id: string; name: string; email: string }; changes: { field: string; from: unknown; to: unknown }[] };
 type Result = { logs: Log[]; total: number; page: number; pages: number; timezone: string; entity_types: string[] };
 const emptyFilters: Filters = { search: "", user: "", entity_type: "", date_from: "", date_to: "" };
@@ -115,7 +115,9 @@ export function ActivityLogsPage({ propertyId }: { propertyId: string }) {
         <td className="w-48 whitespace-nowrap px-5 py-5"><time dateTime={log.created_at}>{time(log.created_at, data.timezone)}</time></td>
         <td className="max-w-[220px] px-5 py-5"><p className="break-words font-semibold">{log.actor.name}</p>{log.actor.email && <p className="mt-1 break-all text-xs text-slate-500">{log.actor.email}</p>}</td>
         <td className="px-5 py-5"><span className="inline-block whitespace-nowrap rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{pretty(log.entity_type)}</span></td>
-        <td className="min-w-[320px] max-w-2xl px-5 py-5"><p className="font-semibold">{pretty(log.action)}</p><p className="mt-1 whitespace-pre-wrap break-words text-slate-500">{log.description}</p>
+        <td className="min-w-[320px] max-w-2xl px-5 py-5"><p className="font-semibold">{pretty(log.action)}</p>
+          {log.audit_business_date && <p className="mt-1 text-slate-500">Audit business date <time dateTime={log.audit_business_date} className="font-semibold text-ink">{log.audit_business_date}</time></p>}
+          <p className="mt-1 whitespace-pre-wrap break-words text-slate-500">{log.description}</p>
           <details className="mt-3"><summary className="w-fit cursor-pointer font-medium text-blue-600">View details{log.changes.length ? ` (${log.changes.length} ${log.changes.length === 1 ? "change" : "changes"})` : ""}</summary><div className="mt-3 space-y-3 rounded-lg border border-line p-3"><p className="break-all text-xs text-slate-500">Record ID: {log.entity_id}</p>{log.actor.user_id && <p className="break-all text-xs text-slate-500">User ID: {log.actor.user_id}</p>}{log.changes.length ? log.changes.map((change, index) => <div key={`${change.field}-${index}`} className="border-t border-line pt-3"><p className="break-words font-semibold">{pretty(change.field)}</p><div className="mt-2 grid gap-3 sm:grid-cols-2"><div><span className="text-xs text-slate-500">Before</span><pre className="mt-1 whitespace-pre-wrap break-all font-sans text-xs">{display(change.from)}</pre></div><div><span className="text-xs text-slate-500">After</span><pre className="mt-1 whitespace-pre-wrap break-all font-sans text-xs">{display(change.to)}</pre></div></div></div>) : <p className="text-xs text-slate-500">No field comparison was saved for this event.</p>}</div></details>
         </td>
       </tr>)}</tbody></table></div> : <p className="px-5 py-14 text-center text-sm text-slate-500">{loading || filtersPending ? "Loading activities…" : error ? "Activity records could not be loaded." : "No recorded activities match these filters."}</p>}

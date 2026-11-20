@@ -3,14 +3,15 @@ import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "rea
 import { X, Search } from "lucide-react";
 import { api, getApiErrorMessage } from "@/app/lib/api";
 import { getReservations } from "@/app/lib/bookings-api";
-import { createInvoice, type Invoice } from "@/app/lib/financial-documents-api";
+import { createInvoice, createStayExtensionDraft, type Invoice, type PendingStayExtension } from "@/app/lib/financial-documents-api";
 import type { BackendPurchase, BackendExpense } from "@/app/lib/purchases-expenses-api";
 import { dateLabel, localToday, money, pretty, supplierPaymentMethod } from "./financials2-data";
+import { formatShortDate } from "../reservation/utils";
 
 export const fieldClass = "min-w-0 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60";
 export const primaryClass = "rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
 export function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="grid min-w-0 gap-2 text-sm font-medium">{label}{children}</label>; }
-export function Status({ value }: { value: string }) { return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${value === "unpaid" ? "bg-orange-100 text-orange-800 dark:bg-orange-950/50 dark:text-orange-300" : ["pending", "draft", "to_be_paid", "partially_paid"].includes(value) ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300" : value === "voided" ? "bg-slate-100 text-slate-500 dark:bg-slate-800" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"}`}>{pretty(value)}</span>; }
+export function Status({ value }: { value: string }) { return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${value === "draft" ? "bg-rose-100 text-rose-700" : value === "unpaid" ? "bg-orange-100 text-orange-800 dark:bg-orange-950/50 dark:text-orange-300" : ["pending", "to_be_paid", "partially_paid"].includes(value) ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300" : value === "voided" ? "bg-slate-100 text-slate-500 dark:bg-slate-800" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"}`}>{pretty(value)}</span>; }
 export function Sheet({ title, subtitle, children, onClose }: { title: string; subtitle?: string; children: ReactNode; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   const dismiss = useRef(onClose); dismiss.current = onClose;
@@ -41,12 +42,163 @@ export function InvoicePicker({ invoices, action, onChoose, onClose }: { invoice
   return <Sheet title={title} subtitle="Choose the invoice to open its bill and available actions." onClose={onClose}><label className="relative block"><span className="sr-only">Find an invoice</span><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input autoFocus value={search} onChange={event => setSearch(event.target.value)} className={`${fieldClass} pl-9`} placeholder="Guest, invoice or reservation" /></label><p className="my-4 text-sm text-slate-500">{action === "payment" ? "Use Record Payment on the selected invoice. Enter only the money actually received." : action === "credit" ? "Use Create Credit Note on the selected invoice. Credits reduce the bill; they do not move cash." : "Use Create Refund on the selected invoice. A refund due and an original payment are required."}</p><div className="space-y-2">{filtered.map(item => <button key={item._id} onClick={() => onChoose(item._id)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-line p-4 text-left hover:bg-slate-50"><div><p className="font-semibold">{item.billing_snapshot.name}</p><p className="text-xs text-slate-500">{item.invoice_no} · {item.reservation_no}</p></div><div className="text-right"><p className="font-semibold">{money(action === "refund" ? item.refund_due : action === "payment" ? item.balance_due : item.grand_total - item.credited_amount, item.currency)}</p><p className="text-xs text-slate-500">{action === "refund" ? "Refund due" : action === "payment" ? "To collect" : "Available to credit"}</p></div></button>)}{!filtered.length && <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-slate-500">No eligible invoices found.</p>}</div></Sheet>;
 }
 
-export function NewInvoice({ propertyId, onClose, onCreated }: { propertyId: string; onClose: () => void; onCreated: (invoice: Invoice) => void }) {
+export function NewInvoice({ propertyId, invoices, extensions, extensionError, canOverride, onClose, onCreated, onViewInvoices }: {
+  propertyId: string;
+  invoices: Invoice[];
+  extensions: PendingStayExtension[];
+  extensionError: string;
+  canOverride: boolean;
+  onClose: () => void;
+  onCreated: (invoice: Invoice) => void;
+  onViewInvoices: () => void;
+}) {
+  const [source, setSource] = useState<"extensions" | "reservations">(extensions.length ? "extensions" : "reservations");
   const [reservations, setReservations] = useState<Awaited<ReturnType<typeof getReservations>>>([]);
-  const [reservationId, setReservationId] = useState(""); const [due, setDue] = useState(""); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [loading, setLoading] = useState(true);
-  useEffect(() => { let live = true; void getReservations(propertyId).then(values => { if (live) setReservations(values.filter(item => !["Cancelled", "No Show", "Blocked"].includes(item.status))); }).catch(failure => { if (live) setError(getApiErrorMessage(failure, "Could not load reservations.")); }).finally(() => { if (live) setLoading(false); }); return () => { live = false; }; }, [propertyId]);
-  async function submit(event: FormEvent) { event.preventDefault(); if (busy) return; setBusy(true); setError(""); try { onCreated(await createInvoice(propertyId, reservationId, { dueDate: due || undefined })); } catch (failure) { setError(getApiErrorMessage(failure, "Could not create invoice.")); } finally { setBusy(false); } }
-  return <Sheet title="Create guest invoice" subtitle="Room charges come from the saved reservation." onClose={() => { if (!busy) onClose(); }}><form className="space-y-5" onSubmit={submit}><Field label="Reservation"><select required disabled={loading || busy} value={reservationId} onChange={event => setReservationId(event.target.value)} className={fieldClass}><option value="">{loading ? "Loading reservations…" : "Choose reservation"}</option>{reservations.map(item => <option key={item.id} value={item.id}>{item.resNo} · {item.guest}</option>)}</select></Field><Field label="Due date (optional)"><input type="date" value={due} onChange={event => setDue(event.target.value)} className={fieldClass} disabled={busy} /></Field><p className="text-sm text-slate-500">This creates a draft. Review it and issue it from the invoice panel. Confirmed reservations may already have an invoice.</p>{error && <p role="alert" className="text-sm text-red-600">{error}</p>}<button disabled={!reservationId || loading || busy} className={primaryClass}>{busy ? "Creating…" : "Create draft invoice"}</button></form></Sheet>;
+  const [reservationId, setReservationId] = useState("");
+  const [due, setDue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [reservationsError, setReservationsError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [override, setOverride] = useState(false);
+  const [overrideReason, setOverrideReason] = useState("");
+  const [overrideConfirmed, setOverrideConfirmed] = useState(false);
+  const showExtensions = source === "extensions";
+  const showOverride = canOverride && !showExtensions && override;
+  const selectedExtension = extensions.find(item => item.reservation_id === reservationId);
+  const stayInvoices = invoices.filter(invoice => !["voided", "credited"].includes(invoice.status) && invoice.line_items.some(line =>
+    line.source_type === "accommodation" || (line.source_type === "meal" && line.source_id?.startsWith("meal-allocation:"))
+  ));
+  const invoicedStays = new Set(stayInvoices.map(invoice => invoice.reservation_id));
+  const originalInvoices = new Map(stayInvoices.filter(invoice => !invoice.stay_override && !invoice.extension_of &&
+    ["issued", "paid", "partially_paid"].includes(invoice.status)).map(invoice => [invoice.reservation_id, invoice]));
+  const overrideDrafts = new Set(stayInvoices.filter(invoice => invoice.stay_override && invoice.status === "draft").map(invoice => invoice.reservation_id));
+  const eligibleReservations = showOverride
+    ? reservations.filter(item => item.total > 0 && originalInvoices.has(item.id) && !overrideDrafts.has(item.id))
+    : reservations.filter(item => !invoicedStays.has(item.id) && !extensions.some(extension => extension.reservation_id === item.id));
+  const selectedReservation = eligibleReservations.find(item => item.id === reservationId);
+  const originalInvoice = showOverride ? originalInvoices.get(reservationId) : undefined;
+  const canCreate = showExtensions ? Boolean(selectedExtension)
+    : Boolean(selectedReservation && (!showOverride || (originalInvoice && overrideConfirmed && overrideReason.trim())));
+  const sourceError = showExtensions ? extensionError : reservationsError;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getReservations(propertyId, controller.signal).then(values => {
+      if (!controller.signal.aborted) setReservations(values.filter(item => !["Cancelled", "No Show", "Blocked"].includes(item.status)));
+    }).catch(failure => {
+      if (!controller.signal.aborted) setReservationsError(getApiErrorMessage(failure, "Could not load reservations."));
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [propertyId]);
+
+  function resetSelection() {
+    setReservationId("");
+    setDue("");
+    setError("");
+    setOverrideReason("");
+    setOverrideConfirmed(false);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !canCreate) return;
+    setBusy(true);
+    setError("");
+    try {
+      const invoice = showExtensions && selectedExtension
+        ? await createStayExtensionDraft(propertyId, selectedExtension)
+        : await createInvoice(propertyId, reservationId, {
+            dueDate: due || undefined,
+            stayOverride: originalInvoice ? { invoiceId: originalInvoice._id, reason: overrideReason.trim() } : undefined
+          });
+      onCreated(invoice);
+    } catch (failure) {
+      setError(getApiErrorMessage(failure, "Could not create invoice."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title="Create guest invoice" onClose={() => { if (!busy) onClose(); }}>
+      <form className="space-y-5" onSubmit={submit}>
+        <div role="group" aria-label="Reservations to invoice" className="flex flex-wrap gap-1 rounded-xl border border-line bg-slate-50 p-1">
+          {([["extensions", "Pending stay extensions"], ["reservations", "Other reservations"]] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={source === value}
+              disabled={busy}
+              onClick={() => { if (source !== value) { setSource(value); setOverride(false); resetSelection(); } }}
+              className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${source === value ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {showExtensions ? (
+          extensions.length > 0 ? (
+            <Field label="Stay extension">
+              <select required disabled={busy} value={reservationId} onChange={event => { setReservationId(event.target.value); setError(""); }} className={fieldClass}>
+                <option value="">Choose a pending stay extension</option>
+                {extensions.map(item => (
+                  <option key={item.reservation_id} value={item.reservation_id}>
+                    {item.reservation_no} · {formatShortDate(item.from_date)} · {item.nights === 1 ? "Extra night" : `${item.nights} extra nights`} · {money(item.amount, item.currency)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : !extensionError && <p className="text-sm text-slate-500">No stay extensions are waiting for a draft invoice.</p>
+        ) : (
+          <>
+            {canOverride && (
+              <button type="button" aria-expanded={showOverride} disabled={busy} onClick={() => { setOverride(!showOverride); resetSelection(); }} className="text-sm font-semibold text-blue-600">
+                {showOverride ? "Back to standard invoice" : "Override: bill the full stay again"}
+              </button>
+            )}
+            {showOverride && (
+              <div className=" invoice-override-warning rounded-xl border p-4 text-sm">
+                <p className="font-semibold">This can bill the same nights twice</p>
+                <p className="mt-1">A separate draft uses the full saved stay. Issuing it adds another charge to the guest balance. The original invoice remains active.</p>
+              </div>
+            )}
+            <Field label="Reservation">
+              <select required disabled={busy || loading || !eligibleReservations.length} value={reservationId} onChange={event => { setReservationId(event.target.value); setOverrideConfirmed(false); setError(""); }} className={fieldClass}>
+                <option value="">{loading ? "Loading reservations…" : "Choose a reservation"}</option>
+                {eligibleReservations.map(item => <option key={item.id} value={item.id}>{item.resNo} · {item.guest}{showOverride && ` (${originalInvoices.get(item.id)?.invoice_no})`}</option>)}
+              </select>
+            </Field>
+            {!loading && !reservationsError && !eligibleReservations.length && <p className="text-sm text-slate-500">{showOverride ? "No reservations with an issued stay invoice are available for this override. Open existing invoices to check for drafts." : "No other reservations are eligible for a new invoice."}</p>}
+            {selectedReservation && <Field label="Due date (optional)"><input type="date" value={due} onChange={event => setDue(event.target.value)} className={fieldClass} disabled={busy} /></Field>}
+            {selectedReservation && originalInvoice && (
+              <div className="space-y-3">
+                <p className="text-sm">Existing invoice <strong>{originalInvoice.invoice_no}</strong> ({money(originalInvoice.grand_total, originalInvoice.currency)})</p>
+                <p className="text-sm">Saved stay total <strong>{money(selectedReservation.total, selectedReservation.currency || originalInvoice.currency)}</strong>. Review the exact charges on the draft before issuing it.</p>
+                <Field label="Reason for billing the stay again"><textarea required maxLength={500} rows={2} value={overrideReason} onChange={event => setOverrideReason(event.target.value)} className={fieldClass} disabled={busy} /></Field>
+                <label className="flex items-start gap-2 text-sm"><input type="checkbox" required checked={overrideConfirmed} onChange={event => setOverrideConfirmed(event.target.checked)} disabled={busy} className="mt-1" />I want to create a separate full-stay draft for this booking.</label>
+              </div>
+            )}
+          </>
+        )}
+
+        {showExtensions && selectedExtension && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+            <p className="font-semibold">{selectedExtension.guest_name} · {money(selectedExtension.amount, selectedExtension.currency)}</p>
+            <p className="mt-1">Added stay from {formatShortDate(selectedExtension.from_date)} to checkout on {formatShortDate(selectedExtension.to_date)}.</p>
+          </div>
+        )}
+        {(error || sourceError) && <p role="alert" className="text-sm text-red-600">{error || sourceError}</p>}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <button type="submit" disabled={!canCreate || busy} className={primaryClass}>{busy ? "Creating…" : showOverride ? "Create additional draft" : "Create draft invoice"}</button>
+          {!showExtensions && <button type="button" disabled={busy} onClick={onViewInvoices} className="text-sm font-semibold text-blue-600">View existing invoices</button>}
+        </div>
+      </form>
+    </Sheet>
+  );
 }
 
 export function CostForm({ propertyId, kind, onClose, onSaved }: { propertyId: string; kind: "expense" | "purchase"; onClose: () => void; onSaved: () => void }) {

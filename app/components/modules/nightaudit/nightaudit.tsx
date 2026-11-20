@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, AlertTriangle, RefreshCw, Play, Download, ShieldCheck } from "lucide-react";
 import { api, getApiErrorMessage } from "@/app/lib/api";
@@ -27,6 +27,7 @@ export function NightAuditPage({ propertyId }: { propertyId: string; setToast?: 
   const [selected, setSelected] = useState(""), [audit, setAudit] = useState<Audit | null>(null), [history, setHistory] = useState<History[]>([]);
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false);
   const [confirmed, setConfirmed] = useState(false), [note, setNote] = useState(""), [report, setReport] = useState<Report | null>(null);
+  const summaryHeading = useRef<HTMLHeadingElement>(null);
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     try {
@@ -46,6 +47,14 @@ export function NightAuditPage({ propertyId }: { propertyId: string; setToast?: 
     } catch (e) { setError(getApiErrorMessage(e, "The action could not finish. Refresh to confirm the day status before retrying.")); }
     finally { setBusy(false); }
   };
+  const showAuditSummary = useCallback(() => {
+    summaryHeading.current?.focus({ preventScroll: true });
+    summaryHeading.current?.scrollIntoView({ block: "start" });
+  }, []);
+  const auditId = audit?._id;
+  useEffect(() => {
+    if (selected && auditId === selected) showAuditSummary();
+  }, [selected, auditId, showAuditSummary]);
   const openReport = async (id: string) => { if (!audit || busy) return; setBusy(true); try { setReport((await api.get<{ report: Report }>(`/night-audit/${audit._id}/reports/${id}`, { params: { property_id: propertyId } })).data.report); } catch (e) { setError(getApiErrorMessage(e, "Could not open the saved report.")); } finally { setBusy(false); } };
   const s = audit?.snapshot, closed = audit?.status === "closed";
   return <main className="settings-appearance min-w-0 space-y-6 p-4 text-ink lg:p-7">
@@ -53,10 +62,37 @@ export function NightAuditPage({ propertyId }: { propertyId: string; setToast?: 
     {error && <p role="alert" className="rounded-xl border border-red-300 p-4 text-sm text-red-600">{error}</p>}
     {notice && <p role="status" className="rounded-xl border border-blue-300 p-4 text-sm text-blue-600">{notice}</p>}
     {!audit ? <p className="rounded-xl border border-line bg-white p-8 text-slate-500">{loading ? "Loading the audit day…" : "No audit loaded. Use Refresh to try again."}</p> : <>
-      <section className="rounded-2xl border border-line bg-white p-5 lg:p-6"><div className="flex flex-wrap items-start justify-between gap-5"><div><p className="text-sm text-slate-500">Business date</p><h2 className="mt-1 text-3xl font-bold">{audit.business_date}</h2><p className="mt-2 flex items-center gap-2 text-sm font-semibold">{closed ? <CheckCircle2 size={17} className="text-emerald-600" /> : <Play size={17} className="text-blue-600" />}{closed ? "Completed" : "Open"}<span className="font-normal text-slate-500">· {closed ? pretty(audit.finance_review_status || "pending_review") : "Run now · No scheduled automatic close"}</span></p></div>
-        <div className="max-w-lg text-sm text-slate-500">{closed ? <><p>Completed by {actor(audit.closed_by)} · {stamp(audit.closed_at)}</p><p className="mt-2">Next business date: <b>{audit.next_business_date}</b>. Verification does not delay hotel operations.</p><button className={`${button} mt-3`} disabled={busy || loading} onClick={() => { if (selected) setSelected(""); else void load(); }}>Open current day</button></> : <><p>One run checks reservations and receipts, records existing invoiced stay charges, saves six reports and advances the date.</p><p className="mt-2">No-show decisions stay with staff. A failed run leaves the day open and can be retried safely.</p></>}</div></div>
+      <section className="rounded-2xl border border-line bg-white p-5 lg:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div>
+            {!closed && <p className="text-sm text-slate-500">Business date</p>}
+            <h2 ref={summaryHeading} tabIndex={-1} className="mt-1 scroll-mt-24 text-3xl font-bold">
+              {closed ? "Audit for " : ""}<time dateTime={audit.business_date}>{audit.business_date}</time>
+            </h2>
+            <p className="mt-2 flex items-center gap-2 text-sm font-semibold">
+              {closed ? <CheckCircle2 size={17} className="text-emerald-600" /> : <Play size={17} className="text-blue-600" />}
+              {closed ? "Day closed" : "Still open"}
+              {!closed && <span className="font-normal text-slate-500">? Started by staff ? No scheduled automatic close</span>}
+            </p>
+            {closed && <p className="mt-1 text-sm text-slate-500">Closed by {actor(audit.closed_by)}{audit.closed_at && <> ? <time dateTime={audit.closed_at}>{stamp(audit.closed_at)}</time></>}</p>}
+          </div>
+          <div className="max-w-lg text-sm text-slate-500">
+            {closed ? <>
+              <p className="font-semibold text-ink">{pretty(audit.finance_review_status || "pending_review")}</p>
+              {audit.finance_reviewed_by && <p className="mt-1">{actor(audit.finance_reviewed_by)}{audit.finance_reviewed_at && <> ? <time dateTime={audit.finance_reviewed_at}>{stamp(audit.finance_reviewed_at)}</time></>}</p>}
+              {audit.next_business_date && <p className="mt-2">Next business date <time dateTime={audit.next_business_date}>{audit.next_business_date}</time></p>}
+              <button className={button + " mt-3"} disabled={busy || loading} onClick={() => { if (selected) setSelected(""); else void load(); }}>Open current day</button>
+            </> : <>
+              <p>One run checks reservations and receipts, records existing invoiced stay charges, saves six reports and advances the date.</p>
+              <p className="mt-2">No-show decisions stay with staff. A failed run leaves the day open and can be retried safely.</p>
+            </>}
+          </div>
+        </div>
         {audit.legacy && <p className="mt-4 rounded-lg border border-amber-300 p-3 text-sm text-amber-600">Historical audit from the previous workflow. Its original figures are preserved; new payment checks and charge calculations are not reconstructed.</p>}
       </section>
+      {closed && <section className="rounded-2xl border border-line bg-white p-5"><h2 className="text-lg font-semibold">Saved reports</h2><p className="mt-2 text-sm text-slate-500">These reports are frozen at close. Later booking/payment changes do not rewrite them.</p><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{audit.reports.map(r => <button key={r.report_run_id} className={`${button} justify-start text-left`} disabled={busy} onClick={() => void openReport(r.report_run_id)}>{r.title}</button>)}</div>{audit.close_note && <p className="mt-4 whitespace-pre-wrap text-sm"><b>Handover:</b> {audit.close_note}</p>}</section>}
+      {report && <ReportPanel report={report} onClose={() => setReport(null)} />}
+      {closed && <Review key={`${audit._id}:${audit.version}`} audit={audit} busy={busy} onSave={(status, reviewNote) => change(`/night-audit/${audit._id}/finance-review`, { status, note: reviewNote, version: audit.version, confirmed: true }, "Verification saved. The closed day and its reports were not changed.")} />}
       {!audit.legacy && s && <>
         <div className="grid gap-4 md:grid-cols-3"><Metric title="Payments received that day" totals={s.receipt_totals} detail="Actual receipt dates, separated by currency. Not the value of confirmed bookings." /><Metric title="Billed stay charges for this day" totals={s.charge_totals} detail="Room and meal charges including tax, less apportioned credits. Already on guest invoices; no second charge or cash entry." /><section className="rounded-2xl border border-line bg-white p-5"><p className="text-sm text-slate-500">Needs attention</p><p className={`mt-2 text-3xl font-bold ${s.blockers.length ? "text-orange-600" : "text-emerald-600"}`}>{s.blockers.length}</p><p className="mt-2 text-xs text-slate-500">{closed ? "Unresolved blockers at close" : "Resolve blockers before closing. Owner/Admin alone can approve eligible exceptions."}</p></section></div>
         <section className="rounded-2xl border border-line bg-white p-5"><div className="flex items-center gap-2"><AlertTriangle size={18} className={s.blockers.length ? "text-orange-600" : "text-emerald-600"} /><h2 className="text-lg font-semibold">Checks and exceptions</h2></div>
@@ -70,11 +106,40 @@ export function NightAuditPage({ propertyId }: { propertyId: string; setToast?: 
         </section>
       </>}
       {!closed && audit.permissions.run && <section className="space-y-4 rounded-2xl border border-line bg-white p-5"><h2 className="text-lg font-semibold">Close this business day</h2><label className="grid gap-2 text-sm">Handover note (optional)<textarea className={input} rows={2} maxLength={3000} value={note} disabled={busy} onChange={e => setNote(e.target.value)} placeholder="Anything the next shift should know" /></label><label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />I am ready to close {audit.business_date}. The next business date will open if all checks pass.</label><button className={primary} disabled={busy || loading || !confirmed} onClick={() => void change("/night-audit/current/run", { confirmed, close_note: note }, "Audit completed. Reports saved and the next business day is open.")}><Play size={16} />{busy ? "Working…" : "Run Night Audit"}</button><p className="text-xs text-slate-500">Unresolved blockers stop the run before closing. Charges and reports are saved together; retrying cannot bill guests twice.</p></section>}
-      {closed && <section className="rounded-2xl border border-line bg-white p-5"><h2 className="text-lg font-semibold">Saved reports</h2><p className="mt-2 text-sm text-slate-500">These reports are frozen at close. Later booking/payment changes do not rewrite them.</p><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{audit.reports.map(r => <button key={r.report_run_id} className={`${button} justify-start text-left`} disabled={busy} onClick={() => void openReport(r.report_run_id)}>{r.title}</button>)}</div>{audit.close_note && <p className="mt-4 whitespace-pre-wrap text-sm"><b>Handover:</b> {audit.close_note}</p>}</section>}
-      {closed && <Review key={`${audit._id}:${audit.version}`} audit={audit} busy={busy} onSave={(status, reviewNote) => change(`/night-audit/${audit._id}/finance-review`, { status, note: reviewNote, version: audit.version, confirmed: true }, "Verification saved. The closed day and its reports were not changed.")} />}
     </>}
-    {report && <ReportPanel report={report} onClose={() => setReport(null)} />}
-    <section className="rounded-2xl border border-line bg-white p-5"><h2 className="text-lg font-semibold">Completed days</h2><p className="mt-2 text-sm text-slate-500">Open a previous day to inspect reports and verify it. The latest 100 closes are shown.</p><div className="mt-4 max-h-96 overflow-auto">{history.length ? history.map(h => <button disabled={busy} key={h._id} onClick={() => setSelected(h._id)} className={`flex w-full flex-wrap items-center justify-between gap-2 border-b border-line p-3 text-left text-sm ${audit?._id === h._id ? "bg-blue-50 text-blue-700" : ""}`}><span><b>{h.business_date}</b><span className="ml-3 text-slate-500">{actor(h.closed_by)}</span></span><span>{pretty(h.finance_review_status || "pending_review")}</span></button>) : <p className="py-4 text-sm text-slate-500">No completed audits yet.</p>}</div></section>
+    <section className="rounded-2xl border border-line bg-white p-5">
+      <h2 className="text-lg font-semibold">Completed days</h2>
+      <p className="mt-2 text-sm text-slate-500">Open a previous day to inspect reports and verify it. The latest 100 closes are shown.</p>
+      <div className="mt-4 max-h-96 overflow-auto">
+        {history.length ? history.map(day => {
+          const reviewStatus = day.finance_review_status || "pending_review";
+          const pending = reviewStatus === "pending_review";
+          const pillColor = pending
+            ? "night-audit-pending-pill"
+            : reviewStatus === "flagged" ? "border-rose-200 bg-rose-100 text-rose-700 dark:border-rose-900" : "";
+          const selectedDay = audit?._id === day._id;
+          const rowColor = pending
+            ? "night-audit-pending-row"
+            : selectedDay ? "border-l-transparent bg-blue-50 text-blue-700" : "border-l-transparent";
+          return (
+            <button
+              type="button"
+              disabled={busy}
+              key={day._id}
+              onClick={() => day._id === selected ? showAuditSummary() : setSelected(day._id)}
+              aria-current={selectedDay ? "true" : undefined}
+              className={`flex w-full flex-wrap items-center gap-x-3 gap-y-2 border-b border-l-4 border-line p-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 ${rowColor} ${pending && selectedDay ? "ring-1 ring-inset ring-blue-500" : ""}`}
+            >
+              <span className="whitespace-nowrap font-bold">{day.business_date}</span>
+              <span className={pillColor ? `whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold ${pillColor}` : "text-slate-500"}>
+                {pretty(reviewStatus)}
+              </span>
+              <span className="text-slate-500">{actor(day.closed_by)}</span>
+            </button>
+          );
+        }) : <p className="py-4 text-sm text-slate-500">No completed audits yet.</p>}
+      </div>
+    </section>
   </main>;
 }
 
@@ -91,8 +156,51 @@ function Receipts({ groups, canEdit, busy, onSave }: { groups: ReceiptGroup[]; c
   return <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); void onSave(entries.map(v => ({ ...v, actual: Number(v.actual) }))); }}>{groups.map((g, index) => <div key={g.key} className="rounded-xl border border-line p-4"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{pretty(g.method)} · {g.currency}</h3><p className="text-sm">PMS receipts: <b>{money(g.expected, g.currency)}</b> · {g.count} payment(s)</p></div><div className="mt-3 grid gap-3 md:grid-cols-2"><label className="grid gap-2 text-sm">Actual receipts verified<input type="number" required min="0" step="0.01" className={input} disabled={busy || !canEdit} value={entries[index].actual} onChange={e => update(index, "actual", e.target.value)} placeholder="Amount checked against external evidence" /></label><label className="grid gap-2 text-sm">Note / evidence reference<textarea rows={1} maxLength={1000} className={input} disabled={busy || !canEdit} value={entries[index].note} onChange={e => update(index, "note", e.target.value)} placeholder="Terminal batch / bank reference; explain a difference" /></label></div>{entries[index].actual !== "" && <p className={`mt-3 text-sm font-semibold ${Number(entries[index].actual) === g.expected ? "text-emerald-600" : "text-orange-600"}`}>Difference: {money(Number(entries[index].actual) - g.expected, g.currency)}</p>}<label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" required disabled={busy || !canEdit} checked={entries[index].confirmed} onChange={e => update(index, "confirmed", e.target.checked)} />I compared these receipts with actual cash received / successful card-terminal records / bank evidence.</label></div>)}{canEdit && <button className={button} disabled={busy || entries.some(e => !e.confirmed || e.actual === "")}>Save receipt checks</button>}</form>;
 }
 function Review({ audit, busy, onSave }: { audit: Audit; busy: boolean; onSave: (status: string, note: string) => Promise<void> }) {
-  const [status, setStatus] = useState("reviewed"), [note, setNote] = useState(""), [confirmed, setConfirmed] = useState(false);
-  return <section className="rounded-2xl border border-line bg-white p-5"><h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={19} />Verification</h2><p className="mt-2 text-sm text-slate-500">Finance or Owner/Admin checks saved reports, payment evidence and approved exceptions. Verification never reopens or edits the day.</p><p className="mt-3 font-semibold">{pretty(audit.finance_review_status || "pending_review")}</p>{audit.finance_reviewed_by && <p className="mt-1 text-sm text-slate-500">{actor(audit.finance_reviewed_by)} · {stamp(audit.finance_reviewed_at)}{audit.finance_reviewed_by.user_id === audit.closed_by?.user_id && " · Also ran this audit"}</p>}{audit.finance_review_note && <p className="mt-2 whitespace-pre-wrap text-sm">{audit.finance_review_note}</p>}{audit.permissions.verify && <form className="mt-4 space-y-3" onSubmit={e => { e.preventDefault(); void onSave(status, note); }}><label className="grid gap-2 text-sm">Outcome<select value={status} disabled={busy} className={input} onChange={e => setStatus(e.target.value)}><option value="reviewed">Reviewed — checked and accepted</option><option value="flagged">Flagged — needs investigation</option></select></label><label className="grid gap-2 text-sm">Review note<textarea maxLength={3000} required={status === "flagged"} minLength={status === "flagged" ? 5 : undefined} className={input} value={note} disabled={busy} onChange={e => setNote(e.target.value)} /></label><label className="flex items-start gap-2 text-sm"><input type="checkbox" required disabled={busy} checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />I reviewed the saved reports and supporting payment evidence.</label><button className={primary} disabled={busy || !confirmed || (status === "flagged" && note.trim().length < 5)}>Save verification</button></form>}{audit.finance_review_history?.length > 0 && <details className="mt-4 text-sm"><summary className="cursor-pointer text-blue-600">Verification history</summary>{audit.finance_review_history.map((r, i) => <p className="mt-3 whitespace-pre-wrap border-t border-line pt-3" key={i}>{pretty(r.status)} · {actor(r.actor)} · {stamp(r.at)}<br />{r.note}</p>)}</details>}</section>;
+  const latestStatus = audit.finance_review_status || "pending_review";
+  const followUp = latestStatus === "reviewed" || latestStatus === "flagged";
+  const defaultOutcome = latestStatus === "flagged" ? "flagged" : "reviewed";
+  const [formOpen, setFormOpen] = useState(false);
+  const [status, setStatus] = useState(defaultOutcome), [note, setNote] = useState(""), [confirmed, setConfirmed] = useState(false);
+  const needsReason = followUp || status === "flagged";
+  const canSave = !busy && confirmed && (!needsReason || note.trim().length >= 5);
+
+  return <section className="rounded-2xl border border-line bg-white p-5">
+    <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={19} />Verification</h2>
+    <p className="mt-2 text-sm text-slate-500">Audit business date <time dateTime={audit.business_date} className="font-semibold text-ink">{audit.business_date}</time></p>
+    <p className={"mt-3 font-semibold " + (latestStatus === "flagged" ? "text-rose-700" : "")}>{pretty(latestStatus)}</p>
+    {audit.finance_reviewed_by && <p className="mt-1 text-sm text-slate-500">
+      {actor(audit.finance_reviewed_by)}{audit.finance_reviewed_at && <> ? <time dateTime={audit.finance_reviewed_at}>{stamp(audit.finance_reviewed_at)}</time></>}
+      {audit.finance_reviewed_by.user_id && audit.finance_reviewed_by.user_id === audit.closed_by?.user_id && " ? Also ran this audit"}
+    </p>}
+    {audit.finance_review_note && <p className="mt-2 whitespace-pre-wrap break-words text-sm">{audit.finance_review_note}</p>}
+    {audit.permissions.verify && <>
+      {!formOpen && <button type="button" className={primary + " mt-4"} disabled={busy} onClick={() => setFormOpen(true)}>{followUp ? "Review again" : "Verify audit"}</button>}
+      {formOpen && <form className="mt-4 space-y-3" onSubmit={e => { e.preventDefault(); if (canSave) void onSave(status, note.trim()); }}>
+        <label className="grid gap-2 text-sm">Outcome
+          <select autoFocus value={status} disabled={busy} className={input} onChange={e => setStatus(e.target.value)}>
+            <option value="reviewed">Reviewed ? checked and accepted</option>
+            <option value="flagged">Flagged ? needs investigation</option>
+          </select>
+        </label>
+        <label className="grid gap-2 text-sm">{followUp ? "Reason for reviewing again (required)" : status === "flagged" ? "Reason for flagging (required)" : "Review note (optional)"}
+          <textarea maxLength={3000} required={needsReason} minLength={needsReason ? 5 : undefined} className={input} value={note} disabled={busy} onChange={e => setNote(e.target.value)} />
+          {needsReason && <span className="text-xs text-slate-500">Enter at least 5 characters.</span>}
+        </label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" required disabled={busy} checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />I reviewed the saved reports and supporting payment evidence.</label>
+        <div className="flex flex-wrap gap-2">
+          <button className={primary} disabled={!canSave}>Save verification</button>
+          <button type="button" className={button} disabled={busy} onClick={() => { setFormOpen(false); setStatus(defaultOutcome); setNote(""); setConfirmed(false); }}>Cancel</button>
+        </div>
+      </form>}
+    </>}
+    {audit.finance_review_history?.length > 0 && <details className="mt-4 text-sm">
+      <summary className="cursor-pointer text-blue-600">Verification history</summary>
+      {audit.finance_review_history.map((r, i) => <div className="mt-3 border-t border-line pt-3" key={i}>
+        <p><b>{pretty(r.status)}</b> ? {actor(r.actor)} ? <time dateTime={r.at}>{stamp(r.at)}</time></p>
+        {r.note && <p className="mt-1 whitespace-pre-wrap break-words">{r.note}</p>}
+      </div>)}
+    </details>}
+  </section>;
 }
 function ReportPanel({ report, onClose }: { report: Report; onClose: () => void }) {
   const rows = report.rows || [], columns = rows.length ? Object.keys(rows[0]).filter(k => !k.endsWith("_id") && k !== "id" && k !== "actor") : [];

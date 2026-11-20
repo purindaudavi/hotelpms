@@ -1,119 +1,112 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useSessionState } from "@/app/components/hooks/use-session-state";
-import { Check, Link2, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, RefreshCw } from "lucide-react";
+import type { Reservation, ReservationRoom, Room } from "@/app/data/pms-data";
+import { getApiErrorMessage } from "@/app/lib/api";
+import { getBookingsApiErrorMessage, getReservations, reassignReservationRoom, swapReservationRooms } from "@/app/lib/bookings-api";
+import { getRoomCatalog, type RoomCatalog } from "@/app/lib/rooms-api";
+import { addDays, bookingCoversDate, reservationAssignments } from "../../front-desk/utils";
+import { Field, Panel, ReservationPageFrame, SearchBox, SelectInput, TextInput, ToolbarButton } from "../components/reservation-ui";
 import type { ReservationModuleProps } from "../types";
-import { Panel, ReservationPageFrame, SearchBox, ToolbarButton } from "../components/reservation-ui";
-import { crossBookedRoomCodes } from "@/app/lib/cross-booking";
-import {
-  createCrossBooking,
-  crossBookingRecordsToLinks,
-  deleteCrossBooking,
-  findCrossBookingRecord,
-  getCrossBookingApiErrorMessage,
-  listCrossBookings,
-  type CrossBookingRecord
-} from "@/app/lib/cross-booking-api";
 
-export function CrossBookingPage({ propertyId, roomList, setToast }: ReservationModuleProps) {
-  const keyPrefix = `staypilot:${propertyId}:reservation:cross-booking`;
-  const [records, setRecords] = useState<CrossBookingRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+const inventoryStatuses = new Set(["Confirmed", "Tentative", "Checked-in", "Blocked"]);
+
+type MoveData = { bookings: Reservation[]; catalog: RoomCatalog };
+type Assignment = { booking: Reservation; line: ReservationRoom };
+
+export function CrossBookingPage({ propertyId, setReservations, setToast }: ReservationModuleProps) {
+  const [data, setData] = useState<MoveData>();
+  const [date, setDate] = useState("");
+  const [search, setSearch] = useState("");
+  const [lineId, setLineId] = useState("");
+  const [destinationId, setDestinationId] = useState("");
   const [reload, setReload] = useState(0);
-  const [savingPair, setSavingPair] = useState("");
-  const [primaryRoom, setPrimaryRoom] = useSessionState(`${keyPrefix}:primary-room`, roomList[0]?.code ?? "");
-  const [primarySearch, setPrimarySearch] = useState("");
-  const [crossSearch, setCrossSearch] = useState("");
-  const links = useMemo(() => crossBookingRecordsToLinks(records), [records]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [moveError, setMoveError] = useState("");
+  const [result, setResult] = useState("");
+  const submitting = useRef(false);
+  const demo = propertyId === "demo";
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError("");
-
-    listCrossBookings(propertyId)
-      .then((items) => {
-        if (!cancelled) setRecords(items);
+    const controller = new AbortController();
+    void Promise.all([getReservations(propertyId, controller.signal), getRoomCatalog(propertyId)])
+      .then(([bookings, catalog]) => {
+        if (!controller.signal.aborted) {
+          setData({ bookings, catalog });
+          setReservations(bookings);
+        }
       })
-      .catch((requestError) => {
-        if (cancelled) return;
-        setRecords([]);
-        setError(getCrossBookingApiErrorMessage(requestError));
+      .catch((error) => {
+        if (!controller.signal.aborted) setLoadError(getApiErrorMessage(error, "Could not load rooms or reservations. Refresh to try again."));
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
+    return () => controller.abort();
+  }, [propertyId, reload, setReservations]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [propertyId, reload]);
+  const needle = search.trim().toLowerCase();
+  const assignments = (data?.bookings ?? []).flatMap((booking) => {
+    if (booking.status !== "Confirmed" || (date && !bookingCoversDate(booking, date, false))) return [];
+    return (booking.reservationRooms ?? [])
+      .filter((line) => line.roomId && [line.roomNumber, booking.resNo, booking.guest].some((value) => value.toLowerCase().includes(needle)))
+      .map((line) => ({ line, booking }));
+  });
+  const selected = assignments.find(({ line }) => line.id === lineId);
+  const eligibleRooms = selected && data ? roomsOfSameType(data.catalog, selected) : [];
+  const destinations = selected && data ? eligibleRooms.filter((room) => roomAvailableForStay(data.bookings, selected.booking, room)) : [];
+  const swaps = selected && data ? swapOptions(data, selected, eligibleRooms) : [];
+  const destination = destinations.find((room) => room.id === destinationId);
+  const swap = swaps.find(({ line }) => `swap:${line.id}` === destinationId);
 
-  useEffect(() => {
-    if (roomList.length > 0 && !roomList.some((room) => room.code === primaryRoom)) {
-      setPrimaryRoom(roomList[0].code);
-    }
-  }, [primaryRoom, roomList, setPrimaryRoom]);
-
-  const linkedRooms = crossBookedRoomCodes(links, primaryRoom);
-  const primaryRooms = useMemo(
-    () =>
-      roomList.filter((room) =>
-        [room.code, room.type, room.floor].join(" ").toLowerCase().includes(primarySearch.trim().toLowerCase())
-      ),
-    [primarySearch, roomList]
-  );
-  const crossRooms = useMemo(
-    () =>
-      roomList.filter(
-        (room) =>
-          room.code !== primaryRoom &&
-          [room.code, room.type, room.floor].join(" ").toLowerCase().includes(crossSearch.trim().toLowerCase())
-      ),
-    [crossSearch, primaryRoom, roomList]
-  );
-
-  function setPrimary(code: string) {
-    setPrimaryRoom(code);
-  }
-
-  async function toggleBlockedRoom(code: string) {
-    const primary = roomList.find((room) => room.code === primaryRoom);
-    const target = roomList.find((room) => room.code === code);
-    if (!primary || !target) {
-      setError("Both physical rooms must exist before they can be cross-booked.");
-      return;
-    }
-
-    const pairKey = [primary.id, target.id].sort().join(":");
-    setSavingPair(pairKey);
-    setError("");
-
-    try {
-      const existing = findCrossBookingRecord(records, primary.id, target.id);
-      if (existing) {
-        await deleteCrossBooking(propertyId, existing._id);
-        setRecords((current) => current.filter((record) => record._id !== existing._id));
-        setToast(`Rooms ${primaryRoom} and ${code} are no longer cross-booked`);
-      } else {
-        const created = await createCrossBooking(propertyId, primary.id, target.id);
-        setRecords((current) => [created, ...current]);
-        setToast(`Rooms ${primaryRoom} and ${code} are now cross-booked`);
-      }
-    } catch (requestError) {
-      setError(getCrossBookingApiErrorMessage(requestError));
-    } finally {
-      setSavingPair("");
-    }
+  function clearSelection() {
+    setLineId("");
+    setDestinationId("");
+    setMoveError("");
+    setResult("");
   }
 
   function refresh() {
-    setPrimarySearch("");
-    setCrossSearch("");
+    clearSelection();
+    setLoading(true);
+    setLoadError("");
     setReload((value) => value + 1);
-    setToast("Refreshing cross-booking relationships from MongoDB");
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || (!destination && !swap) || !data || submitting.current || demo || loading || loadError) return;
+    const { booking, line } = selected;
+    submitting.current = true;
+    setSaving(true);
+    setMoveError("");
+    try {
+      const assignment = { room_line_id: line.id, from_physical_room_id: line.roomId, expected_version: booking.version ?? 0 };
+      const saved = swap
+        ? await swapReservationRooms(propertyId, booking.id, { ...assignment, other: {
+            reservation_id: swap.booking.id, room_line_id: swap.line.id,
+            from_physical_room_id: swap.line.roomId, expected_version: swap.booking.version ?? 0
+          } })
+        : [await reassignReservationRoom(propertyId, booking.id, { ...assignment, to_physical_room_id: destination!.id })];
+      const updated = new Map(saved.map((item) => [item.id, item]));
+      const applyUpdates = (items: Reservation[]) => items.map((item) => updated.get(item.id) ?? item);
+      setData({ ...data, bookings: applyUpdates(data.bookings) });
+      setReservations(applyUpdates);
+      clearSelection();
+      const message = swap
+        ? `Swapped ${line.roomNumber} and ${swap.line.roomNumber} for ${booking.resNo} and ${swap.booking.resNo}.`
+        : `${booking.resNo} moved from ${line.roomNumber} to ${destination!.code}.`;
+      setResult(message);
+      setToast(message);
+    } catch (error) {
+      setMoveError(getBookingsApiErrorMessage(error));
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
   }
 
   return (
@@ -121,83 +114,106 @@ export function CrossBookingPage({ propertyId, roomList, setToast }: Reservation
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-3 text-2xl font-semibold">
-            <Link2 className="h-6 w-6" />
+            <ArrowRight className="h-6 w-6" aria-hidden="true" />
             Cross Booking
           </h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-500">
-          Select a primary room on the left, then select rooms on the right that share the same inventory. If either room is booked for a date, the linked room becomes unavailable for the overlapping dates.          </p>
+          <p className="mt-2 text-sm text-slate-500">Move a confirmed reservation or swap rooms between two confirmed reservations awaiting check-in.</p>
         </div>
-        <ToolbarButton icon={<RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />} onClick={refresh} disabled={loading}>
-          Refresh
-        </ToolbarButton>
+        <ToolbarButton icon={<RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />} onClick={refresh} disabled={loading || saving}>Refresh</ToolbarButton>
       </div>
 
-      {error ? <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
+      {loadError && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{loadError}</p>}
+      {result && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{result}</p>}
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Primary rooms" subtitle="Choose one primary room to configure cross-book links.">
-          <div className="mb-4">
-            <SearchBox value={primarySearch} onChange={(event) => setPrimarySearch(event.target.value)} placeholder="Search primary rooms..." />
+      <Panel title="Move or swap a room">
+        <form onSubmit={submit} className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-[minmax(10rem,14rem)_1fr]">
+            <Field label="Stay date">
+              <TextInput type="date" value={date} disabled={saving} onChange={(event) => { setDate(event.target.value); clearSelection(); }} />
+            </Field>
+            <Field label="Find a reservation">
+              <SearchBox value={search} disabled={saving} onChange={(event) => { setSearch(event.target.value); clearSelection(); }} placeholder="Room, reservation number or guest name" />
+            </Field>
           </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {primaryRooms.map((room) => (
-              <RoomCard
-                key={room.id}
-                checked={primaryRoom === room.code}
-                code={room.code}
-                type={room.type}
-                onClick={() => setPrimary(room.code)}
-                disabled={loading || Boolean(savingPair)}
-              />
-            ))}
-          </div>
-        </Panel>
 
-        <Panel title="Cross-book to" subtitle={`Rooms that cannot be sold together with ${primaryRoom}`}>
-          <div className={`cross-booking-notice mb-4 rounded-md border px-4 py-3 text-sm ${linkedRooms.length ? "border-amber-200 bg-amber-50 text-amber-900" : "border-slate-200 bg-slate-50 text-slate-600"}`}>
-            {linkedRooms.length
-              ? `Room ${primaryRoom} conflicts with ${linkedRooms.join(", ")}. Booking either side makes the other unavailable for the same dates.`
-              : `Room ${primaryRoom} has no cross-book relationships. This is the safe default for an independent physical room.`}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Current room and reservation">
+              <SelectInput value={lineId} required disabled={loading || saving || Boolean(loadError)}
+                onChange={(event) => { clearSelection(); setLineId(event.target.value); }}>
+                <option value="">{loading ? "Loading confirmed reservations..." : "Select a confirmed reservation"}</option>
+                {assignments.map(({ line, booking }) => <option key={line.id} value={line.id}>{line.roomNumber} · {booking.resNo} · {booking.guest}</option>)}
+              </SelectInput>
+            </Field>
+            <Field label="Move or swap with">
+              <SelectInput value={destinationId} required disabled={(!destinations.length && !swaps.length) || loading || saving || Boolean(loadError)}
+                onChange={(event) => { setDestinationId(event.target.value); setMoveError(""); }}>
+                <option value="">Choose a room or reservation</option>
+                {destinations.length > 0 && <optgroup label="Available rooms">
+                {destinations.map((room) => <option key={room.id} value={room.id}>{room.code} · {room.type}</option>)}
+                </optgroup>}
+                {swaps.length > 0 && <optgroup label="Swap rooms with a confirmed reservation">
+                  {swaps.map(({ line, booking }) => <option key={line.id} value={`swap:${line.id}`}>
+                    {line.roomNumber} · {booking.resNo} · {booking.guest}
+                  </option>)}
+                </optgroup>}
+              </SelectInput>
+            </Field>
           </div>
-          <div className="mb-4">
-            <SearchBox value={crossSearch} onChange={(event) => setCrossSearch(event.target.value)} placeholder="Search cross-book rooms..." />
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {crossRooms.map((room) => (
-              <RoomCard
-                key={room.id}
-                checked={linkedRooms.includes(room.code)}
-                code={room.code}
-                type={room.type}
-                onClick={() => toggleBlockedRoom(room.code)}
-                disabled={loading || Boolean(savingPair)}
-              />
-            ))}
-          </div>
-        </Panel>
-      </div>
+
+          {!loading && !loadError && !assignments.length && <p className="text-sm text-slate-500">No confirmed reservations with assigned rooms match your search.</p>}
+          {selected && <div className="rounded-md border border-line bg-slate-50 p-4 text-sm">
+            <p className="font-semibold">{selected.booking.resNo} · {selected.booking.guest}</p>
+            <p className="mt-1 text-slate-600">{selected.booking.isDayRoom ? `Day use · ${selected.booking.checkIn}` : `${selected.booking.checkIn} to ${selected.booking.checkOut}`} · {selected.line.roomType}</p>
+            {swap && <p className="mt-2 font-semibold">{selected.booking.resNo} moves to {swap.line.roomNumber}. {swap.booking.resNo} moves to {selected.line.roomNumber}.</p>}
+            <p className="mt-2 text-slate-600">{swap ? `The other stay is ${stayDates(swap.booking)}. Both stays are checked before saving.`
+              : destinations.length || swaps.length ? "Availability is checked for the full stay when you save." : "No room of this type is available to move or swap for the full stay."}</p>
+          </div>}
+          {moveError && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{moveError}</p>}
+          {demo && <p className="text-sm text-slate-500">Sign in to your property to reassign reservations.</p>}
+          <ToolbarButton type="submit" tone="dark" disabled={demo || loading || saving || Boolean(loadError) || !selected || (!destination && !swap)}>
+            {swap ? (saving ? "Swapping rooms..." : "Swap rooms") : (saving ? "Moving reservation..." : "Move reservation")}
+          </ToolbarButton>
+        </form>
+      </Panel>
     </ReservationPageFrame>
   );
 }
 
-function RoomCard({ checked, code, type, onClick, disabled = false }: { checked: boolean; code: string; type: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={checked}
-      className={`cross-booking-room flex min-h-16 items-start gap-3 rounded-lg border p-4 text-left transition ${
-        checked ? "border-slate-950 bg-slate-100" : "border-line bg-white hover:border-slate-300"
-      } disabled:cursor-not-allowed disabled:opacity-60`}
-    >
-      <span aria-hidden="true" className={`cross-booking-checkbox mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border ${checked ? "border-slate-950 bg-slate-950" : "border-slate-400 bg-white"}`}>
-        {checked ? <Check className="h-3.5 w-3.5 text-white" strokeWidth={3} /> : null}
-      </span>
-      <span>
-        <span className="block text-base font-semibold">{code}</span>
-        <span className="block text-sm text-slate-500">{type}</span>
-      </span>
-    </button>
-  );
+function stayDates(booking: Reservation) {
+  return booking.isDayRoom ? `${booking.checkIn} (day use)` : `${booking.checkIn} to ${booking.checkOut}`;
+}
+
+function roomsOfSameType(catalog: RoomCatalog, { line, booking }: Assignment) {
+  const roomType = catalog.roomTypes.find((type) => type.id === line.roomTypeId && type.active !== false);
+  if (!roomType) return [];
+  const assignedIds = new Set(booking.reservationRooms?.map((room) => room.roomId));
+  const typeRoomCodes = new Set(roomType.rooms);
+  return catalog.rooms.filter((room) => room.type === roomType.name && typeRoomCodes.has(room.code)
+    && room.status !== "Maintenance" && room.status !== "Out of Order" && !assignedIds.has(room.id));
+}
+
+function roomAvailableForStay(bookings: Reservation[], booking: Reservation, room: Room, released?: Assignment) {
+  const end = booking.isDayRoom || booking.checkIn === booking.checkOut ? addDays(booking.checkIn, 1) : booking.checkOut;
+  return !bookings.some((other) => {
+    if (other.id === booking.id || !inventoryStatuses.has(other.status)) return false;
+    const remaining = released?.booking.id === other.id
+      ? { ...other, room: "", reservationRooms: other.reservationRooms?.filter((line) => line.id !== released.line.id) }
+      : other;
+    return reservationAssignments(remaining).some((item) => item.roomNumber === room.code && item.start < end && item.end > booking.checkIn);
+  });
+}
+
+function swapOptions({ bookings, catalog }: MoveData, selected: Assignment, eligibleRooms: Room[]) {
+  const targets = new Map(eligibleRooms.map((room) => [room.id, room]));
+  return bookings.flatMap((booking) => {
+    if (booking.id === selected.booking.id || booking.status !== "Confirmed") return [];
+    return (booking.reservationRooms ?? []).flatMap((line) => {
+      const target = targets.get(line.roomId);
+      if (!target || line.roomTypeId !== selected.line.roomTypeId) return [];
+      const other = { booking, line };
+      const source = roomsOfSameType(catalog, other).find((room) => room.id === selected.line.roomId);
+      return source && roomAvailableForStay(bookings, selected.booking, target, other)
+        && roomAvailableForStay(bookings, booking, source, selected) ? [other] : [];
+    });
+  });
 }

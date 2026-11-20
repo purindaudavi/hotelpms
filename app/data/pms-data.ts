@@ -181,8 +181,10 @@ export type Reservation = {
   emailFailureMessage?: string;
   createdBy?: string;
   currencyMigratedFromProperty?: boolean;
+  pendingStayExtension?: import("@/app/lib/financial-documents-api").PendingStayExtension;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 };
 
 export type RoomType = {

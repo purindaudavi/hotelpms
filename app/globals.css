@@ -272,6 +272,32 @@ button:disabled {
   background-color: color-mix(in srgb, #f59e0b 14%, #121212) !important;
 }
 
+.invoice-override-warning {
+  background-color: #fef3c7;
+  border-color: #fcd34d;
+  color: #78350f;
+}
+
+:root[data-theme="dark"] .invoice-override-warning {
+  background-color: color-mix(in srgb, #f59e0b 14%, #121212);
+  border-color: #59452e;
+  color: #fde68a;
+}
+
+:root:not([data-theme="dark"]) .night-audit-pending-pill {
+  background-color: #fde68a;
+  border-color: #fcd34d;
+  color: #78350f;
+}
+
+:root[data-theme="dark"] .night-audit-pending-row {
+  background-color: color-mix(in srgb, #f59e0b 14%, #121212);
+}
+
+:root[data-theme="dark"] .night-audit-pending-pill {
+  border-color: #3b3f44;
+}
+
 :root[data-theme="dark"] [class~="bg-red-50"],
 :root[data-theme="dark"] [class~="bg-rose-50"],
 :root[data-theme="dark"] [class~="bg-rose-100"] {
@@ -519,41 +545,6 @@ button:disabled {
 
 :root[data-theme="dark"] .front-desk-grid button[aria-pressed="true"] {
   background-color: #8055b8;
-}
-
-:root[data-theme="dark"] .app-shell-root .cross-booking-room {
-  background-color: #1e1f21 !important;
-  border-color: #3b3f44 !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .cross-booking-room[aria-pressed="true"] {
-  background-color: #2a2c2f !important;
-  border-color: #8b8e93 !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .cross-booking-room:hover:not(:disabled) {
-  border-color: #a4a7ab !important;
-}
-
-:root[data-theme="dark"] .cross-booking-room:focus-visible {
-  outline: 2px solid #a4a7ab;
-  outline-offset: 3px;
-}
-
-:root[data-theme="dark"] .app-shell-root .cross-booking-checkbox {
-  background-color: #121212 !important;
-  border-color: #777b80 !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .cross-booking-room[aria-pressed="true"] .cross-booking-checkbox {
-  background-color: #55595f !important;
-  border-color: #a4a7ab !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .cross-booking-notice {
-  background-color: #202326 !important;
-  border-color: #3b3f44 !important;
-  color: #c4cfdf !important;
 }
 
 :root[data-theme="dark"] .app-shell-root .template-category-selected,

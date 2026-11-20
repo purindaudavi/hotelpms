@@ -249,8 +249,7 @@ function MetricCard({
 
 function ReservationModule(props: ModuleProps) {
   const path = props.activePath;
-  if (path.endsWith("create-event")) return <BookingFormPage {...props} mode="event" />;
-  if (path.endsWith("cross-booking")) return <BookingFormPage {...props} mode="cross" />;
+  if (path.endsWith("create-event")) return <BookingFormPage {...props} />;
   if (path.endsWith("arrivals")) return <FilteredBookingTable {...props} kind="arrivals" />;
   if (path.endsWith("departures")) return <FilteredBookingTable {...props} kind="departures" />;
   if (path.endsWith("in-house")) return <FilteredBookingTable {...props} kind="in-house" />;
@@ -523,11 +522,11 @@ function Field({
   );
 }
 
-function BookingFormPage({ setToast, activePath }: ModuleProps & { mode: "event" | "cross" }) {
-  const title = activePath.endsWith("cross-booking") ? "Cross Booking" : "Create Event";
+function BookingFormPage({ setToast }: ModuleProps) {
+  const title = "Create Event";
   return (
     <Page>
-      <Panel title={title} subtitle="Create operational blocks, maintenance windows, day-use stays, or linked room bookings.">
+      <Panel title={title} subtitle="Create operational blocks, maintenance windows, or day-use stays.">
         <div className="grid gap-4 lg:grid-cols-3">
           <Field label="Title" value="" onChange={() => undefined} />
           <Field label="Start Date" value={property.systemDate} onChange={() => undefined} type="date" />

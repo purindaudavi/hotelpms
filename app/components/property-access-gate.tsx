@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceLoading } from "@/app/components/workspace-loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
@@ -36,5 +37,6 @@ export function PropertyAccessGate({ propertyId, children }: { propertyId: strin
     return () => { active = false; };
   }, [propertyId, router, attempt]);
   if (allowed) return <PropertyAccessContext.Provider value={access}>{children}</PropertyAccessContext.Provider>;
-  return <main className="app-shell-root grid min-h-screen place-items-center bg-slate-50 p-6 text-ink"><section className="w-full max-w-lg rounded-2xl border border-line bg-white p-8 text-center shadow-sm"><h1 className="text-xl font-semibold">{error ? "Unable to open this hotel" : "Opening your hotel…"}</h1>{error && <><p role="alert" className="mt-3 text-sm text-slate-500">{error}</p><div className="mt-6 flex flex-wrap justify-center gap-4"><button onClick={() => setAttempt((value) => value + 1)} className="font-semibold text-blue-600">Retry</button><Link href="/properties" className="font-semibold text-blue-600">Your properties</Link><Link href="/login" className="font-semibold text-blue-600">Sign in</Link></div></>}</section></main>;
+  if (!error) return <WorkspaceLoading />;
+  return <main className="app-shell-root grid min-h-screen place-items-center bg-slate-50 p-6 text-ink"><section className="w-full max-w-lg rounded-2xl border border-line bg-white p-8 text-center shadow-sm"><h1 className="text-xl font-semibold">Unable to open this hotel</h1><p role="alert" className="mt-3 text-sm text-slate-500">{error}</p><div className="mt-6 flex flex-wrap justify-center gap-4"><button onClick={() => setAttempt((value) => value + 1)} className="font-semibold text-blue-600">Retry</button><Link href="/properties" className="font-semibold text-blue-600">Your properties</Link><Link href="/login" className="font-semibold text-blue-600">Sign in</Link></div></section></main>;
 }

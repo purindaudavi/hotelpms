@@ -1,8 +1,8 @@
 "use client";
 
 import { BookingsPage } from "./bookings/bookings-page";
-import { EventBookingsPage } from "./create-event/event-bookings-page";
 import { CrossBookingPage } from "./cross-booking/cross-booking-page";
+import { EventBookingsPage } from "./create-event/event-bookings-page";
 import { GuestProfilesPage } from "./guest-profile/guest-profiles-page";
 import { MovementPage } from "./movement/movement-page";
 import { TravelAgentsPage } from "./travel-agents/travel-agents-page";
@@ -15,7 +15,7 @@ export function ReservationPage(props: ReservationModuleProps) {
   const initialReference = pathParts[2] ? decodeURIComponent(pathParts[2]) : "";
 
   if (section === "create-event") return <EventBookingsPage {...props} />;
-  if (section === "cross-booking") return <CrossBookingPage {...props} />;
+  if (section === "cross-booking") return <CrossBookingPage key={props.propertyId} {...props} />;
   if (section === "arrivals") return <MovementPage {...props} kind="arrivals" />;
   if (section === "departures") return <MovementPage {...props} kind="departures" />;
   if (section === "in-house") return <MovementPage {...props} kind="in-house" />;

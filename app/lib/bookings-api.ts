@@ -142,6 +142,7 @@ type ApiReservation = {
   created_by?: ApiActor;
   created_at?: string;
   updated_at?: string;
+  version?: number;
 };
 
 type ApiAuditLog = {
@@ -222,7 +223,10 @@ type ReservationListResponse = {
   page: number;
   pages: number;
 };
-type ReservationResponse = { reservation: ApiReservation };
+type ReservationResponse = {
+  reservation: ApiReservation;
+  pending_stay_extension?: import("./financial-documents-api").PendingStayExtension | null;
+};
 type ReservationDetailsResponse = {
   reservation: ApiReservation;
   logs: ApiAuditLog[];
@@ -369,7 +373,32 @@ export async function updateReservation(propertyId: string, booking: Reservation
     reservationPayload(booking, true),
     { params: { property_id: propertyId }, headers: actorHeaders() }
   );
+  return { ...mapReservation(response.data.reservation), pendingStayExtension: response.data.pending_stay_extension ?? undefined };
+}
+
+export async function reassignReservationRoom(propertyId: string, reservationId: string, input: {
+  room_line_id: string;
+  from_physical_room_id: string;
+  to_physical_room_id: string;
+  expected_version: number;
+}) {
+  const response = await api.post<ReservationResponse>(
+    `/bookings/reservations/${reservationId}/room-reassignment`,
+    input, { params: { property_id: propertyId }, headers: actorHeaders() }
+  );
   return mapReservation(response.data.reservation);
+}
+
+type RoomSwapAssignment = { room_line_id: string; from_physical_room_id: string; expected_version: number };
+
+export async function swapReservationRooms(propertyId: string, reservationId: string, input: RoomSwapAssignment & {
+  other: RoomSwapAssignment & { reservation_id: string };
+}) {
+  const response = await api.post<{ reservations: ReservationResponse["reservation"][] }>(
+    `/bookings/reservations/${reservationId}/room-swap`, input,
+    { params: { property_id: propertyId }, headers: actorHeaders() }
+  );
+  return response.data.reservations.map(mapReservation);
 }
 
 export async function moveReservationRooms(propertyId: string, reservationId: string, input: {
@@ -731,7 +760,8 @@ function mapReservation(value: ApiReservation): Reservation {
     emailFailureMessage: value.email_delivery?.failure_message,
     createdBy: value.created_by?.name || "",
     createdAt: value.created_at,
-    updatedAt: value.updated_at
+    updatedAt: value.updated_at,
+    version: value.version
   };
 }
 

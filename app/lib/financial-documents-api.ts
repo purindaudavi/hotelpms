@@ -62,6 +62,8 @@ export type Invoice = {
   property_id: string;
   invoice_no: string;
   reference_number?: string;
+  extension_of?: string;
+  stay_override?: { invoice_id: string; invoice_no: string; reason: string };
   reservation_id: string;
   reservation_no: string;
   guest_id: string;
@@ -272,10 +274,36 @@ export async function getInvoice(propertyId: string, invoiceId: string) {
   return response.data;
 }
 
+export type PendingStayExtension = {
+  reservation_id: string;
+  reservation_no: string;
+  guest_name: string;
+  from_date: string;
+  to_date: string;
+  nights: number;
+  currency: string;
+  amount: number;
+};
+
+export async function getPendingStayExtensions(propertyId: string, signal?: AbortSignal) {
+  const response = await api.get<{ extensions: PendingStayExtension[] }>("/invoices/stay-extensions", {
+    params: { property_id: propertyId }, signal
+  });
+  return response.data.extensions;
+}
+
+export async function createStayExtensionDraft(propertyId: string, extension: PendingStayExtension) {
+  const { reservation_id, from_date, to_date, currency, amount } = extension;
+  const response = await api.post<{ invoice: Invoice }>("/invoices/stay-extensions", {
+    property_id: propertyId, reservation_id, from_date, to_date, currency, amount
+  }, { headers: actorHeaders() });
+  return response.data.invoice;
+}
+
 export async function createInvoice(
   propertyId: string,
   reservationId: string,
-  options: { dueDate?: string; notes?: string; terms?: string } = {}
+  options: { dueDate?: string; notes?: string; terms?: string; stayOverride?: { invoiceId: string; reason: string } } = {}
 ) {
   const response = await api.post<{ invoice: Invoice }>(
     "/invoices",
@@ -284,17 +312,20 @@ export async function createInvoice(
       reservation_id: reservationId,
       ...(options.dueDate ? { due_date: options.dueDate } : {}),
       ...(options.notes ? { notes: options.notes } : {}),
-      ...(options.terms ? { terms: options.terms } : {})
+      ...(options.terms ? { terms: options.terms } : {}),
+      ...(options.stayOverride ? { stay_override: {
+        invoice_id: options.stayOverride.invoiceId, reason: options.stayOverride.reason, confirmed: true
+      } } : {})
     },
     { headers: actorHeaders() }
   );
   return response.data.invoice;
 }
 
-export async function issueInvoice(propertyId: string, invoiceId: string) {
+export async function issueInvoice(propertyId: string, invoiceId: string, confirmStayOverride = false) {
   const response = await api.post<{ invoice: Invoice }>(
     `/invoices/${invoiceId}/issue`,
-    { property_id: propertyId },
+    { property_id: propertyId, ...(confirmStayOverride ? { confirm_stay_override: true } : {}) },
     { headers: actorHeaders() }
   );
   return response.data.invoice;

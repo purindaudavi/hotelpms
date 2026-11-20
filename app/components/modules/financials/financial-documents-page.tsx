@@ -267,7 +267,8 @@ export function ReservationFinancialsPanel({ propertyId, booking, setToast }: { 
 }
 
 export function InvoiceDrawer({ propertyId, invoiceId, setToast, onClose, onChanged }: { propertyId: string; invoiceId: string; setToast: (message: string) => void; onClose: () => void; onChanged: (reservationId: string) => void }) {
-  const frontDesk = usePropertyAccess().role === "front_desk", finance = usePropertyAccess().role === "finance";
+  const role = usePropertyAccess().role;
+  const frontDesk = role === "front_desk", finance = role === "finance";
   const [details, setDetails] = useState<InvoiceDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
@@ -298,6 +299,11 @@ export function InvoiceDrawer({ propertyId, invoiceId, setToast, onClose, onChan
     finally { setWorking(false); }
   }
 
+  function issue() {
+    if (invoice.stay_override && !window.confirm(`Issue an additional ${money(invoice.grand_total, invoice.currency)} invoice for this stay? The guest may be billed again for nights on ${invoice.stay_override.invoice_no}.`)) return;
+    void run(() => issueInvoice(propertyId, invoice._id, Boolean(invoice.stay_override)), "Invoice issued successfully.");
+  }
+
   async function submitPayment(event: FormEvent) {
     event.preventDefault();
     const amount = Number(paymentAmount);
@@ -308,7 +314,8 @@ export function InvoiceDrawer({ propertyId, invoiceId, setToast, onClose, onChan
 
   return <Drawer title={invoice.invoice_no} onClose={onClose} subtitle={`Reservation ${invoice.reservation_no}`}>
     <div className="space-y-5 p-5">
-      {!frontDesk && <div className="flex flex-wrap items-center gap-2"><DocumentStatus value={invoice.status} />{invoice.status === "draft" ? <ActionButton disabled={working} onClick={() => void run(() => issueInvoice(propertyId, invoice._id), "Invoice issued successfully.")}>Issue Invoice</ActionButton> : null}{!["draft", "voided", "credited"].includes(invoice.status) ? <ActionButton disabled={working} onClick={() => setShowCredit(true)}>Create Credit Note</ActionButton> : null}{availableRefund > 0 && details.payments.some((payment) => payment.status === "posted") ? <ActionButton disabled={working} onClick={() => setShowRefund(true)}>Create Refund</ActionButton> : null}{!finance && invoice.status !== "voided" ? <button type="button" disabled={working} onClick={() => { const reason = window.prompt("Why are you voiding this invoice?"); if (reason?.trim()) void run(() => voidInvoice(propertyId, invoice._id, reason.trim()), "Invoice voided."); }} className="rounded border border-red-300 px-3 py-2 text-sm font-semibold text-red-600 disabled:opacity-50">Void</button> : null}</div>}
+      {!frontDesk && <div className="flex flex-wrap items-center gap-2"><DocumentStatus value={invoice.status} />{invoice.status === "draft" && (!invoice.stay_override || role === "owner") ? <ActionButton disabled={working} onClick={issue}>{invoice.stay_override ? "Issue additional invoice" : "Issue Invoice"}</ActionButton> : null}{!["draft", "voided", "credited"].includes(invoice.status) ? <ActionButton disabled={working} onClick={() => setShowCredit(true)}>Create Credit Note</ActionButton> : null}{availableRefund > 0 && details.payments.some((payment) => payment.status === "posted") ? <ActionButton disabled={working} onClick={() => setShowRefund(true)}>Create Refund</ActionButton> : null}{!finance && invoice.status !== "voided" ? <button type="button" disabled={working} onClick={() => { const reason = window.prompt("Why are you voiding this invoice?"); if (reason?.trim()) void run(() => voidInvoice(propertyId, invoice._id, reason.trim()), "Invoice voided."); }} className="rounded border border-red-300 px-3 py-2 text-sm font-semibold text-red-600 disabled:opacity-50">Void</button> : null}</div>}
+      {invoice.stay_override && <div className="invoice-override-warning rounded-lg border p-4 text-sm"><p className="font-semibold">Owner override · Additional full-stay invoice</p><p className="mt-1">Original invoice {invoice.stay_override.invoice_no}</p><p className="mt-1 break-words">{invoice.stay_override.reason}</p></div>}
       <MoneySummary invoice={invoice} />
       <InfoGrid items={[["Guest", invoice.billing_snapshot.name], ["Email", invoice.billing_snapshot.email || "Not provided"], ["Check-in", dateOnly(invoice.stay_snapshot.check_in)], ["Check-out", dateOnly(invoice.stay_snapshot.check_out)], ["Rooms", invoice.stay_snapshot.room_numbers.join(", ") || "Unassigned"], ["Due date", dateOnly(invoice.due_date)]]} />
       <section><h3 className="mb-3 font-semibold">Invoice lines</h3><div className="space-y-2">{invoice.line_items.map((line) => <div key={line._id} className="rounded-md border border-line p-3 text-sm"><div className="flex justify-between gap-3"><div><b>{line.description}</b><p className="text-xs text-slate-500">{line.source_type.replaceAll("_", " ")} · {line.quantity} × {money(line.unit_price, invoice.currency)}</p></div><b>{money(line.total_amount, invoice.currency)}</b></div></div>)}</div></section>

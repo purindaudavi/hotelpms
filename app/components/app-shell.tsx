@@ -10,7 +10,6 @@ import {
   Menu,
   MessageCircle,
   Moon,
-  PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -33,6 +32,7 @@ import {
 import { isReservationArray, isRoomArray, isTransactionArray } from "@/app/lib/pms-storage-validators";
 import { readPropertyHomeCurrency } from "@/app/lib/property-repository";
 import { migrateReservationRecords, reservationStorageKey } from "@/app/lib/reservation-repository";
+import { WorkspaceLoading } from "@/app/components/workspace-loading";
 import { ModuleContent } from "@/app/components/module-pages";
 import { useLocalStorageState, writeLocalStorageValue } from "@/app/components/hooks/use-local-storage-state";
 import { roomTypeStorageKey } from "@/app/components/modules/rooms-rates/constants";
@@ -79,7 +79,10 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
   const financeOnly = propertyAccess.role === "finance";
   const [notificationReopen, setNotificationReopen] = useState(0);
   const visibleNavigation = navigation.flatMap((group) => {
-    const children = group.children?.filter((item) => canOpenPropertyPage(propertyAccess.role, propertyAccess.permissions, item.path));
+    const children = group.children?.filter((item) =>
+      canOpenPropertyPage(propertyAccess.role, propertyAccess.permissions, item.path) &&
+      (item.path !== "settings/users" || propertyAccess.role === "demo" || propertyAccess.permissions.includes("staff.manage"))
+    );
     if (group.children) return children?.length ? [{ ...group, path: children[0].path, children }] : [];
     return canOpenPropertyPage(propertyAccess.role, propertyAccess.permissions, group.path) ? [group] : [];
   });
@@ -163,6 +166,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
     // These screens load their own required data, including reservations only
     // on Information. Avoid a duplicate catalog/reservation bootstrap here.
     if (activePath.startsWith("housekeeping/")) { setDataSource("Housekeeping"); return; }
+    if (activePath === "reservation/cross-booking") { setDataSource("PMS API"); return; }
 
     Promise.all([getRoomCatalog(propertyId), getReservations(propertyId)])
       .then(([catalog, savedReservations]) => {
@@ -244,18 +248,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
     router.replace("/login?reason=password-reset");
   }
 
-  if (authChecking) {
-    return (
-      <main className="app-shell-root grid min-h-screen place-items-center bg-[#f8fafc] px-6 text-center text-slate-600">
-        <div>
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-xl border border-line bg-white text-blue-600 shadow-sm">
-            <PanelLeft className="h-6 w-6" />
-          </div>
-          <p className="mt-4 text-sm font-semibold">Opening your workspace...</p>
-        </div>
-      </main>
-    );
-  }
+  if (authChecking) return <WorkspaceLoading />;
 
   return (
     <div className="app-shell-root min-h-screen bg-[#f8fafc] text-ink">
@@ -334,7 +327,6 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                 {isExpanded ? (
                   <div className="sidebar-submenu-rail ml-5 mt-1 border-l border-line pl-2">
                     {group.children.map((item) => {
-                      if (item.path === "settings/users" && propertyAccess.role !== "demo" && !propertyAccess.permissions.includes("staff.manage")) return null;
                       const ChildIcon = item.icon;
                       const childActive = item.path === activePath || activePath.startsWith(`${item.path}/`);
                       return (
@@ -386,7 +378,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
         propertyId={propertyId}
         propertyName={propertyBrand.hotelName}
         currency={homeCurrency}
-        cachedTransactions={transactions}
+        accessibleModules={visibleNavigation.map((group) => group.title)}
       />
 
       <div className={`min-w-0 transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-[100px]" : "lg:pl-[292px]"}`}>
