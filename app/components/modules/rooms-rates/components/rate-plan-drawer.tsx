@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronDown, LockKeyhole } from "lucide-react";
 import { property } from "@/app/data/pms-data";
 import { currencyOptions, mealPlanOptions } from "../constants";
 import type { RatePlan, RoomTypeRecord } from "../types";
@@ -58,6 +58,7 @@ export function RatePlanDrawer({
   const [mealAllocations, setMealAllocations] = useState<MealAllocation[]>([]);
   const [allocationsLoading, setAllocationsLoading] = useState(true);
   const [suggestionsLoading, setSuggestionsLoading] = useState(mode === "create");
+  const [advancedOpen, setAdvancedOpen] = useState(Boolean(ratePlan?.locked));
   const editingLocked = mode === "edit" && Boolean(ratePlan?.locked) && form.locked;
   const matchingAllocations = useMemo(() => mealAllocations.filter((allocation) =>
     allocation.active &&
@@ -167,18 +168,18 @@ export function RatePlanDrawer({
 
   return (
     <Drawer
-      title={mode === "create" ? "Create Rate Plan" : "Edit Rate Plan"}
-      subtitle="One plan can contain a different nightly price for every active room type."
+      title={mode === "create" ? "Create rate plan" : "Edit plan & policies"}
+      subtitle="The name and booking terms apply to every room type in this plan. Room prices can be different."
       onClose={onClose}
       width="max-w-4xl"
     >
       <form onSubmit={submit} className="space-y-6">
         {error ? <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
-        {editingLocked ? <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">This plan is locked. Clear “Lock rate editing” below before changing its values.</div> : null}
+        {editingLocked ? <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">This plan is locked. Open Advanced settings and clear “Lock rate editing” to make changes.</div> : null}
 
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Rate Plan Name">
-            <TextInput disabled={editingLocked} value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Example: Standard Room Only" />
+            <TextInput disabled={editingLocked} value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Example: Website Room Only" />
           </Field>
           <Field label="Rate Code">
             <TextInput disabled={editingLocked} value={form.code} onChange={(event) => update("code", event.target.value.toUpperCase())} placeholder="Example: BAR-BB" />
@@ -213,14 +214,14 @@ export function RatePlanDrawer({
         <section className="rounded-lg border border-line p-5">
           <div className="mb-4">
             <h3 className="font-semibold">Room-type nightly prices</h3>
-            <p className="mt-1 text-sm text-slate-500">These are the prices Reservations and Front Desk will use when this plan is selected.</p>
+            <p className="mt-1 text-sm text-slate-500">Each price applies only to its room type. Changing shared terms below applies to all room types in this plan.</p>
             {mode === "create" ? <p className="mt-1 text-xs text-slate-500">{suggestionsLoading ? "Loading default room-rate suggestions..." : "Suggested from each room type's Default Room Rate. Review every price before saving."}</p> : null}
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             {activeRoomTypes.map((type) => (
               <Field key={type.id} label={type.name}>
                 <div className="flex items-center gap-2">
-                  <TextInput disabled={editingLocked || suggestionsLoading} type="number" min={0} value={form.roomTypeRates[type.id] ?? ""} onChange={(event) => updateRoomTypeRate(type.id, Number(event.target.value))} />
+                  <TextInput disabled={editingLocked || suggestionsLoading} type="number" min={0} step="0.01" value={form.roomTypeRates[type.id] ?? ""} onChange={(event) => updateRoomTypeRate(type.id, Number(event.target.value))} />
                   <span className="text-sm font-semibold text-slate-500">{form.currency}</span>
                 </div>
               </Field>
@@ -229,24 +230,30 @@ export function RatePlanDrawer({
           {!activeRoomTypes.length ? <p className="text-sm text-rose-600">Create an active room type before creating a rate plan.</p> : null}
         </section>
 
-        <section className="space-y-4 rounded-lg border border-line p-5">
-          <h3 className="font-semibold">Terms and availability</h3>
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="flex items-center gap-3 text-sm font-semibold"><input disabled={editingLocked} type="checkbox" checked={form.resident} onChange={(event) => update("resident", event.target.checked)} />Resident rate</label>
-            <label className="flex items-center gap-3 text-sm font-semibold"><input disabled={editingLocked} type="checkbox" checked={form.refundable} onChange={(event) => update("refundable", event.target.checked)} />Refundable</label>
-            <label className="flex items-center gap-3 text-sm font-semibold"><input disabled={editingLocked} type="checkbox" checked={form.active} onChange={(event) => update("active", event.target.checked)} />Active and selectable</label>
-            <label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={form.locked} onChange={(event) => update("locked", event.target.checked)} />Lock rate editing</label>
+        <section className="space-y-5 rounded-lg border border-line p-5">
+          <div><h3 className="font-semibold">Booking terms</h3><p className="mt-1 text-sm text-slate-500">Shared by every room type in this plan.</p></div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="flex items-start gap-3 text-sm"><input className="mt-0.5" disabled={editingLocked} type="checkbox" checked={form.active} onChange={(event) => update("active", event.target.checked)} /><span><span className="block font-semibold">Active and selectable</span><span className="mt-1 block text-slate-500">Allow this plan for new bookings.</span></span></label>
+            <label className="flex items-start gap-3 text-sm"><input className="mt-0.5" disabled={editingLocked} type="checkbox" checked={form.refundable} onChange={(event) => update("refundable", event.target.checked)} /><span><span className="block font-semibold">Refundable</span><span className="mt-1 block text-slate-500">Refund eligibility follows the policy below.</span></span></label>
           </div>
           <label className="block">
             <span className="mb-2 block text-sm font-semibold text-slate-700">Cancellation policy</span>
-            <textarea disabled={editingLocked} value={form.cancellationPolicy} onChange={(event) => update("cancellationPolicy", event.target.value)} className="min-h-24 w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none disabled:bg-slate-100" />
+            <textarea disabled={editingLocked} required value={form.cancellationPolicy} onChange={(event) => update("cancellationPolicy", event.target.value)} className="min-h-24 w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none disabled:bg-slate-100" />
+            <span className="mt-2 block text-sm text-slate-500">State the cancellation deadline and any charges. Staff handle credits and refunds separately.</span>
           </label>
-          <p className="text-xs text-slate-500">Pricing currently uses Manual / Per Room mode. Unsupported automatic and per-person options were removed.</p>
         </section>
+
+        <details open={advancedOpen} onToggle={(event) => setAdvancedOpen(event.currentTarget.open)} className="group rounded-lg border border-line">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-semibold"><span className="flex items-center gap-2"><LockKeyhole className="h-4 w-4 text-slate-500" />Advanced settings</span><ChevronDown className="h-4 w-4 transition group-open:rotate-180" /></summary>
+          <div className="space-y-5 border-t border-line p-5">
+            <label className="flex items-start gap-3 text-sm"><input className="mt-0.5" type="checkbox" checked={form.locked} onChange={(event) => update("locked", event.target.checked)} /><span><span className="block font-semibold">Lock rate editing</span><span className="mt-1 block text-slate-500">Prevent changes to prices and plan settings until unlocked. Bookings can still use an active plan.</span></span></label>
+            <label className="flex items-start gap-3 text-sm"><input className="mt-0.5" disabled={editingLocked} type="checkbox" checked={form.resident} onChange={(event) => update("resident", event.target.checked)} /><span><span className="block font-semibold">Resident rate (optional)</span><span className="mt-1 block text-slate-500">Label a special local-resident plan. Staff must check eligibility.</span></span></label>
+          </div>
+        </details>
 
         <div className="flex justify-end gap-3 border-t border-line pt-5">
           <ToolbarButton type="button" onClick={onClose} disabled={saving}>Cancel</ToolbarButton>
-          <ToolbarButton type="submit" tone="dark" disabled={!activeRoomTypes.length || saving || suggestionsLoading}>{saving ? "Saving..." : "Save Rate Plan"}</ToolbarButton>
+          <ToolbarButton type="submit" tone="dark" disabled={!activeRoomTypes.length || editingLocked || saving || suggestionsLoading}>{saving ? "Saving..." : "Save Rate Plan"}</ToolbarButton>
         </div>
       </form>
     </Drawer>

@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { FormEvent, useMemo, useState } from "react";
 import { Check, Edit3, Grid3X3, ImageIcon, List, Plus, RotateCw, Trash2, X } from "lucide-react";
+import { usePropertyAccess } from "@/app/components/property-access-gate";
 import type { Reservation, Room } from "@/app/data/pms-data";
 import { createUuid } from "@/app/lib/record-ids";
 import { ViewModeSwitch } from "@/app/components/view-mode-switch";
@@ -86,7 +87,6 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
     if (roomTypes.some((item) => item.id !== roomType.id && item.name.toLowerCase() === name.toLowerCase())) {
       return "A room type with this name already exists.";
     }
-    if (existing && existing.name !== name) return "Room type names are permanent after creation. Create a new type instead.";
 
     const requestedCodes = Array.from(new Set(roomType.rooms.map((code) => code.trim()).filter(Boolean)));
     const currentRooms = existing ? roomList.filter((room) => room.type === existing.name) : [];
@@ -504,6 +504,8 @@ function RoomTypeDrawer({
   onClose: () => void;
   onSave: (roomType: RoomTypeRecord) => Promise<string>;
 }) {
+  const { role } = usePropertyAccess();
+  const canRename = role === "owner" || role === "administrator";
   const [tab, setTab] = useState<RoomDrawerTab>("details");
   const [form, setForm] = useState<RoomTypeRecord>(() => roomType ? { ...roomType, images: roomType.images ?? [] } : {
     id: `room-type-${Date.now()}`,
@@ -610,9 +612,9 @@ function RoomTypeDrawer({
           <div className="space-y-4">
             {mode === "add" ? <Field label="Copy Existing Room Type"><SelectInput defaultValue="" onChange={(event) => cloneExisting(event.target.value)}><option value="">Start from blank</option>{roomTypes.map((type) => <option key={type.id}>{type.name}</option>)}</SelectInput></Field> : null}
             <Field label="Room Type Name">
-              <TextInput disabled={mode === "edit"} value={form.name} onChange={(event) => update("name", event.target.value)} />
+              <TextInput disabled={saving || (mode === "edit" && !canRename)} value={form.name} onChange={(event) => update("name", event.target.value)} />
             </Field>
-            {mode === "edit" ? <p className="text-xs text-slate-500">The name is locked because reservations and rate plans reference it.</p> : null}
+            {mode === "edit" ? <p className="text-xs text-slate-500">{canRename ? "Renaming keeps the same rooms, prices and booking links. Previously issued invoices keep their original descriptions." : "Only the property Owner or Administrator can rename this room type."}</p> : null}
             <div className="grid gap-4 md:grid-cols-3">
               <Field label="Maximum Adults"><TextInput type="number" min={1} value={form.maxAdults} onChange={(event) => update("maxAdults", Number(event.target.value))} /></Field>
               <Field label="Maximum Children"><TextInput type="number" min={0} value={form.maxChildren} onChange={(event) => update("maxChildren", Number(event.target.value))} /></Field>

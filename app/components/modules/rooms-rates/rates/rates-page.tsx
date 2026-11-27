@@ -2,14 +2,14 @@
 
 import type { Dispatch, SetStateAction } from "react";
 import { useMemo, useState } from "react";
-import { Edit3, Filter, Plus, RefreshCw } from "lucide-react";
-import { getPlanRate } from "../../front-desk/rate-plans";
+import { Filter, Plus, RefreshCw } from "lucide-react";
 import { currencyOptions } from "../constants";
-import { createRatePlanRecord, getRatesApiErrorMessage, updateRatePlanRecord } from "@/app/lib/rates-api";
+import { createRatePlanRecord, getRatePlans, getRatesApiErrorMessage, updateRatePlanRecord } from "@/app/lib/rates-api";
 import type { RatePlan, RoomTypeRecord, RoomsRatesModuleProps } from "../types";
 import { ratePlanSearch } from "../utils";
 import { RatePlanDrawer } from "../components/rate-plan-drawer";
-import { Field, Panel, RoomsRatesFrame, SearchInput, SelectInput, StatusPill, ToolbarButton } from "../components/rooms-rates-ui";
+import { RatePlanCard } from "../components/rate-plan-card";
+import { Field, Panel, RoomsRatesFrame, SearchInput, SelectInput, ToolbarButton } from "../components/rooms-rates-ui";
 
 type RatesPageProps = RoomsRatesModuleProps & {
   roomTypes: RoomTypeRecord[];
@@ -67,6 +67,26 @@ export function RatesPage({ propertyId, roomTypes, ratePlans, setRatePlans, load
     }
   }
 
+  async function saveRoomPrice(plan: RatePlan, roomTypeId: string, amount: number) {
+    try {
+      // Merge the single-room edit into the latest saved plan, preserving other room prices.
+      const latest = (await getRatePlans(propertyId)).find((item) => item.id === plan.id);
+      if (!latest) throw new Error("This plan is no longer available. Refresh Rates.");
+      if (latest.locked) throw new Error("This plan is locked. Unlock it in Edit plan & policies first.");
+      if (latest.roomTypeRates[roomTypeId] !== plan.roomTypeRates[roomTypeId]) {
+        throw new Error("This room price changed in another session. Refresh Rates before editing it again.");
+      }
+      const saved = await updateRatePlanRecord(propertyId, plan.id, {
+        roomTypeRates: { ...latest.roomTypeRates, [roomTypeId]: amount }
+      });
+      setRatePlans((current) => current.map((item) => item.id === saved.id ? saved : item));
+      setToast("Room price saved. Other room prices and booking terms are unchanged.");
+    } catch (failure) {
+      const message = failure instanceof Error && failure.name !== "AxiosError" ? failure.message : getRatesApiErrorMessage(failure);
+      throw new Error(message);
+    }
+  }
+
   async function toggleRateStatus(plan: RatePlan) {
     setTogglingId(plan.id);
     try {
@@ -85,7 +105,7 @@ export function RatesPage({ propertyId, roomTypes, ratePlans, setRatePlans, load
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Rates</h1>
-          <p className="mt-1 text-sm text-slate-500">The same plans and prices are used by Inventory, Reservations, and Front Desk.</p>
+          <p className="mt-1 text-sm text-slate-500">Each plan holds shared booking terms and a separate nightly price for each room type.</p>
         </div>
         <div className="flex gap-2">
           <ToolbarButton icon={<RefreshCw className="h-4 w-4" />} onClick={() => void refreshRatePlans()} disabled={loading}>Refresh</ToolbarButton>
@@ -109,46 +129,22 @@ export function RatesPage({ propertyId, roomTypes, ratePlans, setRatePlans, load
         </div></Panel>
       ) : null}
 
-      <Panel title="Room-type Rates" subtitle={`${activeRoomTypes.length} active room types · ${filteredPlans.length} matching plans`}>
-        <div className="space-y-10">
-          {activeRoomTypes.map((roomType) => (
-            <section key={roomType.id}>
-              <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-                <div><h2 className="text-xl font-semibold">{roomType.name}</h2><p className="text-sm text-slate-500">Default room rate (reference/fallback): {roomType.baseRate.toLocaleString()}</p></div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{roomType.rooms.length} physical rooms</span>
-              </div>
-              <div className="overflow-x-auto border-t border-line">
-                <table className="w-full min-w-[1380px] text-left text-sm">
-                  <thead className="text-slate-500"><tr className="border-b border-line">
-                    {["Code", "Rate Plan", "Meal Plan", "Meal Allocation", "Currency", "Nightly Rate", "Valid Period", "Terms", "Status", "Actions"].map((heading) => <th key={heading} className="px-4 py-4 font-semibold">{heading}</th>)}
-                  </tr></thead>
-                  <tbody>
-                    {filteredPlans.map((plan) => (
-                      <tr key={`${roomType.id}-${plan.id}`} className="border-b border-line">
-                        <td className="px-4 py-4 font-medium">{plan.code}{plan.resident ? " Resident" : ""}</td>
-                        <td className="px-4 py-4 font-semibold">{plan.name}{plan.locked ? <span className="ml-2 text-xs text-amber-600">Locked</span> : null}</td>
-                        <td className="px-4 py-4">{plan.mealPlan}</td>
-                        <td className="px-4 py-4">{plan.mealPlan === "Room Only" ? "Not applicable" : plan.mealAllocation?.name || <span className="font-semibold text-amber-600">Not linked</span>}</td>
-                        <td className="px-4 py-4">{plan.currency}</td>
-                        <td className="px-4 py-4 text-base font-bold">{getPlanRate(plan, roomType.id).toLocaleString()}</td>
-                        <td className="px-4 py-4">{plan.validFrom} – {plan.validTo}</td>
-                        <td className="px-4 py-4">{plan.refundable ? "Refundable" : "Non-refundable"}</td>
-                        <td className="px-4 py-4"><StatusPill active={plan.active}>{plan.active ? "Active" : "Disabled"}</StatusPill></td>
-                        <td className="px-4 py-4"><div className="flex items-center gap-3">
-                          <button type="button" title="Edit rate plan" onClick={() => setEditingRate(plan)} className="text-slate-700 hover:text-slate-950"><Edit3 className="h-5 w-5" /></button>
-                          <ToolbarButton onClick={() => void toggleRateStatus(plan)} disabled={togglingId === plan.id}>{togglingId === plan.id ? "Saving..." : plan.active ? "Disable" : "Enable"}</ToolbarButton>
-                        </div></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!filteredPlans.length ? <div className="py-8 text-center text-sm text-slate-500">No rate plans match the current filters.</div> : null}
-              </div>
-            </section>
-          ))}
-          {!activeRoomTypes.length ? <div className="py-12 text-center text-sm text-rose-600">Create an active room type before configuring rates.</div> : null}
+      <section aria-label="Rate plans" className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">Rate plans</h2>
+          <p className="text-sm text-slate-500">{filteredPlans.length} {filteredPlans.length === 1 ? "rate plan" : "rate plans"} · {activeRoomTypes.length} active room {activeRoomTypes.length === 1 ? "type" : "types"}{filteredPlans.length !== ratePlans.length ? " · filtered results" : ""}</p>
         </div>
-      </Panel>
+        <p className="text-sm text-slate-500">Use a price pencil to change one room. Edit the plan to change shared terms.</p>
+        <div className={`grid items-start gap-5 ${filteredPlans.length > 1 ? "xl:grid-cols-2" : ""}`}>
+          {filteredPlans.map((plan) => (
+            <RatePlanCard key={plan.id} plan={plan} roomTypes={activeRoomTypes} busy={loading || Boolean(togglingId)}
+              onEdit={() => setEditingRate(plan)} onToggle={() => void toggleRateStatus(plan)}
+              onSavePrice={(roomTypeId, amount) => saveRoomPrice(plan, roomTypeId, amount)} />
+          ))}
+        </div>
+        {!loading && !filteredPlans.length ? <Panel><div className="py-6 text-center"><p className="font-semibold">{ratePlans.length ? "No plans match your search" : "No rate plans yet"}</p><p className="mt-2 text-sm text-slate-500">{ratePlans.length ? "Try another search or change the filters." : "Add a plan, then set a nightly price for each room type."}</p></div></Panel> : null}
+        {!activeRoomTypes.length && !loading ? <p className="text-sm text-rose-600">Create an active room type before configuring prices.</p> : null}
+      </section>
 
       {createOpen ? <RatePlanDrawer mode="create" propertyId={propertyId} ratePlan={null} ratePlans={ratePlans} roomTypes={roomTypes} onClose={() => setCreateOpen(false)} onSave={saveRate} /> : null}
       {editingRate ? <RatePlanDrawer mode="edit" propertyId={propertyId} ratePlan={editingRate} ratePlans={ratePlans} roomTypes={roomTypes} onClose={() => setEditingRate(null)} onSave={saveRate} /> : null}

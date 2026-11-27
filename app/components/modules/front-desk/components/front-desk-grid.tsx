@@ -218,7 +218,8 @@ function RoomGroup({
   dayUse: boolean;
   onBookingClick: (booking: Reservation) => void;
 }) {
-  const unassignedBookings = reservations.filter((booking) => unassignedRoomCount(booking, type) > 0
+  const roomTypeId = rooms[0]?.roomTypeId;
+  const unassignedBookings = reservations.filter((booking) => unassignedRoomCount(booking, type, roomTypeId) > 0
     && columns.some((column) => bookingMatchesCell(booking, column.date, tab, dayUse)));
   const unassignedGroups = [
     { key: "assignment", label: "Needs room assignment", bookings: unassignedBookings.filter((booking) => !isHistoricalReservation(booking)) },
@@ -234,7 +235,7 @@ function RoomGroup({
         </td>
         {columns.map((column) => {
           const sellableRooms = rooms.filter((room) => room.status !== "Out of Order" && room.status !== "Maintenance");
-          const available = roomTypeAvailability(type, column.date, sellableRooms.length, inventoryReservations, businessBlocks);
+          const available = roomTypeAvailability(type, column.date, sellableRooms.length, inventoryReservations, businessBlocks, undefined, roomTypeId);
           return (
             <td key={`${type}-${column.key}`} className={cellClass(column, dayUse, "border-b border-r border-line bg-slate-100 px-3 py-2 text-center font-semibold")}>
               {available}/{sellableRooms.length}
@@ -257,8 +258,8 @@ function RoomGroup({
                       <BookingPill booking={booking} onClick={() => onBookingClick(booking)} />
                       {group.key === "history" ? (
                         <span className="text-[10px] text-slate-500">{booking.status}</span>
-                      ) : unassignedRoomCount(booking, type) > 1 ? (
-                        <span className="text-[10px] text-slate-500">{unassignedRoomCount(booking, type)} rooms to assign</span>
+                      ) : unassignedRoomCount(booking, type, roomTypeId) > 1 ? (
+                        <span className="text-[10px] text-slate-500">{unassignedRoomCount(booking, type, roomTypeId)} rooms to assign</span>
                       ) : null}
                     </div>
                   ))}
@@ -294,7 +295,7 @@ function RoomGroup({
 }
 
 function availabilityAcrossTypes(roomList: Room[], reservations: Reservation[], blocks: BusinessBlock[], date: string) {
-  return groupRooms(roomList).reduce((sum, group) => sum + roomTypeAvailability(group.type, date, group.rooms.length, reservations, blocks), 0);
+  return groupRooms(roomList).reduce((sum, group) => sum + roomTypeAvailability(group.type, date, group.rooms.length, reservations, blocks, undefined, group.rooms[0]?.roomTypeId), 0);
 }
 
 function BookingPill({ booking, onClick }: { booking: Reservation; onClick: () => void }) {

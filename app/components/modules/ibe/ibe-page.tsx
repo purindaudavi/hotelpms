@@ -353,6 +353,8 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
   const bookingLink = bookingOrigin + "/book/" + encodeURIComponent(propertyId);
   const published = Boolean(saved.settings?.config.ibeActive && saved.settings.config.payAtProperty
     && ratePlans?.some((plan) => plan.id === saved.settings?.publicRatePlanId));
+  const websitePlan = ratePlans?.find((plan) => plan.id === settings.publicRatePlanId);
+  const websiteRoomTypes = websitePlan ? rooms.filter((room) => Number.isFinite(websitePlan.roomTypeRates[room.id])) : [];
   const onlineBookingSetup = (
     <section className="space-y-4 rounded-lg border border-line bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -361,19 +363,24 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
       </div>
       <div className="max-w-lg space-y-3">
         <label className="block space-y-1.5 text-sm font-medium text-ink">
-          <span>Booking rate plan</span>
+          <span>Website pricing plan</span>
           <select className="w-full rounded-md border border-line bg-white px-3 py-2.5" value={settings.publicRatePlanId}
             disabled={!ratePlans?.length} onChange={(event) => {
               const publicRatePlanId = event.target.value;
               setSettings((current) => ({ ...current, publicRatePlanId }));
             }}>
-            <option value="">Choose a Room Only rate plan</option>
+            <option value="">Choose a website pricing plan (Room Only)</option>
             {settings.publicRatePlanId && !ratePlans?.some((plan) => plan.id === settings.publicRatePlanId) ? (
               <option value={settings.publicRatePlanId} disabled>Previously selected plan is unavailable</option>
             ) : null}
             {ratePlans?.map((plan) => <option key={plan.id} value={plan.id}>{plan.name} ({plan.currency})</option>)}
           </select>
         </label>
+        {websitePlan ? <div className="rounded-lg border border-line bg-slate-50 p-3 text-sm">
+          <p className="font-medium text-ink">Includes {websiteRoomTypes.length} room {websiteRoomTypes.length === 1 ? "type" : "types"}. Each room type uses its own nightly price.</p>
+          <p className="mt-1 text-slate-500">{websiteRoomTypes.map((room) => room.name).join(" · ") || "Add room-type prices to this plan in Room & Rates → Rates."}</p>
+          <a href={`/properties/${propertyId}/rooms-rates/rates`} className="mt-2 inline-block font-semibold text-blue-600">View plans and room prices</a>
+        </div> : <p className="text-sm text-slate-500">Choose one plan. It can contain prices for multiple room types.</p>}
         {ratePlans?.length === 0 ? <p className="text-sm text-slate-500">Create an active Room Only rate plan in Rooms &amp; Rates.</p> : null}
         {ratePlans === null ? <p className="text-sm text-slate-500">Rate plans could not load. Reopen IBE to try again.</p> : null}
         <CheckRow label="Pay at the Property" checked={settings.config.payAtProperty} onChange={(payAtProperty) =>

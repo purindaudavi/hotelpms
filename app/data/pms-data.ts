@@ -196,6 +196,7 @@ export type RoomType = {
 };
 
 export type Room = {
+  roomTypeId?: string;
   id: string;
   code: string;
   type: string;

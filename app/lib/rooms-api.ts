@@ -224,6 +224,7 @@ function mapRoomCatalog(apiRoomTypes: ApiRoomType[]): RoomCatalog {
       .map((room): Room => ({
         id: room._id,
         code: room.room_number,
+        roomTypeId: roomType._id,
         type: roomType.name,
         floor: room.floor || "Unassigned",
         status: fromApiOperationalStatus(room.operational_status),

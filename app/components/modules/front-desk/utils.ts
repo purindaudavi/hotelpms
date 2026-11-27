@@ -1,4 +1,5 @@
 import { Reservation, Room } from "@/app/data/pms-data";
+import { sameRoomType } from "@/app/lib/room-type-identity";
 import { createUuid } from "@/app/lib/record-ids";
 import { DeskColumn, DeskTab, RatePlan, ReservationForm, ReservationRoomDraft } from "./types";
 import type { RoomTypeRecord } from "../rooms-rates/types";
@@ -39,10 +40,10 @@ export function reservationRoomNumbers(booking: Reservation, date?: string) {
   return booking.reservationRooms?.length ? booking.reservationRooms.map((line) => line.roomNumber) : [booking.room];
 }
 
-export function unassignedRoomCount(booking: Reservation, roomType?: string) {
+export function unassignedRoomCount(booking: Reservation, roomType?: string, roomTypeId?: string) {
   if (booking.reservationRooms?.length) {
     return booking.reservationRooms.filter((line) =>
-      !line.roomNumber && (!roomType || line.roomType === roomType)
+      !line.roomNumber && (!roomType || sameRoomType(line.roomTypeId, line.roomType, roomTypeId, roomType))
     ).length;
   }
   return (!booking.room || booking.room === "-") && (!roomType || booking.roomType === roomType)
@@ -51,13 +52,13 @@ export function unassignedRoomCount(booking: Reservation, roomType?: string) {
 
 export function occupiedOnDate(roomList: Room[], reservations: Reservation[], date: string, dayUse: boolean) {
   const roomNumbers = new Set(roomList.map((room) => room.code));
-  const roomTypes = new Set(roomList.map((room) => room.type));
+  const roomTypes = new Map(roomList.map((room) => [room.roomTypeId || room.type, room]));
   const occupied = new Set<string>();
   let unassigned = 0;
   reservations.forEach((booking) => {
     if (!inactiveStatuses.has(booking.status) && bookingCoversDate(booking, date, dayUse)) {
       reservationRoomNumbers(booking, date).forEach((number) => { if (roomNumbers.has(number)) occupied.add(number); });
-      for (const type of roomTypes) unassigned += unassignedRoomCount(booking, type);
+      for (const type of roomTypes.values()) unassigned += unassignedRoomCount(booking, type.type, type.roomTypeId);
     }
   });
   return Math.min(roomList.length, occupied.size + unassigned);
@@ -100,7 +101,7 @@ export function bookingToForm(booking: Reservation | null, defaultDate: string, 
   const legacyType = roomTypes.find((item) => item.name === booking?.roomType) ?? roomTypes.find((item) => item.active) ?? roomTypes[0];
   if (!legacyType) throw new Error("At least one room type must be configured before creating reservations.");
   const legacyRoomNumber = booking?.room && booking.room !== "-" ? booking.room : "";
-  const roomLines: ReservationRoomDraft[] = booking?.reservationRooms?.map(({ propertyId: _propertyId, reservationId: _reservationId, ...line }) => line) ?? [{
+  const roomLines: ReservationRoomDraft[] = booking?.reservationRooms?.map(({ propertyId: _propertyId, reservationId: _reservationId, ...line }) => ({ ...line, roomType: roomTypes.find((type) => sameRoomType(type.id, type.name, line.roomTypeId, line.roomType))?.name ?? line.roomType })) ?? [{
     id: createUuid(), roomTypeId: legacyType.id, roomType: booking?.roomType ?? legacyType.name,
     roomId: legacyRoomNumber, roomNumber: legacyRoomNumber,
     occupancy: "Double", bedType: "Bed Type", adults: booking?.adults ?? 2, children: booking?.children ?? 0,

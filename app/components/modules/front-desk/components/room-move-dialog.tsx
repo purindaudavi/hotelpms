@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { Reservation, Room } from "@/app/data/pms-data";
 import { getBookingsApiErrorMessage, moveReservationRooms } from "@/app/lib/bookings-api";
+import { sameRoomType } from "@/app/lib/room-type-identity";
 import { getRoomCatalog } from "@/app/lib/rooms-api";
 
 export function RoomMoveDialog({ propertyId, businessDate, booking, onClose, onMoved }: {
@@ -19,7 +20,7 @@ export function RoomMoveDialog({ propertyId, businessDate, booking, onClose, onM
   const [error, setError] = useState("");
   const locked = useRef(false);
   const line = lines.find((item) => item.id === lineId);
-  const destinations = rooms.filter((room) => room.type === line?.roomType && room.id !== line?.roomId && room.status === "Available" && room.housekeeping === "Clean");
+  const destinations = rooms.filter((room) => line && sameRoomType(room.roomTypeId, room.type, line.roomTypeId, line.roomType) && room.id !== line?.roomId && room.status === "Available" && room.housekeeping === "Clean");
   useEffect(() => {
     let cancelled = false;
     void getRoomCatalog(propertyId).then((catalog) => { if (!cancelled) setRooms(catalog.rooms); })

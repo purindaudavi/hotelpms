@@ -161,7 +161,7 @@ export function BookingsPage(props: ReservationModuleProps & { initialReference?
   async function saveBlock(block: BusinessBlock) {
     const existing = blocks.find((item) => item.id === block.id);
     if (block.status === "Active") {
-      const error = validateBlockActivation(block, blocks, reservations, Object.fromEntries(roomTypes.map((type) => [type.name, type.rooms.length])));
+      const error = validateBlockActivation(block, blocks, reservations, Object.fromEntries(roomTypes.flatMap((type) => [[type.id, type.rooms.length], [type.name, type.rooms.length]])));
       if (error) return error;
     }
     try {
@@ -184,7 +184,7 @@ export function BookingsPage(props: ReservationModuleProps & { initialReference?
     }
   }
   async function changeBlockStatus(block: BusinessBlock, status: BusinessBlockStatus) {
-    if (status === "Active") { const error = validateBlockActivation(block, blocks, reservations, Object.fromEntries(roomTypes.map((type) => [type.name, type.rooms.length]))); if (error) { setToast(error); return; } }
+    if (status === "Active") { const error = validateBlockActivation(block, blocks, reservations, Object.fromEntries(roomTypes.flatMap((type) => [[type.id, type.rooms.length], [type.name, type.rooms.length]]))); if (error) { setToast(error); return; } }
     if (status === "Cancelled" && !window.confirm("Cancel this block? Linked reservations will remain unchanged.")) return;
     try {
       const next = await changeBlockStatusRequest(block, status);

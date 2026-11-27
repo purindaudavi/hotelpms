@@ -1,3 +1,4 @@
+import { sameRoomType } from "./room-type-identity";
 import type { Reservation } from "../data/pms-data";
 import type { BusinessBlock, BusinessBlockAllocation, BusinessBlockLogEntry, BusinessBlockStatus } from "../components/modules/reservation/types";
 import { createStableUuid, createUuid } from "./record-ids";
@@ -86,18 +87,18 @@ export function businessBlockMetrics(block: BusinessBlock, reservations: Reserva
   return { allocationRows, ...totals, estimatedValue, balance: Math.max(estimatedValue - block.depositPaid, 0) };
 }
 
-export function roomTypeAvailability(roomTypeName: string, date: string, capacity: number, reservations: Reservation[], blocks: BusinessBlock[], excludedBlockId?: string) {
+export function roomTypeAvailability(roomTypeName: string, date: string, capacity: number, reservations: Reservation[], blocks: BusinessBlock[], excludedBlockId?: string, roomTypeId?: string) {
   const occupied = reservations.filter((reservation) => inventoryStatuses.has(reservation.status) && date >= reservation.checkIn && (reservation.isDayRoom ? date === reservation.checkIn : date < reservation.checkOut))
-    .reduce((count, reservation) => count + (reservation.reservationRooms?.filter((room) => room.roomType === roomTypeName).length ?? (reservation.roomType === roomTypeName ? reservation.rooms : 0)), 0);
+    .reduce((count, reservation) => count + (reservation.reservationRooms?.filter((room) => sameRoomType(room.roomTypeId, room.roomType, roomTypeId, roomTypeName)).length ?? (reservation.roomType === roomTypeName ? reservation.rooms : 0)), 0);
   const held = blocks.filter((block) => block.status === "Active" && block.id !== excludedBlockId && date >= block.checkIn && date < block.checkOut)
-    .reduce((sum, block) => sum + block.allocations.filter((allocation) => allocation.roomTypeName === roomTypeName).reduce((allocationSum, allocation) => allocationSum + allocationMetrics(allocation, reservations).remaining, 0), 0);
+    .reduce((sum, block) => sum + block.allocations.filter((allocation) => sameRoomType(allocation.roomTypeId, allocation.roomTypeName, roomTypeId, roomTypeName)).reduce((allocationSum, allocation) => allocationSum + allocationMetrics(allocation, reservations).remaining, 0), 0);
   return Math.max(capacity - occupied - held, 0);
 }
 
 export function validateBlockActivation(block: BusinessBlock, blocks: BusinessBlock[], reservations: Reservation[], roomCapacities: Record<string, number>) {
   for (const allocation of block.allocations) {
     for (const date of datesBetween(block.checkIn, block.checkOut)) {
-      const available = roomTypeAvailability(allocation.roomTypeName, date, roomCapacities[allocation.roomTypeName] || 0, reservations, blocks, block.id);
+      const available = roomTypeAvailability(allocation.roomTypeName, date, (roomCapacities[allocation.roomTypeId] ?? roomCapacities[allocation.roomTypeName]) || 0, reservations, blocks, block.id, allocation.roomTypeId);
       if (allocation.quantity > available) return `${allocation.roomTypeName} has only ${available} room(s) available on ${date}; ${allocation.quantity} requested.`;
     }
   }

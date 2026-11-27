@@ -18,6 +18,7 @@ import type { RoomTypeRecord } from "../../rooms-rates/types";
 import { getMealAllocations } from "@/app/lib/property-api";
 import type { MealAllocation } from "../../settings/property/property-types";
 
+import { sameRoomType } from "@/app/lib/room-type-identity";
 import { getApiErrorMessage } from "@/app/lib/api";
 import { createStayExtensionDraft, type PendingStayExtension } from "@/app/lib/financial-documents-api";
 import type { ReservationSaveResult as SaveResult } from "../use-reservation-actions";
@@ -48,6 +49,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
   const [travelAgentsError, setTravelAgentsError] = useState("");
   const [form, setForm] = useState(() => {
     const form = initialForm ? structuredClone(initialForm) : bookingToForm(booking, defaultDate, propertyId, ratePlans, homeCurrency, roomTypes);
+    form.roomLines = form.roomLines.map((line) => ({ ...line, roomType: roomTypes.find((type) => sameRoomType(type.id, type.name, line.roomTypeId, line.roomType))?.name ?? line.roomType }));
     return form.isDayRoom ? { ...form, nights: 0, checkOut: form.checkIn } : form;
   });
   const [saving, setSaving] = useState(false);
@@ -202,7 +204,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
     const checkOut = form.isDayRoom ? addDays(form.checkIn, 1) : form.checkOut;
     const requiresRoomNow = form.checkInNow || form.status === "Checked-in";
     return roomList
-      .filter((room) => room.type === line.roomType)
+      .filter((room) => sameRoomType(room.roomTypeId, room.type, line.roomTypeId, line.roomType))
       .map((room) => {
         const currentAssignment = line.roomNumber === room.code;
         let unavailableReason = "";
@@ -317,7 +319,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
         }
         const capacity = configuredType.rooms.length;
         for (const date of dates) {
-          const available = roomTypeAvailability(roomTypeName, date, capacity, reservations.filter((item) => item.id !== booking?.id), businessBlocks);
+          const available = roomTypeAvailability(roomTypeName, date, capacity, reservations.filter((item) => item.id !== booking?.id), businessBlocks, undefined, configuredType.id);
           if (requested > available) return `${roomTypeName} has only ${available} sellable room(s) remaining on ${date} after active Business Block holds.`;
         }
       }

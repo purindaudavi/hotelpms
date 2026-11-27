@@ -44,7 +44,7 @@ export function buildInventoryCells(ratePlans: RatePlan[], roomTypes: RoomTypeRe
 }
 
 export function availabilityFor(roomType: RoomTypeRecord, date: string, reservations: Reservation[], blocks: BusinessBlock[] = []) {
-  return roomTypeAvailability(roomType.name, date, roomType.rooms.length, reservations, blocks);
+  return roomTypeAvailability(roomType.name, date, roomType.rooms.length, reservations, blocks, undefined, roomType.id);
 }
 
 export function roomTypeSearch(roomType: RoomTypeRecord, query: string) {
