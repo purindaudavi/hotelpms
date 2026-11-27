@@ -22,6 +22,7 @@ export type RoomTypeImage = {
 
 export type RoomTypeRecord = {
   id: string;
+  version?: number;
   name: string;
   rooms: string[];
   maxAdults: number;

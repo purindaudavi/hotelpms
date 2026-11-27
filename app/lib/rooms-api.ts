@@ -10,7 +10,7 @@ type ApiPhysicalRoom = {
   operational_status: string;
   housekeeping_status: string;
   active: boolean;
-  room_type_id: string;
+  room_type_id: string | null;
   room_type: string;
 };
 
@@ -24,6 +24,7 @@ type ApiRoomImage = {
 
 type ApiRoomType = {
   _id: string;
+  version?: number;
   name: string;
   maximum_adults: number;
   maximum_children: number;
@@ -41,6 +42,7 @@ type ApiRoomType = {
 
 type RoomTypesResponse = {
   room_types: ApiRoomType[];
+  unassigned_rooms?: ApiPhysicalRoom[];
 };
 
 type RoomTypeResponse = {
@@ -50,6 +52,7 @@ type RoomTypeResponse = {
 export type RoomCatalog = {
   roomTypes: RoomTypeRecord[];
   rooms: Room[];
+  unassignedRooms: Room[];
 };
 
 export type PhysicalRoomInput = {
@@ -63,27 +66,22 @@ export async function getRoomCatalog(propertyId: string): Promise<RoomCatalog> {
   const response = await api.get<RoomTypesResponse>("/rooms", {
     params: { property_id: propertyId }
   });
-  return mapRoomCatalog(response.data.room_types);
+  return mapRoomCatalog(response.data.room_types, response.data.unassigned_rooms ?? []);
 }
 
 export async function createRoomType(propertyId: string, roomType: RoomTypeRecord) {
   const response = await api.post<RoomTypeResponse>("/rooms", {
     property_id: propertyId,
     ...roomTypePayload(roomType),
-    physical_rooms: roomType.rooms.map((roomNumber) => ({
-      room_number: roomNumber,
-      floor: "Unassigned",
-      operational_status: "available",
-      housekeeping_status: "clean"
-    }))
+    room_numbers: roomType.rooms
   });
   return response.data.room_type;
 }
 
-export async function updateRoomType(propertyId: string, roomType: RoomTypeRecord) {
+export async function updateRoomType(propertyId: string, roomType: RoomTypeRecord, manageRooms = true) {
   const response = await api.patch<RoomTypeResponse>(
     `/rooms/${roomType.id}`,
-    roomTypePayload(roomType),
+    { ...roomTypePayload(roomType), ...(roomType.version !== undefined ? { expected_version: roomType.version } : {}), ...(manageRooms ? { room_numbers: roomType.rooms } : {}) },
     { params: { property_id: propertyId } }
   );
   return response.data.room_type;
@@ -127,9 +125,18 @@ export async function deletePhysicalRoom(
   roomTypeId: string,
   physicalRoomId: string
 ) {
-  await api.delete(`/rooms/${roomTypeId}/physical-rooms/${physicalRoomId}`, {
+  await api.delete(roomTypeId ? `/rooms/${roomTypeId}/physical-rooms/${physicalRoomId}` : `/rooms/unassigned-physical-rooms/${physicalRoomId}`, {
     params: { property_id: propertyId }
   });
+}
+
+export async function assignPhysicalRoom(propertyId: string, physicalRoomId: string, roomTypeId: string | null, room: PhysicalRoomInput, expectedTypeId: string | null) {
+  const { housekeeping_status: _housekeeping, ...changes } = physicalRoomPayload(room);
+  await api.patch(
+    `/rooms/physical-rooms/${physicalRoomId}/assignment`,
+    { ...changes, room_type_id: roomTypeId, expected_room_type_id: expectedTypeId },
+    { params: { property_id: propertyId } }
+  );
 }
 
 export async function uploadRoomTypeImage(
@@ -190,9 +197,10 @@ function physicalRoomPayload(room: PhysicalRoomInput) {
   };
 }
 
-function mapRoomCatalog(apiRoomTypes: ApiRoomType[]): RoomCatalog {
+function mapRoomCatalog(apiRoomTypes: ApiRoomType[], unassigned: ApiPhysicalRoom[]): RoomCatalog {
   const roomTypes = apiRoomTypes.map((roomType, index): RoomTypeRecord => ({
     id: roomType._id,
+    version: roomType.version,
     name: roomType.name,
     rooms: roomType.physical_rooms
       .filter((room) => room.active !== false)
@@ -236,7 +244,12 @@ function mapRoomCatalog(apiRoomTypes: ApiRoomType[]): RoomCatalog {
       }))
   ).sort((left, right) => numericRoomSort(left.code, right.code));
 
-  return { roomTypes, rooms };
+  const unassignedRooms: Room[] = unassigned.map(room => ({
+    id: room._id, code: room.room_number, type: "Unassigned", floor: room.floor || "Unassigned",
+    status: fromApiOperationalStatus(room.operational_status),
+    housekeeping: fromApiHousekeepingStatus(room.housekeeping_status), attendant: ""
+  }));
+  return { roomTypes, rooms, unassignedRooms };
 }
 
 function fromApiOperationalStatus(value: string): Room["status"] {

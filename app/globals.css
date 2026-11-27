@@ -586,3 +586,13 @@ button:disabled {
 .reservation-status-blocked { --reservation-status-color: var(--reservation-blocked); }
 .reservation-status-out-of-order { --reservation-status-color: var(--reservation-out-of-order); }
 .reservation-status-invalid-card { --reservation-status-color: var(--reservation-invalid-card); }
+
+/* Physical rooms kept outside booking inventory until assigned to a type. */
+:root:not([data-theme="dark"]) .room-unassigned-pill {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+:root[data-theme="dark"] .room-unassigned-pill {
+  background-color: #362a10;
+  color: #fcd34d;
+}

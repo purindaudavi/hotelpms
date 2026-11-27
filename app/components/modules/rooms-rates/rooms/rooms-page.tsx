@@ -9,6 +9,7 @@ import { createUuid } from "@/app/lib/record-ids";
 import { ViewModeSwitch } from "@/app/components/view-mode-switch";
 import {
   addPhysicalRoom,
+  assignPhysicalRoom,
   createRoomType,
   deletePhysicalRoom,
   deleteRoomTypeImage,
@@ -47,6 +48,10 @@ const MAX_ROOM_TYPE_IMAGES = 8;
 const MAX_IMAGE_BYTES = 5_000_000;
 
 export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, roomList, setRoomList, setToast }: RoomsPageProps) {
+  const { role } = usePropertyAccess();
+  const canManageRooms = role === "owner" || role === "administrator";
+  const [unassignedRooms, setUnassignedRooms] = useState<Room[]>([]);
+  const allRooms = [...roomList, ...unassignedRooms];
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [roomListOpen, setRoomListOpen] = useState(false);
@@ -64,6 +69,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
     const catalog = await getRoomCatalog(propertyId);
     setRoomTypes(catalog.roomTypes);
     setRoomList(catalog.rooms);
+    setUnassignedRooms(catalog.unassignedRooms);
     if (showToast) setToast("Rooms refreshed from MongoDB");
     return catalog;
   }
@@ -97,28 +103,16 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
     if (conflict) return `Room ${conflict} already belongs to another room type.`;
 
     const removedRooms = currentRooms.filter((room) => !requestedCodes.includes(room.code));
-    const protectedRoom = removedRooms.find((room) => room.status === "Occupied" || roomIsReferenced(room.code, reservations));
-    if (protectedRoom) return `Room ${protectedRoom.code} cannot be removed because it is occupied or has reservation history.`;
+    if (removedRooms.length && !canManageRooms) return "Only Owner/Admin can unassign rooms.";
+    const protectedRoom = removedRooms.find((room) => room.status === "Occupied");
+    if (protectedRoom) return `Room ${protectedRoom.code} is occupied. Check out or move the guest before unassigning it.`;
 
     setSyncing(true);
     try {
       let roomTypeId: string;
       if (existing) {
-        await updateRoomType(propertyId, { ...roomType, name, rooms: requestedCodes });
+        await updateRoomType(propertyId, { ...roomType, name, rooms: requestedCodes }, canManageRooms);
         roomTypeId = existing.id;
-
-        for (const room of removedRooms) {
-          await deletePhysicalRoom(propertyId, roomTypeId, room.id);
-        }
-        for (const code of requestedCodes) {
-          if (currentRooms.some((room) => room.code.toLowerCase() === code.toLowerCase())) continue;
-          await addPhysicalRoom(propertyId, roomTypeId, {
-            code,
-            floor: "Unassigned",
-            status: "Available",
-            housekeeping: "Clean"
-          });
-        }
 
         const retainedImageIds = new Set(roomType.images.map((image) => image.id));
         for (const image of existing.images) {
@@ -158,47 +152,43 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
   async function savePhysicalRoom(draft: PhysicalRoomDraft, roomId?: string) {
     const code = draft.code.trim();
     if (!code) return "Room number is required.";
-    if (!configuredRoomTypes.some((type) => type.name === draft.type && type.active)) return "Select an active room type.";
+    if (draft.type && !configuredRoomTypes.some((type) => type.name === draft.type && type.active)) return "Select an active room type.";
 
-    const existing = roomId ? roomList.find((room) => room.id === roomId) : undefined;
-    if (roomList.some((room) => room.id !== roomId && room.code.toLowerCase() === code.toLowerCase())) {
+    const existing = roomId ? allRooms.find((room) => room.id === roomId) : undefined;
+    if (allRooms.some((room) => room.id !== roomId && room.code.toLowerCase() === code.toLowerCase())) {
       return `Room number ${code} already exists.`;
     }
     if (existing?.status === "Occupied" && (draft.type !== existing.type || draft.status !== "Occupied")) {
       return `Room ${existing.code} is occupied. Check out the guest before changing its type or status.`;
-    }
-    if (existing && existing.type !== draft.type && roomIsReferenced(existing.code, reservations)) {
-      return `Room ${existing.code} has reservation history, so its room type cannot be changed.`;
     }
 
     const targetType = configuredRoomTypes.find((type) => type.name === draft.type);
     const currentType = existing
       ? configuredRoomTypes.find((type) => type.name === existing.type)
       : undefined;
-    if (!targetType) return "Select an active room type.";
-    if (existing && !currentType) return "The room's current room type could not be found.";
+    if (!existing && !targetType) return "Select an active room type.";
+    if (existing && !canManageRooms && currentType?.id !== targetType?.id) return "Only Owner/Admin can change a room type.";
 
     setSyncing(true);
     try {
       if (!existing) {
-        await addPhysicalRoom(propertyId, targetType.id, {
+        await addPhysicalRoom(propertyId, targetType!.id, {
           ...draft,
           code,
           housekeeping: "Clean"
         });
-      } else if (currentType?.id === targetType.id) {
+      } else if (targetType && currentType?.id === targetType.id) {
         await updatePhysicalRoom(propertyId, targetType.id, existing.id, {
           ...draft,
           code,
           housekeeping: existing.housekeeping
         });
       } else {
-        await deletePhysicalRoom(propertyId, currentType!.id, existing.id);
-        await addPhysicalRoom(propertyId, targetType.id, {
+        await assignPhysicalRoom(propertyId, existing.id, targetType?.id ?? null, {
           ...draft,
           code,
           housekeeping: existing.housekeeping
-        });
+        }, existing.roomTypeId ?? null);
       }
 
       await refreshCatalog();
@@ -212,6 +202,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
   }
 
   async function removePhysicalRoom(room: Room) {
+    if (!canManageRooms) { setToast("Only Owner/Admin can delete rooms."); return; }
     if (room.status === "Occupied") {
       setToast(`Room ${room.code} is occupied and cannot be removed`);
       return;
@@ -220,15 +211,11 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
       setToast(`Room ${room.code} has reservation history and cannot be removed`);
       return;
     }
-    if (!window.confirm(`Remove physical room ${room.code}?`)) return;
+    if (!window.confirm(`Permanently delete physical room ${room.code}? To keep it, choose Edit and set Room Type to Unassigned instead.`)) return;
     const roomType = configuredRoomTypes.find((type) => type.name === room.type);
-    if (!roomType) {
-      setToast("The room type could not be found");
-      return;
-    }
     setSyncing(true);
     try {
-      await deletePhysicalRoom(propertyId, roomType.id, room.id);
+      await deletePhysicalRoom(propertyId, roomType?.id ?? "", room.id);
       await refreshCatalog();
       setToast(`Room ${room.code} removed from MongoDB`);
     } catch (error) {
@@ -264,8 +251,8 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
         </div>
         <div className="flex flex-wrap gap-2">
           <ToolbarButton disabled={syncing} icon={<RotateCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />} onClick={() => void handleRefresh()}>Refresh</ToolbarButton>
-          <ToolbarButton tone="dark" onClick={() => setRoomListOpen(true)}>Physical Room List</ToolbarButton>
-          <ToolbarButton tone="dark" icon={<Plus className="h-4 w-4" />} onClick={() => setAddOpen(true)}>Add Room Type</ToolbarButton>
+          <ToolbarButton disabled={syncing} tone="dark" onClick={() => { void refreshCatalog().then(() => setRoomListOpen(true)).catch(error => setToast(getRoomsApiErrorMessage(error))); }}>Physical Room List</ToolbarButton>
+          <ToolbarButton tone="dark" icon={<Plus className="h-4 w-4" />} onClick={() => { void refreshCatalog().then(() => setAddOpen(true)).catch(error => setToast(getRoomsApiErrorMessage(error))); }}>Add Room Type</ToolbarButton>
         </div>
       </div>
 
@@ -284,7 +271,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
         {view === "grid" ? (
           <div className="grid gap-6 xl:grid-cols-3">
             {filtered.map((type) => (
-              <RoomTypeCard key={type.id} roomType={type} onEdit={() => setEditingRoomType(type)} onDisable={() => void disableRoomType(type)} />
+              <RoomTypeCard key={type.id} roomType={type} onEdit={() => { void refreshCatalog().then(catalog => setEditingRoomType(catalog.roomTypes.find(item => item.id === type.id) ?? type)).catch(error => setToast(getRoomsApiErrorMessage(error))); }} onDisable={() => void disableRoomType(type)} />
             ))}
           </div>
         ) : (
@@ -307,7 +294,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
                     <td className="px-4 py-3">{type.baseRate.toLocaleString()}</td>
                     <td className="px-4 py-3">{type.images.length}</td>
                     <td className="px-4 py-3">{type.amenities.slice(0, 4).join(", ") || "None"}</td>
-                    <td className="px-4 py-3"><ToolbarButton tone="dark" onClick={() => setEditingRoomType(type)}>Edit</ToolbarButton></td>
+                    <td className="px-4 py-3"><ToolbarButton tone="dark" onClick={() => { void refreshCatalog().then(catalog => setEditingRoomType(catalog.roomTypes.find(item => item.id === type.id) ?? type)).catch(error => setToast(getRoomsApiErrorMessage(error))); }}>Edit</ToolbarButton></td>
                   </tr>
                 ))}
               </tbody>
@@ -319,7 +306,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
 
       {roomListOpen ? (
         <RoomListDrawer
-          roomList={roomList}
+          roomList={allRooms}
           roomTypes={configuredRoomTypes}
           onClose={() => setRoomListOpen(false)}
           onSave={savePhysicalRoom}
@@ -327,8 +314,8 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
         />
       ) : null}
 
-      {addOpen ? <RoomTypeDrawer mode="add" roomType={null} roomTypes={configuredRoomTypes} onClose={() => setAddOpen(false)} onSave={saveRoomType} /> : null}
-      {editingRoomType ? <RoomTypeDrawer mode="edit" roomType={editingRoomType} roomTypes={configuredRoomTypes} onClose={() => setEditingRoomType(null)} onSave={saveRoomType} /> : null}
+      {addOpen ? <RoomTypeDrawer unassignedRooms={unassignedRooms} mode="add" roomType={null} roomTypes={configuredRoomTypes} onClose={() => setAddOpen(false)} onSave={saveRoomType} /> : null}
+      {editingRoomType ? <RoomTypeDrawer unassignedRooms={unassignedRooms} mode="edit" roomType={editingRoomType} roomTypes={configuredRoomTypes} onClose={() => setEditingRoomType(null)} onSave={saveRoomType} /> : null}
     </RoomsRatesFrame>
   );
 }
@@ -371,6 +358,8 @@ function RoomListDrawer({
   onSave: (draft: PhysicalRoomDraft, roomId?: string) => Promise<string>;
   onRemove: (room: Room) => Promise<void>;
 }) {
+  const { role } = usePropertyAccess();
+  const canManageRooms = role === "owner" || role === "administrator";
   const activeRoomTypes = roomTypes.filter((type) => type.active);
   const emptyDraft = (): PhysicalRoomDraft => ({
     code: "",
@@ -387,7 +376,7 @@ function RoomListDrawer({
   function startEdit(room: Room) {
     setAdding(false);
     setEditingRoomId(room.id);
-    setDraft({ code: room.code, type: room.type, floor: room.floor, status: room.status });
+    setDraft({ code: room.code, type: room.roomTypeId ? room.type : "", floor: room.floor, status: room.status });
     setError("");
   }
 
@@ -414,9 +403,10 @@ function RoomListDrawer({
   return (
     <Drawer title="Physical Room List" subtitle="Configure room numbers and types. Occupancy and cleaning states are controlled by Front Desk and Housekeeping." onClose={onClose} width="max-w-6xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">{roomList.length} physical rooms configured</p>
+        <p className="text-sm text-slate-500">{roomList.length} physical rooms configured · {roomList.filter(room => !room.roomTypeId).length} unassigned</p>
         <ToolbarButton tone="dark" icon={<Plus className="h-4 w-4" />} onClick={startAdd}>Add Physical Room</ToolbarButton>
       </div>
+      <p className="mb-4 text-sm text-slate-500">Unassigned rooms stay here with their history, but cannot be booked until assigned to an active room type.</p>
       {error ? <div role="alert" className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
       <div className="overflow-x-auto rounded-lg border border-line">
         <table className="w-full min-w-[1050px] text-left text-sm">
@@ -447,7 +437,7 @@ function RoomListDrawer({
                 <tr key={room.id} className="border-t border-line">
                   <td className="px-4 py-4 text-base font-semibold">{room.code}</td>
                   <td className="px-4 py-4">
-                    {editing ? <RoomTypeSelect disabled={room.status === "Occupied"} value={draft.type} roomTypes={activeRoomTypes} onChange={(type) => setDraft((current) => ({ ...current, type }))} /> : room.type}
+                    {editing ? <RoomTypeSelect includeUnassigned disabled={room.status === "Occupied" || !canManageRooms} value={draft.type} roomTypes={activeRoomTypes} onChange={(type) => setDraft((current) => ({ ...current, type }))} /> : !room.roomTypeId ? <span className="room-unassigned-pill inline-flex rounded-full px-3 py-1 text-xs font-semibold">Unassigned</span> : room.type}
                   </td>
                   <td className="px-4 py-4">{editing ? <TextInput value={draft.floor} onChange={(event) => setDraft((current) => ({ ...current, floor: event.target.value }))} /> : room.floor}</td>
                   <td className="px-4 py-4">{editing ? <OperationalStatusSelect disabled={room.status === "Occupied"} value={draft.status} includeOccupied={room.status === "Occupied"} onChange={(status) => setDraft((current) => ({ ...current, status }))} /> : <RoomStateBadge value={room.status} />}</td>
@@ -457,7 +447,7 @@ function RoomListDrawer({
                       {editing ? (
                         <><ToolbarButton disabled={saving} tone="dark" onClick={() => void save(room.id)}>{saving ? "Saving..." : "Save"}</ToolbarButton><ToolbarButton disabled={saving} onClick={() => setEditingRoomId(null)}>Cancel</ToolbarButton></>
                       ) : (
-                        <><ToolbarButton icon={<Edit3 className="h-4 w-4" />} tone="muted" onClick={() => startEdit(room)}>Edit</ToolbarButton><ToolbarButton icon={<Trash2 className="h-4 w-4" />} tone="danger" onClick={() => void onRemove(room)}>Remove</ToolbarButton></>
+                        <><ToolbarButton icon={<Edit3 className="h-4 w-4" />} tone="muted" onClick={() => startEdit(room)}>Edit</ToolbarButton>{canManageRooms ? <ToolbarButton icon={<Trash2 className="h-4 w-4" />} tone="danger" disabled={room.status === "Occupied" || saving} onClick={() => void onRemove(room)}>Delete</ToolbarButton> : null}</>
                       )}
                     </div>
                   </td>
@@ -471,8 +461,8 @@ function RoomListDrawer({
   );
 }
 
-function RoomTypeSelect({ value, roomTypes, onChange, disabled = false }: { value: string; roomTypes: RoomTypeRecord[]; onChange: (value: string) => void; disabled?: boolean }) {
-  return <SelectInput disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)}>{roomTypes.map((type) => <option key={type.id}>{type.name}</option>)}</SelectInput>;
+function RoomTypeSelect({ value, roomTypes, onChange, disabled = false, includeUnassigned = false }: { value: string; roomTypes: RoomTypeRecord[]; onChange: (value: string) => void; disabled?: boolean; includeUnassigned?: boolean }) {
+  return <SelectInput disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)}>{includeUnassigned ? <option value="">Unassigned</option> : null}{roomTypes.map((type) => <option key={type.id}>{type.name}</option>)}</SelectInput>;
 }
 
 function OperationalStatusSelect({ value, onChange, disabled = false, includeOccupied = false }: { value: Room["status"]; onChange: (value: Room["status"]) => void; disabled?: boolean; includeOccupied?: boolean }) {
@@ -492,12 +482,14 @@ function RoomStateBadge({ value }: { value: Room["status"] | Room["housekeeping"
 }
 
 function RoomTypeDrawer({
+  unassignedRooms,
   mode,
   roomType,
   roomTypes,
   onClose,
   onSave
 }: {
+  unassignedRooms: Room[];
   mode: "add" | "edit";
   roomType: RoomTypeRecord | null;
   roomTypes: RoomTypeRecord[];
@@ -668,11 +660,13 @@ function RoomTypeDrawer({
 
         {tab === "rooms" ? (
           <div className="space-y-4">
-            <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Add physical room numbers that belong to this type. New rooms start as Available and Clean; set their floor from the Physical Room List.</div>
-            <div className="grid gap-3 md:grid-cols-[1fr_auto]"><TextInput value={newRoom} onChange={(event) => setNewRoom(event.target.value)} placeholder="Room number, e.g. 16" /><ToolbarButton type="button" tone="dark" onClick={addRoomNumber}>Add room</ToolbarButton></div>
+            <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">× unassigns a saved room when you save. It stays in Physical Room List with its details and history. Unassigned rooms cannot be booked. New room numbers start as Available and Clean.</div>
+            <div className="grid gap-3 md:grid-cols-[1fr_auto]"><TextInput disabled={!canRename || saving} value={newRoom} onChange={(event) => setNewRoom(event.target.value)} placeholder="Room number, e.g. 16" /><ToolbarButton type="button" tone="dark" disabled={!canRename || saving} onClick={addRoomNumber}>Add room</ToolbarButton></div>
             <div className="flex flex-wrap gap-2">
-              {form.rooms.map((room) => <button key={room} type="button" title="Remove from this room type" onClick={() => update("rooms", form.rooms.filter((item) => item !== room))} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">{room} ×</button>)}
+              {form.rooms.map((room) => <button key={room} type="button" aria-label={`Unassign room ${room}`} disabled={!canRename || saving} title="Unassign on save; keep in Physical Room List" onClick={() => update("rooms", form.rooms.filter((item) => item !== room))} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">{room} ×</button>)}
             </div>
+            {canRename && unassignedRooms.some(room => !form.rooms.includes(room.code)) ? <Field label="Assign an existing unassigned room"><SelectInput disabled={saving} value="" onChange={event => { if (event.target.value) update("rooms", [...form.rooms, event.target.value]); }}><option value="">Choose a room to assign on save</option>{unassignedRooms.filter(room => !form.rooms.includes(room.code)).map(room => <option key={room.id} value={room.code}>{room.code} · {room.floor} · {room.housekeeping}</option>)}</SelectInput></Field> : null}
+            {!canRename ? <p className="text-sm text-slate-500">Only Owner/Admin can assign or unassign rooms.</p> : null}
             {!form.rooms.length ? <p className="text-sm text-slate-500">No physical rooms assigned yet. You may save the type first and add rooms later.</p> : null}
           </div>
         ) : null}
