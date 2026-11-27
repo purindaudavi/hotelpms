@@ -1,5 +1,6 @@
 import type { Reservation, ReservationStatus } from "@/app/data/pms-data";
 import { api, getApiErrorMessage } from "@/app/lib/api";
+import { formatPropertyTimeRange } from "@/app/lib/property-defaults";
 import { readPropertyDetails } from "@/app/lib/property-repository";
 
 export type EmailCategory = "confirmation" | "check-in" | "check-out" | "cancellation" | "reminder" | "no-show" | "general";
@@ -110,7 +111,7 @@ function buildPayload(booking: Reservation, category: EmailCategory, options: Em
       nights,
       rooms,
       sperequest: specialRequest,
-      timelocation: `${hotel.checkInTime || "Check-in time unavailable"} - ${hotel.address}`,
+      timelocation: `${formatPropertyTimeRange(hotel.checkInTimeFrom, hotel.checkInTimeTo) || "Check-in time unavailable"} - ${hotel.address}`,
       wifiname: "Contact Front Desk",
       wifipwd: "Provided at check-in"
     },
@@ -182,7 +183,7 @@ function buildPayload(booking: Reservation, category: EmailCategory, options: Em
       guestEmail: to,
       guestCountry: booking.country || "",
       specialRequests: specialRequest,
-      timeLocation: `${hotel.checkInTime || "Check-in time unavailable"} - ${hotel.address}`,
+      timeLocation: `${formatPropertyTimeRange(hotel.checkInTimeFrom, hotel.checkInTimeTo) || "Check-in time unavailable"} - ${hotel.address}`,
       wifiName: "Contact Front Desk",
       wifiPassword: "Provided at check-in",
       subject: options.subject?.trim() || "General Information",

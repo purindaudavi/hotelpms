@@ -5,12 +5,15 @@ import { ArrowRight, BarChart3, BedDouble, CreditCard } from "lucide-react";
 import type { DashboardDateRange, DashboardSummary } from "@/app/lib/dashboard-api";
 import { DateRangePill, DashboardMetricCard } from "../components/dashboard-controls";
 import { DashboardPanel } from "../components/dashboard-panel";
+import { OccupancyAreaChart } from "./occupancy-area-chart";
 import { Gauge, MonthlyRoomNightChart, PlatformBookingsDonut, RoomNightsByCountryMap, RoomStatusChart, TrendChart } from "./live-overview-charts";
 
 export function DashboardOverview({
   data,
-  loadRangeData
+  loadRangeData,
+  useNewChart
 }: {
+  useNewChart: boolean;
   data: DashboardSummary;
   loadRangeData: (period: DashboardDateRange) => Promise<DashboardSummary>;
 }) {
@@ -62,21 +65,29 @@ export function DashboardOverview({
 
       <div className="grid gap-4 xl:grid-cols-[1.6fr_0.9fr]">
         <DashboardPanel
-          className="flex min-w-0 flex-col"
+          className={useNewChart ? "flex min-w-0 flex-col !rounded-2xl [&>div:first-child]:border-transparent" : "flex min-w-0 flex-col"}
           bodyClassName="flex flex-1 flex-col"
           title="Occupancy Trends"
           subtitle="Daily room demand for the selected date range"
           action={<DateRangePill label={formatPeriod(trendPeriod)} value={trendPeriod} onApply={updateTrend} ariaLabel="Select Occupancy Trends date range" />}
         >
-          <div className="relative min-h-72 flex-1">
+          <div id="occupancy-trends-chart" className="relative min-h-72 flex-1">
             <div className="absolute inset-0">
-            <TrendChart data={trendData} />
+              {useNewChart ? <OccupancyAreaChart data={trendData} asOf={data.as_of} /> : <TrendChart data={trendData} />}
             </div>
           </div>
         </DashboardPanel>
-        <DashboardPanel title="Monthly Occupancy" subtitle="Projected occupancy rates for current and next month">
+        <DashboardPanel title="Monthly Occupancy" subtitle="Based on existing bookings for this month and next">
           <div className="grid gap-4">
-            {data.monthly_occupancy.map((item) => <Gauge key={item.month} label={formatMonth(item.month)} value={item.occupancy} />)}
+            {data.monthly_occupancy.map((item) => (
+              <Gauge
+                key={item.month}
+                label={formatMonth(item.month)}
+                value={item.occupancy}
+                bookedRoomNights={item.occupied_room_nights}
+                totalRoomNights={item.available_room_nights}
+              />
+            ))}
           </div>
         </DashboardPanel>
       </div>

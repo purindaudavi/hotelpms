@@ -1,6 +1,7 @@
 "use client";
 
 import { type Dispatch, type SetStateAction } from "react";
+import { formatPropertyTimeRange } from "@/app/lib/property-defaults";
 import { PRODUCT_NAME } from "@/app/lib/product-brand";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import type { PropertyDetails } from "./property-types";
@@ -46,12 +47,36 @@ export function PropertyInfo({ value, onChange, editing }: { value: PropertyDeta
         <Input label="Hotel Address" value={value.address} onChange={(v) => set("address", v)} disabled={!editing} /><Input label="City" value={value.city} onChange={(v) => set("city", v)} disabled={!editing} />
         <Input label="Zip Code" value={value.zipCode} onChange={(v) => set("zipCode", v)} disabled={!editing} /><Input label="Country" value={value.country} onChange={(v) => set("country", v)} disabled={!editing} />
         <Input label="Hotel Phone" value={value.phone} onChange={(v) => set("phone", v)} disabled={!editing} /><Input label="Hotel Email" value={value.email} onChange={(v) => set("email", v)} disabled={!editing} type="email" />
-        <Input label="Hotel Website" value={value.website} onChange={(v) => set("website", v)} disabled={!editing} /><Input label="Check-in Time" value={value.checkInTime} onChange={(v) => set("checkInTime", v)} disabled={!editing} type="time" />
-        <Input label="Check-out Time" value={value.checkOutTime} onChange={(v) => set("checkOutTime", v)} disabled={!editing} type="time" /><Input label="Home Currency" value={value.homeCurrency} onChange={(v) => set("homeCurrency", v)} disabled={!editing} />
+        <Input label="Hotel Website" value={value.website} onChange={(v) => set("website", v)} disabled={!editing} /><Input label="Home Currency" value={value.homeCurrency} onChange={(v) => set("homeCurrency", v)} disabled={!editing} />
         <Input label="Language Code" value={value.languageCode} onChange={(v) => set("languageCode", v)} disabled={!editing} /><Input label="Timezone" value={value.timezone} onChange={(v) => set("timezone", v)} disabled={!editing} />
         <Input label="IBE Logo Width" value={value.ibeLogoWidth} onChange={(v) => set("ibeLogoWidth", v)} disabled={!editing} type="number" />
         <Input label="IBE Logo Height" value={value.ibeLogoHeight} onChange={(v) => set("ibeLogoHeight", v)} disabled={!editing} type="number" /><Input label="Support PIN (managed by security team)" value="" disabled />
       </div>
+
+      <section aria-label="Check-in and check-out times">
+        <h2 className="text-lg font-semibold">Check-in and check-out times</h2>
+        <p className="mb-5 mt-2 text-sm text-slate-500">
+          Times use {value.timezone}. A To time earlier than From ends on the next day.
+        </p>
+        <div className="grid gap-5 md:grid-cols-2">
+          <StayTimeRange
+            label="Check-in"
+            from={value.checkInTimeFrom}
+            to={value.checkInTimeTo}
+            onFromChange={(next) => set("checkInTimeFrom", next)}
+            onToChange={(next) => set("checkInTimeTo", next)}
+            disabled={!editing}
+          />
+          <StayTimeRange
+            label="Check-out"
+            from={value.checkOutTimeFrom}
+            to={value.checkOutTimeTo}
+            onFromChange={(next) => set("checkOutTimeFrom", next)}
+            onToChange={(next) => set("checkOutTimeTo", next)}
+            disabled={!editing}
+          />
+        </div>
+      </section>
       <TextArea label="Invoice Footer" value={value.invoiceFooter} onChange={(v) => set("invoiceFooter", v)} disabled={!editing} />
       <TextArea label="Invoice Notes" value={value.invoiceNotes} onChange={(v) => set("invoiceNotes", v)} disabled={!editing} />
 
@@ -66,7 +91,27 @@ export function PropertyInfo({ value, onChange, editing }: { value: PropertyDeta
   );
 }
 
-function Input({ label, value, onChange, disabled, type = "text" }: { label: string; value: string; onChange?: (value: string) => void; disabled?: boolean; type?: string }) { return <label className="block"><span className="mb-2 block text-sm font-semibold">{label}</span><input type={type} value={value} onChange={(e) => onChange?.(e.target.value)} disabled={disabled} className="focus-ring h-11 w-full rounded-md border border-line bg-white px-3 text-sm disabled:bg-slate-50 disabled:text-slate-500" /></label>; }
+function StayTimeRange({ label, from, to, onFromChange, onToChange, disabled }: {
+  label: string;
+  from: string;
+  to: string;
+  onFromChange: (value: string) => void;
+  onToChange: (value: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <fieldset className="rounded-lg border border-line px-4 pb-4 pt-2">
+      <legend className="px-1 text-sm font-semibold">{label}</legend>
+      <div className="grid grid-cols-2 gap-4">
+        <Input label="From" ariaLabel={label + " from"} value={from} onChange={onFromChange} disabled={disabled} type="time" />
+        <Input label="To" ariaLabel={label + " to"} value={to} onChange={onToChange} disabled={disabled} type="time" />
+      </div>
+      <p className="mt-3 text-sm text-slate-500">{formatPropertyTimeRange(from, to) || "Choose From and To times."}</p>
+    </fieldset>
+  );
+}
+
+function Input({ label, ariaLabel, value, onChange, disabled, type = "text" }: { label: string; ariaLabel?: string; value: string; onChange?: (value: string) => void; disabled?: boolean; type?: string }) { return <label className="block"><span className="mb-2 block text-sm font-semibold">{label}</span><input aria-label={ariaLabel} type={type} value={value} onChange={(e) => onChange?.(e.target.value)} disabled={disabled} className="focus-ring h-11 w-full rounded-md border border-line bg-white px-3 text-sm disabled:bg-slate-50 disabled:text-slate-500" /></label>; }
 function TextArea({ label, value, onChange, disabled }: { label: string; value: string; onChange: (value: string) => void; disabled: boolean }) { return <label className="block"><span className="mb-2 block text-sm font-semibold">{label}</span><textarea value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} className="focus-ring min-h-28 w-full rounded-md border border-line bg-white p-3 text-sm disabled:bg-slate-50 disabled:text-slate-500" /></label>; }
 function Switch({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (value: boolean) => void; disabled: boolean }) { return <label className="flex min-h-11 items-center gap-3 text-sm font-semibold"><span>{label}</span><button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className={`relative h-7 w-12 rounded-full transition ${checked ? "bg-ocean" : "bg-slate-300"} disabled:opacity-50`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition ${checked ? "left-6" : "left-1"}`} /></button><span className="text-xs text-slate-500">{checked ? "Yes" : "No"}</span></label>; }
 

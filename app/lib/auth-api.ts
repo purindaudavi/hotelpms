@@ -60,6 +60,21 @@ export async function resetPassword(currentPassword: string, newPassword: string
   return response.data.message || "Password reset successfully";
 }
 
+export async function requestPasswordReset(email: string) {
+  const response = await api.post<MessageResponse>("/auth/forgot-password", { email });
+  return response.data.message || "If an account exists for that email, a verification code has been sent.";
+}
+
+export async function resetPasswordWithOtp(email: string, otp: string, newPassword: string) {
+  const response = await api.post<MessageResponse>("/auth/reset-password/verify-otp", {
+    email,
+    otp,
+    newPassword
+  });
+  clearAuthSession();
+  return response.data.message || "Password reset successfully";
+}
+
 export async function logoutUser() {
   const refreshToken = readRefreshToken();
   try {

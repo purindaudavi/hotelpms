@@ -24,7 +24,6 @@ import {
   Moon,
   Network,
   Plug,
-  Radar,
   Receipt,
   Repeat,
   RotateCw,
@@ -35,9 +34,7 @@ import {
   Tags,
   TrendingUp,
   UploadCloud,
-  UserCog,
   UserRound,
-  Users,
   WalletCards
 } from "lucide-react";
 
@@ -290,8 +287,7 @@ export const navigation: NavGroup[] = [
       { title: "Arrivals", path: "reservation/arrivals", icon: LogIn },
       { title: "Departures", path: "reservation/departures", icon: LogOut },
       { title: "In-House", path: "reservation/in-house", icon: DoorOpen },
-      { title: "Travel Agents", path: "reservation/travel-agents", icon: MapPin },
-      { title: "Guest Profile", path: "reservation/guest-profile", icon: Users }
+      { title: "Travel Agents", path: "reservation/travel-agents", icon: MapPin }
     ]
   },
   {
@@ -301,8 +297,7 @@ export const navigation: NavGroup[] = [
     children: [
       { title: "Rooms", path: "rooms-rates/rooms", icon: BedDouble },
       { title: "Rates", path: "rooms-rates/rates", icon: Tags },
-      { title: "Inventory", path: "rooms-rates/inventory", icon: Boxes },
-      { title: "Rate Hunter", path: "rooms-rates/rate-hunter", icon: Radar }
+      { title: "Inventory", path: "rooms-rates/inventory", icon: Boxes }
     ]
   },
   {
@@ -363,8 +358,7 @@ export const navigation: NavGroup[] = [
       { title: "Property", path: "settings/property", icon: Building2 },
       { title: "Templates", path: "settings/templates", icon: FileText },
       { title: "Data Import", path: "settings/data-import", icon: UploadCloud },
-      { title: "Activity Logs", path: "settings/activity-logs", icon: Activity },
-      { title: "Employee", path: "settings/employee", icon: UserCog }
+      { title: "Activity Logs", path: "settings/activity-logs", icon: Activity }
     ]
   }
 ];

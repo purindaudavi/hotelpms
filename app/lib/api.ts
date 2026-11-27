@@ -52,7 +52,9 @@ api.interceptors.response.use(
     const isAuthUtilityRequest = requestUrl.includes("/auth/login") ||
       requestUrl.includes("/auth/register") ||
       requestUrl.includes("/auth/refresh-token") ||
-      requestUrl.includes("/auth/logout");
+      requestUrl.includes("/auth/logout") ||
+      requestUrl.includes("/auth/forgot-password") ||
+      requestUrl.includes("/auth/reset-password/verify-otp");
 
     const accessDenied = (error.response?.data as { code?: string } | undefined)?.code === "PROPERTY_ACCESS_DENIED";
     if (!original || original._authRetry || isAuthUtilityRequest || accessDenied || (status !== 401 && !(status === 403 && requestUrl === "/auth/me"))) {

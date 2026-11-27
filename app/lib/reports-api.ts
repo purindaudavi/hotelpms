@@ -5,6 +5,7 @@ export type ReportCatalogItem = {
   report_type: string;
   title: string;
   group: string;
+  description?: string;
   available: boolean;
   required_modules: string[];
 };

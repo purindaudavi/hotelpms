@@ -9,6 +9,13 @@ export type DashboardSeriesPoint = {
   revpar: number;
 };
 
+export type DailyOccupancy = {
+  date: string;
+  occupied_rooms: number;
+  total_rooms: number;
+  occupancy: number;
+};
+
 export type DashboardSummary = {
   property_id: string;
   as_of: string;
@@ -28,7 +35,7 @@ export type DashboardSummary = {
     revenue: number;
     revenue_label: string;
   };
-  occupancy_trend: Array<{ date: string; occupied_rooms: number; total_rooms: number; occupancy: number }>;
+  occupancy_trend: Array<DailyOccupancy & { previous?: DailyOccupancy }>;
   monthly_occupancy: Array<{ month: string; occupied_room_nights: number; available_room_nights: number; occupancy: number }>;
   booking_sources: Array<{ label: string; room_nights: number }>;
   monthly_room_nights: Array<{ month: string; room_nights: number; cancelled: number; no_show: number }>;

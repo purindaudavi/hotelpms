@@ -3,7 +3,6 @@
 import { BookingsPage } from "./bookings/bookings-page";
 import { CrossBookingPage } from "./cross-booking/cross-booking-page";
 import { EventBookingsPage } from "./create-event/event-bookings-page";
-import { GuestProfilesPage } from "./guest-profile/guest-profiles-page";
 import { MovementPage } from "./movement/movement-page";
 import { TravelAgentsPage } from "./travel-agents/travel-agents-page";
 import type { ReservationModuleProps } from "./types";
@@ -20,7 +19,6 @@ export function ReservationPage(props: ReservationModuleProps) {
   if (section === "departures") return <MovementPage {...props} kind="departures" />;
   if (section === "in-house") return <MovementPage {...props} kind="in-house" />;
   if (section === "travel-agents") return <TravelAgentsPage {...props} />;
-  if (section === "guest-profile") return <GuestProfilesPage {...props} />;
 
   return <BookingsPage key={`${section}:${initialReference || "bookings"}`} {...props} initialReference={initialReference} initialTab={section === "business-blocks" ? "business-blocks" : "reservations"} />;
 }

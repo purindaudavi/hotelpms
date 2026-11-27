@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { ChartColumn, ChartNoAxesCombined, RefreshCw } from "lucide-react";
+import { useLocalStorageState } from "@/app/components/hooks/use-local-storage-state";
 import { property } from "@/app/data/pms-data";
 import { getDashboardApiErrorMessage, getDashboardSummary, type DashboardDateRange, type DashboardSummary } from "@/app/lib/dashboard-api";
 import { DashboardAnalytics } from "./analytics/live-dashboard-analytics";
@@ -13,6 +14,7 @@ import { DashboardProps, DashboardTab, dashboardTabs } from "./types";
 export function DashboardPage({ propertyId, setToast }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>("Overview");
   const [demoMode, setDemoMode] = useState(false);
+  const [useNewChart, setUseNewChart] = useLocalStorageState("staypilot-occupancy-area-chart", true);
   const [liveData, setLiveData] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -64,6 +66,13 @@ export function DashboardPage({ propertyId, setToast }: DashboardProps) {
             <input type="checkbox" checked={demoMode} onChange={(event) => setDemoMode(event.target.checked)} className="h-4 w-4 accent-amber-500" />
             Demo data
           </label>
+          {activeTab === "Overview" && (
+            <button type="button" aria-controls="occupancy-trends-chart" onClick={() => setUseNewChart((current) => !current)}
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              {useNewChart ? <ChartColumn className="h-4 w-4" aria-hidden="true" /> : <ChartNoAxesCombined className="h-4 w-4" aria-hidden="true" />}
+              {useNewChart ? "Use classic chart" : "Use new chart"}
+            </button>
+          )}
           <button type="button" disabled={loading && !demoMode} onClick={() => demoMode ? setToast("Demo dashboard regenerated") : void loadLiveData()} className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-white px-4 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60">
             <RefreshCw className={`h-4 w-4 ${loading && !demoMode ? "animate-spin" : ""}`} /> Refresh
           </button>
@@ -76,7 +85,7 @@ export function DashboardPage({ propertyId, setToast }: DashboardProps) {
 
       {data ? <>
         <p className="text-xs text-slate-500">{demoMode ? "Source: Demo data" : `Source: MongoDB · Updated ${new Date(data.generated_at).toLocaleString()}`}</p>
-        {activeTab === "Overview" ? <DashboardOverview data={data} loadRangeData={loadRangeData} /> : null}
+        {activeTab === "Overview" ? <DashboardOverview key={data.property_id} data={data} loadRangeData={loadRangeData} useNewChart={useNewChart} /> : null}
         {activeTab === "Analytics" ? <DashboardAnalytics data={data.analytics} currency={data.currency} /> : null}
         {activeTab === "Travel Agents" ? <DashboardTravelAgents data={data.travel_agents} period={data.period} loadRangeData={loadRangeData} /> : null}
       </> : null}

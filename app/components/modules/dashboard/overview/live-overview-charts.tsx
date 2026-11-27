@@ -1,6 +1,8 @@
 "use client";
 
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { BookingCountsTooltip } from "../components/booking-counts-tooltip";
+import { PieSliceTooltip } from "../components/pie-slice-tooltip";
 
 import {
   Area,
@@ -87,7 +89,12 @@ export function TrendChart({ data }: { data: OccupancyPoint[] }) {
   );
 }
 
-export function Gauge({ label, value }: { label: string; value: number }) {
+export function Gauge({ label, value, bookedRoomNights, totalRoomNights }: {
+  label: string;
+  value: number;
+  bookedRoomNights: number;
+  totalRoomNights: number;
+}) {
   const clamped = Math.max(0, Math.min(value, 100));
   const status = clamped < 50
     ? { label: "Needs Attention", color: "#ff5141", Icon: TrendingDown }
@@ -105,44 +112,50 @@ export function Gauge({ label, value }: { label: string; value: number }) {
         </span>
       </div>
 
-      <div className="relative mx-auto w-full max-w-60 text-center">
-        <svg
-          viewBox="0 0 240 120"
-          className="block h-auto w-full"
-          role="img"
-          aria-label={`${value.toFixed(1)} percent occupancy`}
-        >
-          <path
-            d="M 25 110 A 95 95 0 0 1 215 110"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="12"
-            strokeLinecap="butt"
-            className="text-slate-200"
-          />
-          <path
-            d="M 25 110 A 95 95 0 0 1 215 110"
-            fill="none"
-            pathLength="100"
-            strokeDasharray={`${clamped} 100`}
-            stroke="currentColor"
-            strokeWidth="12"
-            strokeLinecap="butt"
-            style={{ color: status.color }}
-          />
-        </svg>
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+        <div className="relative min-w-0 max-w-60 flex-[1_1_9rem] text-center">
+          <svg
+            viewBox="0 0 240 120"
+            className="block h-auto w-full"
+            aria-hidden="true"
+          >
+            <path
+              d="M 25 110 A 95 95 0 0 1 215 110"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="12"
+              strokeLinecap="butt"
+              className="text-slate-200"
+            />
+            <path
+              d="M 25 110 A 95 95 0 0 1 215 110"
+              fill="none"
+              pathLength="100"
+              strokeDasharray={`${clamped} 100`}
+              stroke="currentColor"
+              strokeWidth="12"
+              strokeLinecap="butt"
+              style={{ color: status.color }}
+            />
+          </svg>
 
-        <div className="absolute inset-x-0 bottom-2">
-        <p
-          className="text-3xl font-semibold tabular-nums"
-          style={{ color: status.color }}
-        >
-          {value.toFixed(1)}%
-        </p>
-        <p className="mt-1 text-xs text-slate-500">
-          Occupancy Rate
-        </p>
+          <div className="absolute inset-x-0 bottom-2">
+            <p className="text-2xl font-semibold leading-none tabular-nums" style={{ color: status.color }}>
+              {value.toFixed(1)}%
+            </p>
+            <p className="mt-1 text-xs text-slate-500">Occupancy Rate</p>
+          </div>
         </div>
+        <dl className="grid shrink-0 gap-3 text-left">
+          <div>
+            <dt className="text-xs text-slate-500">Booked room nights</dt>
+            <dd className="text-base font-semibold tabular-nums">{bookedRoomNights.toLocaleString("en-LK")}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-500">Total sellable room nights</dt>
+            <dd className="text-base font-semibold tabular-nums">{totalRoomNights.toLocaleString("en-LK")}</dd>
+          </div>
+        </dl>
       </div>
     </div>
   );
@@ -188,11 +201,13 @@ export function PlatformBookingsDonut({ data }: { data: RoomNightGroup[] }) {
               ))}
             </Pie>
             <Tooltip
-              formatter={(value, name) => {
-                const nights = Number(value);
-                return [`${nights.toLocaleString()} room ${nights === 1 ? "night" : "nights"} (${(nights / total * 100).toFixed(1)}%)`, name];
+              isAnimationActive={false}
+              content={({ active, activeIndex }) => {
+                const source = activeIndex == null ? undefined : chartData[Number(activeIndex)];
+                return active && source
+                  ? <PieSliceTooltip label={source.label} color={source.color} value={source.room_nights} total={total} detail={`${source.room_nights.toLocaleString()} room ${source.room_nights === 1 ? "night" : "nights"}`} />
+                  : null;
               }}
-              contentStyle={{ backgroundColor: "var(--theme-panel)", borderColor: "rgb(var(--theme-line-rgb))", borderRadius: 8, whiteSpace: "normal" }}
             />
           </PieChart>
         </ResponsiveContainer>
@@ -226,7 +241,13 @@ export function MonthlyRoomNightChart({ data }: { data: RoomNightPoint[] }) {
               interval="preserveStartEnd"
             />
             <YAxis allowDecimals={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 11 }} label={{ value: "Count", angle: -90, position: "insideLeft", fill: "#94a3b8" }} />
-            <Tooltip formatter={(value, name) => [`${Number(value).toLocaleString()} ${name === "Room nights" ? "room nights" : "reservations"}`, name]} />
+            <Tooltip
+              isAnimationActive={false}
+              content={({ active, activeIndex }) => {
+                const month = activeIndex == null ? undefined : chartData[Number(activeIndex)];
+                return active && month ? <BookingCountsTooltip label={month.label} counts={month} /> : null;
+              }}
+            />
             <Area
               type="monotone"
               dataKey="room_nights"
@@ -274,16 +295,25 @@ export function RoomStatusChart({ data }: { data?: Array<{ status: string; count
   const total = data.reduce((sum, item) => sum + item.count, 0);
   if (!total) return <Empty label="No active rooms configured" />;
   const chartData = data.map((item) => ({ ...item, ...(styles[item.status] ?? { label: item.status, color: "#94a3b8" }) }));
+  const slices = chartData.filter((item) => item.count > 0);
   return (
     <div className="min-h-[310px]">
       <div className="text-center"><p className="text-sm text-slate-500">Total active rooms</p><p className="text-3xl font-semibold">{total}</p></div>
       <div className="h-[230px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={chartData.filter((item) => item.count > 0)} dataKey="count" nameKey="label" innerRadius="48%" outerRadius="68%" stroke="var(--theme-panel)" strokeWidth={2} label={({ percent }) => `${Math.round(Number(percent ?? 0) * 100)}%`}>
-              {chartData.filter((item) => item.count > 0).map((item) => <Cell key={item.status} fill={item.color} />)}
+            <Pie data={slices} dataKey="count" nameKey="label" innerRadius="48%" outerRadius="68%" stroke="var(--theme-panel)" strokeWidth={2} label={({ percent }) => `${Math.round(Number(percent ?? 0) * 100)}%`}>
+              {slices.map((item) => <Cell key={item.status} fill={item.color} />)}
             </Pie>
-            <Tooltip formatter={(value, name) => [`${Number(value)} ${Number(value) === 1 ? "room" : "rooms"} (${(Number(value) / total * 100).toFixed(1)}%)`, name]} contentStyle={{ backgroundColor: "var(--theme-panel)", borderColor: "rgb(var(--theme-line-rgb))", borderRadius: 8 }} />
+            <Tooltip
+              isAnimationActive={false}
+              content={({ active, activeIndex }) => {
+                const status = activeIndex == null ? undefined : slices[Number(activeIndex)];
+                return active && status
+                  ? <PieSliceTooltip label={status.label} color={status.color} value={status.count} total={total} detail={`${status.count.toLocaleString()} ${status.count === 1 ? "room" : "rooms"}`} />
+                  : null;
+              }}
+            />
           </PieChart>
         </ResponsiveContainer>
       </div>

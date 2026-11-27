@@ -39,19 +39,37 @@ export function reservationRoomNumbers(booking: Reservation, date?: string) {
   return booking.reservationRooms?.length ? booking.reservationRooms.map((line) => line.roomNumber) : [booking.room];
 }
 
+export function unassignedRoomCount(booking: Reservation, roomType?: string) {
+  if (booking.reservationRooms?.length) {
+    return booking.reservationRooms.filter((line) =>
+      !line.roomNumber && (!roomType || line.roomType === roomType)
+    ).length;
+  }
+  return (!booking.room || booking.room === "-") && (!roomType || booking.roomType === roomType)
+    ? booking.rooms || 1 : 0;
+}
+
 export function occupiedOnDate(roomList: Room[], reservations: Reservation[], date: string, dayUse: boolean) {
   const roomNumbers = new Set(roomList.map((room) => room.code));
+  const roomTypes = new Set(roomList.map((room) => room.type));
   const occupied = new Set<string>();
+  let unassigned = 0;
   reservations.forEach((booking) => {
     if (!inactiveStatuses.has(booking.status) && bookingCoversDate(booking, date, dayUse)) {
       reservationRoomNumbers(booking, date).forEach((number) => { if (roomNumbers.has(number)) occupied.add(number); });
+      for (const type of roomTypes) unassigned += unassignedRoomCount(booking, type);
     }
   });
-  return occupied.size;
+  return Math.min(roomList.length, occupied.size + unassigned);
+}
+
+export function isHistoricalReservation(booking: Reservation) {
+  return ["Checked-out", "Cancelled", "No Show"].includes(booking.status);
 }
 
 export function bookingMatchesCell(booking: Reservation, date: string, tab: DeskTab, dayUse: boolean) {
-  if (inactiveStatuses.has(booking.status) || !bookingCoversDate(booking, date, dayUse)) return false;
+  // Display history on its stay dates; inventory checks keep their own status filter.
+  if (!bookingCoversDate(booking, date, dayUse)) return false;
   if (tab === "Arrival") return booking.checkIn === date;
   if (tab === "Departure") return booking.checkOut === date;
   if (tab === "In House") return booking.status === "Checked-in";

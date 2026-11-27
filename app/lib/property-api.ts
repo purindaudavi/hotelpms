@@ -32,8 +32,12 @@ type ApiPropertyInfo = {
   phone: string;
   email: string;
   website: string;
-  check_in_time: string;
-  check_out_time: string;
+  check_in_time_from?: string;
+  check_in_time_to?: string;
+  check_out_time_from?: string;
+  check_out_time_to?: string;
+  check_in_time?: string;
+  check_out_time?: string;
   home_currency: string;
   language_code: string;
   timezone: string;
@@ -304,8 +308,10 @@ function propertyInfoPayload(details: PropertyDetails) {
     phone: details.phone,
     email: details.email,
     website: details.website,
-    check_in_time: details.checkInTime,
-    check_out_time: details.checkOutTime,
+    check_in_time_from: details.checkInTimeFrom,
+    check_in_time_to: details.checkInTimeTo,
+    check_out_time_from: details.checkOutTimeFrom,
+    check_out_time_to: details.checkOutTimeTo,
     home_currency: details.homeCurrency,
     language_code: details.languageCode,
     timezone: details.timezone,
@@ -344,8 +350,10 @@ function mapProperty(property: ApiProperty, fallback: PropertyDetails): Property
       phone: info.phone,
       email: info.email,
       website: info.website,
-      checkInTime: info.check_in_time,
-      checkOutTime: info.check_out_time,
+      checkInTimeFrom: info.check_in_time_from ?? info.check_in_time ?? fallback.checkInTimeFrom,
+      checkInTimeTo: info.check_in_time_to ?? fallback.checkInTimeTo,
+      checkOutTimeFrom: info.check_out_time_from ?? info.check_out_time ?? fallback.checkOutTimeFrom,
+      checkOutTimeTo: info.check_out_time_to ?? fallback.checkOutTimeTo,
       homeCurrency: info.home_currency,
       languageCode: info.language_code,
       timezone: info.timezone,

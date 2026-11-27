@@ -2,7 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Reservation, Room } from "@/app/data/pms-data";
 import { statusDotClass, statusPillClass } from "../constants";
 import { DeskColumn, DeskTab } from "../types";
-import { bookingMatchesCell, cellClass, groupRooms, occupiedOnDate, reservationRoomNumbers } from "../utils";
+import { bookingMatchesCell, cellClass, groupRooms, isHistoricalReservation, occupiedOnDate, reservationRoomNumbers, unassignedRoomCount } from "../utils";
 import { IconButton } from "./controls";
 import type { BusinessBlock } from "../../reservation/types";
 import { roomTypeAvailability } from "@/app/lib/business-block-repository";
@@ -218,6 +218,13 @@ function RoomGroup({
   dayUse: boolean;
   onBookingClick: (booking: Reservation) => void;
 }) {
+  const unassignedBookings = reservations.filter((booking) => unassignedRoomCount(booking, type) > 0
+    && columns.some((column) => bookingMatchesCell(booking, column.date, tab, dayUse)));
+  const unassignedGroups = [
+    { key: "assignment", label: "Needs room assignment", bookings: unassignedBookings.filter((booking) => !isHistoricalReservation(booking)) },
+    { key: "history", label: "Unassigned history", bookings: unassignedBookings.filter(isHistoricalReservation) }
+  ];
+
   return (
     <>
       <tr>
@@ -235,6 +242,32 @@ function RoomGroup({
           );
         })}
       </tr>
+      {unassignedGroups.filter((group) => group.bookings.length > 0).map((group) => (
+        <tr key={group.key}>
+          <td className="sticky left-0 z-10 border-b border-r border-line bg-slate-50 px-3 py-2 font-semibold text-slate-700">
+            {group.label}
+          </td>
+          {columns.map((column) => {
+            const bookings = group.bookings.filter((booking) => bookingMatchesCell(booking, column.date, tab, dayUse));
+            return (
+              <td key={"unassigned-" + type + "-" + column.key} className={cellClass(column, dayUse, "border-b border-r border-line px-1.5 py-1.5 align-top")}>
+                <div className="flex flex-col items-start gap-1">
+                  {bookings.map((booking) => (
+                    <div key={booking.id} className="space-y-0.5">
+                      <BookingPill booking={booking} onClick={() => onBookingClick(booking)} />
+                      {group.key === "history" ? (
+                        <span className="text-[10px] text-slate-500">{booking.status}</span>
+                      ) : unassignedRoomCount(booking, type) > 1 ? (
+                        <span className="text-[10px] text-slate-500">{unassignedRoomCount(booking, type)} rooms to assign</span>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </td>
+            );
+          })}
+        </tr>
+      ))}
       {rooms.map((room) => (
         <tr key={room.id}>
           <td className="sticky left-0 z-10 border-b border-r border-line bg-white px-3 py-2 font-semibold text-slate-700">
@@ -242,11 +275,12 @@ function RoomGroup({
             Room {room.code}
           </td>
           {columns.map((column) => {
-            const bookings = reservations.filter((booking) => reservationRoomNumbers(booking, column.date).includes(room.code) && bookingMatchesCell(booking, column.date, tab, dayUse));
+            const bookings = reservations.filter((booking) => reservationRoomNumbers(booking, column.date).includes(room.code) && bookingMatchesCell(booking, column.date, tab, dayUse))
+              .sort((a, b) => Number(isHistoricalReservation(a)) - Number(isHistoricalReservation(b)));
             return (
               <td key={`${room.id}-${column.key}`} className={cellClass(column, dayUse, "h-11 border-b border-r border-line px-1.5 py-1 align-middle")}>
-                <div className="flex min-w-0 gap-1">
-                  {bookings.slice(0, 2).map((booking) => (
+                <div className="flex min-w-0 flex-col items-start gap-1">
+                  {bookings.map((booking) => (
                     <BookingPill key={`${booking.id}-${column.key}`} booking={booking} onClick={() => onBookingClick(booking)} />
                   ))}
                 </div>
@@ -271,7 +305,8 @@ function BookingPill({ booking, onClick }: { booking: Reservation; onClick: () =
       type="button"
       onClick={onClick}
       className={`flex h-7 max-w-[132px] items-center gap-1 overflow-hidden rounded px-1.5 text-left text-xs font-semibold text-white shadow-sm ${statusPillClass[booking.status]}`}
-      title={`${booking.guest} - ${booking.resNo}`}
+      title={`${booking.guest} - ${booking.resNo} - ${booking.status} - ${booking.checkIn} to ${booking.checkOut}`}
+      aria-label={`${booking.guest}, ${booking.status}, ${booking.resNo}`}
     >
       <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-orange-500 text-[10px] text-white">{icon}</span>
       <span className="truncate">{booking.guest}</span>

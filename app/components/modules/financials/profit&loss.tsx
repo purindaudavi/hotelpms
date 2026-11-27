@@ -13,6 +13,7 @@ import {
   Line,
   ResponsiveContainer,
   Tooltip,
+  type TooltipContentProps,
   XAxis,
   YAxis
 } from "recharts";
@@ -280,12 +281,18 @@ function SummaryCard({ title, value, detail }: { title: string; value: number | 
   );
 }
 
+const profitLossColors = { revenue: "#10b981", profit: "#6366f1", target: "#f43f5e" };
+
 function ProfitLossChart({ rows, mode }: { rows: ProfitLossRow[]; mode: ChartMode }) {
   const targets = rows.flatMap((row) => row.target === undefined ? [] : [row.target]);
   const hasTarget = targets.length > 0;
   const maxValue = Math.max(10000, ...rows.flatMap((row) => [row.revenue, row.profit]), ...targets);
   const domainMax = Math.ceil(maxValue / 1000) * 1000;
   const chartMargin = { top: 12, right: 24, left: 24, bottom: 8 };
+  const renderTooltip = ({ active, activeIndex }: Pick<TooltipContentProps, "active" | "activeIndex">) => {
+    const row = activeIndex == null ? undefined : rows[Number(activeIndex)];
+    return active && row ? <ProfitLossTooltip row={row} /> : null;
+  };
 
   if (mode === "Bar") {
     return (
@@ -295,11 +302,11 @@ function ProfitLossChart({ rows, mode }: { rows: ProfitLossRow[]; mode: ChartMod
             <CartesianGrid stroke="#d4d4d8" strokeDasharray="4 4" vertical={false} />
             <XAxis dataKey="period" tickLine={false} axisLine={{ stroke: "#8b8b8b" }} tick={{ fill: "#64748b", fontSize: 14 }} />
             <YAxis domain={[0, domainMax]} tickFormatter={formatTick} tickLine={false} axisLine={{ stroke: "#8b8b8b" }} tick={{ fill: "#64748b", fontSize: 13 }} />
-            <Tooltip cursor={{ fill: "#e5e7eb", opacity: 0.65 }} content={<ProfitLossTooltip />} />
+            <Tooltip cursor={{ fill: "#e5e7eb", opacity: 0.65 }} isAnimationActive={false} content={renderTooltip} />
             <Legend />
-            <Bar dataKey="revenue" name="Revenue" fill="#10b981" radius={[4, 4, 0, 0]} barSize={18} />
-            <Bar dataKey="profit" name="Profit" fill="#6366f1" radius={[4, 4, 0, 0]} barSize={18} />
-            {hasTarget ? <Line type="monotone" dataKey="target" name="Net profit target" stroke="#f43f5e" strokeWidth={2} connectNulls dot={{ r: 4, fill: "#f43f5e" }} /> : null}
+            <Bar dataKey="revenue" name="Revenue" fill={profitLossColors.revenue} radius={[4, 4, 0, 0]} barSize={18} />
+            <Bar dataKey="profit" name="Profit" fill={profitLossColors.profit} radius={[4, 4, 0, 0]} barSize={18} />
+            {hasTarget ? <Line type="monotone" dataKey="target" name="Net profit target" stroke={profitLossColors.target} strokeWidth={2} connectNulls dot={{ r: 4, fill: profitLossColors.target }} /> : null}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -313,27 +320,44 @@ function ProfitLossChart({ rows, mode }: { rows: ProfitLossRow[]; mode: ChartMod
           <CartesianGrid stroke="#d4d4d8" strokeDasharray="4 4" vertical={false} />
           <XAxis dataKey="period" tickLine={false} axisLine={{ stroke: "#8b8b8b" }} tick={{ fill: "#64748b", fontSize: 14 }} />
           <YAxis domain={[0, domainMax]} tickFormatter={formatTick} tickLine={false} axisLine={{ stroke: "#8b8b8b" }} tick={{ fill: "#64748b", fontSize: 13 }} />
-          <Tooltip cursor={{ stroke: "#a3a3a3", strokeWidth: 1 }} content={<ProfitLossTooltip />} />
+          <Tooltip cursor={{ stroke: "#a3a3a3", strokeWidth: 1 }} isAnimationActive={false} content={renderTooltip} />
           <Legend />
-          <Area type="monotone" dataKey="profit" name="Profit" stroke="#6366f1" strokeWidth={2} fill="#706b8d" fillOpacity={0.28} activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }} />
-          <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#10b981" strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }} />
-          {hasTarget ? <Line type="monotone" dataKey="target" name="Net profit target" stroke="#f43f5e" strokeWidth={2} connectNulls dot={{ r: 4, fill: "#f43f5e" }} /> : null}
+          <Area type="monotone" dataKey="profit" name="Profit" stroke={profitLossColors.profit} strokeWidth={2} fill="#706b8d" fillOpacity={0.28} activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }} />
+          <Line type="monotone" dataKey="revenue" name="Revenue" stroke={profitLossColors.revenue} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }} />
+          {hasTarget ? <Line type="monotone" dataKey="target" name="Net profit target" stroke={profitLossColors.target} strokeWidth={2} connectNulls dot={{ r: 4, fill: profitLossColors.target }} /> : null}
         </AreaChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-function ProfitLossTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ dataKey?: string; value?: number }>; label?: string }) {
-  if (!active || !payload?.length) return null;
-  const values = Object.fromEntries(payload.map((item) => [item.dataKey, Number(item.value ?? 0)]));
-
+function ProfitLossTooltip({ row }: { row: ProfitLossRow }) {
   return (
-    <div className="border border-slate-200 bg-white p-3 shadow-sm">
-      <p className="mb-2 text-base font-medium">{label}</p>
-      <p className="text-sm text-emerald-600">revenue : {moneyWhole(values.revenue ?? 0)}</p>
-      <p className="mt-2 text-sm text-indigo-500">profit : {moneyWhole(values.profit ?? 0)}</p>
-      {values.target !== undefined ? <p className="mt-2 text-sm text-rose-500">net profit target : {moneyWhole(values.target)}</p> : null}
+    <div className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-slate-600 shadow-lg" role="status">
+      <p className="font-medium">{row.period}</p>
+      <p className="my-0.5 text-2xl font-semibold tabular-nums text-ink">{moneyWhole(row.profit)}</p>
+      <p className="flex items-center gap-1.5">
+        <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: profitLossColors.profit }} />
+        Profit
+      </p>
+      <dl className="mt-2 space-y-1 border-t border-line pt-2 tabular-nums">
+        <div className="flex items-center justify-between gap-3">
+          <dt className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: profitLossColors.revenue }} />
+            Revenue
+          </dt>
+          <dd className="font-semibold text-ink">{moneyWhole(row.revenue)}</dd>
+        </div>
+        {row.target !== undefined && (
+          <div className="flex items-center justify-between gap-3">
+            <dt className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: profitLossColors.target }} />
+              Net profit target
+            </dt>
+            <dd className="font-semibold text-ink">{moneyWhole(row.target)}</dd>
+          </div>
+        )}
+      </dl>
     </div>
   );
 }

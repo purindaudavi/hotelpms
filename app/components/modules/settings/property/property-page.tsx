@@ -22,7 +22,7 @@ import { TaxesTab } from "./taxes";
 import { ThemeTab } from "./theme-colors";
 import { HotelFeaturesTab } from "./hotel features";
 import { PRODUCT_NAME } from "@/app/lib/product-brand";
-import { blankPropertyDetails } from "@/app/lib/property-defaults";
+import { blankPropertyDetails, normalizePropertyDetails } from "@/app/lib/property-defaults";
 import type { CurrencyRecord, GatewayName, GatewaySettings, PropertyDetails, PropertyImageRecord, TaxRecord, ThemeSettings } from "./property-types";
 
 const tabs = ["Property Info", "Property Image", "Meal Allocation", "Payment Gateway", "Taxes", "Currency", "Theme", "Hotel Features"] as const;
@@ -32,7 +32,7 @@ export const initialProperty: PropertyDetails = {
   hotelName: "Ronaka Airport Transit Hotel", pmsName: PRODUCT_NAME, hotelType: "Hotel", hotelGuid: "2fe1e67a-5dc0-486d-8496-34fcdb233cf7", starCategory: "3",
   numberOfRooms: "14", onTrial: false, plan: "", description: "Welcome to Ronaka Airport Transit Hotel in Katunayake, Sri Lanka—your ideal haven for a restful stay just minutes from Bandaranaike International Airport.",
   address: "Ronaka hotel, no 09, airport junction, 18th mile post, Liyanagemulla, Seeduwa", city: "Katunayake", zipCode: "11450", country: "LK",
-  phone: "+94703551340", email: "ronakahotel@gmail.com", website: "", checkInTime: "14:00", checkOutTime: "11:00", homeCurrency: "LKR", languageCode: "EN", timezone: "Asia/Colombo",
+  phone: "+94703551340", email: "ronakahotel@gmail.com", website: "", checkInTimeFrom: "14:00", checkInTimeTo: "23:59", checkOutTimeFrom: "11:00", checkOutTimeTo: "12:00", homeCurrency: "LKR", languageCode: "EN", timezone: "Asia/Colombo",
   logoWidth: "", logoHeight: "", ibeLogoWidth: "400", ibeLogoHeight: "200", supportPin: "", invoiceFooter: "", invoiceNotes: "",
   createdOn: "2026-05-22T10:51:10.92", createdTimestamp: "2026-05-22T10:51:10.92", lastUpdatedOn: "2026-05-28T11:57:15.71",
   lastUpdatedTimestamp: "2026-05-28T11:57:15.71", lastUpdatedBy: "System", cmPropertyId: "5e8666e6-9259-41b6-a51f-20126b58931c",
@@ -76,7 +76,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
   useEffect(() => {
     let cancelled = false;
     const cachedValue = readLocalStorageValue(key("details"), legacy("details", defaults));
-    const cached = { ...defaults, ...cachedValue };
+    const cached = normalizePropertyDetails(cachedValue, defaults);
     setDetails(cached);
     setPropertyLoading(true);
     setPropertyError("");
@@ -147,6 +147,17 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
     if (!editing) {
       setPropertyError("");
       setEditing(true);
+      return;
+    }
+
+    const invalidTime = [
+      { label: "Check-in From", time: details.checkInTimeFrom },
+      { label: "Check-in To", time: details.checkInTimeTo },
+      { label: "Check-out From", time: details.checkOutTimeFrom },
+      { label: "Check-out To", time: details.checkOutTimeTo }
+    ].find(({ time }) => !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time));
+    if (invalidTime) {
+      setPropertyError("Enter a valid " + invalidTime.label + " time.");
       return;
     }
 

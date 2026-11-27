@@ -71,7 +71,6 @@ import { PropertySettingsPage } from "@/app/components/modules/settings/property
 import { SettingsTemplatesPage } from "@/app/components/modules/settings/templates";
 import { DataImportPage } from "@/app/components/modules/settings/dataimport";
 import { ActivityLogsPage } from "@/app/components/modules/settings/activitylogs";
-import { EmployeePage } from "@/app/components/modules/settings/employee";
 
 type ModuleProps = {
   activePath: string;
@@ -254,7 +253,6 @@ function ReservationModule(props: ModuleProps) {
   if (path.endsWith("departures")) return <FilteredBookingTable {...props} kind="departures" />;
   if (path.endsWith("in-house")) return <FilteredBookingTable {...props} kind="in-house" />;
   if (path.endsWith("travel-agents")) return <TravelAgentsPage {...props} />;
-  if (path.endsWith("guest-profile")) return <GuestProfilesPage {...props} />;
   return <ReservationsPage {...props} />;
 }
 
@@ -580,19 +578,6 @@ function TravelAgentsPage({ reservations }: ModuleProps) {
         <SimpleTable
           headers={["Source", "Reservations", "Revenue", "Commission", "Status"]}
           rows={agents.map(([source, value]) => [source, value.count, currency(value.revenue), source === "Direct" ? "0%" : "12%", "Active"])}
-        />
-      </Panel>
-    </Page>
-  );
-}
-
-function GuestProfilesPage({ reservations }: ModuleProps) {
-  return (
-    <Page>
-      <Panel title="Guest Profile" subtitle="Recent and upcoming guests">
-        <SimpleTable
-          headers={["Guest", "Phone", "Email", "Country", "Last Source", "Lifetime Value"]}
-          rows={reservations.map((booking) => [booking.guest, booking.phone, booking.email, booking.country, booking.source, currency(booking.total)])}
         />
       </Panel>
     </Page>
@@ -1112,6 +1097,5 @@ function SettingsModule(props: ModuleProps) {
   if (path.endsWith("templates")) return <SettingsTemplatesPage propertyId={props.propertyId} setToast={props.setToast} />;
   if (path.endsWith("data-import")) return <DataImportPage setToast={props.setToast} />;
   if (path.endsWith("activity-logs")) return <ActivityLogsPage propertyId={props.propertyId} />;
-  if (path.endsWith("employee")) return <EmployeePage propertyId={props.propertyId} />;
   return <PropertySettingsPage propertyId={props.propertyId} setToast={props.setToast} />;
 }

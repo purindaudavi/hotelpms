@@ -5,12 +5,31 @@ export function blankPropertyDetails(): PropertyDetails {
   return {
     hotelName: "", pmsName: PRODUCT_NAME, hotelType: "Hotel", hotelGuid: "", starCategory: "0",
     numberOfRooms: "0", onTrial: false, plan: "", description: "", address: "", city: "", zipCode: "",
-    country: "LK", phone: "", email: "", website: "", checkInTime: "14:00", checkOutTime: "11:00",
+    country: "LK", phone: "", email: "", website: "", checkInTimeFrom: "14:00", checkInTimeTo: "23:59", checkOutTimeFrom: "11:00", checkOutTimeTo: "12:00",
     homeCurrency: "LKR", languageCode: "EN", timezone: "Asia/Colombo", logoWidth: "", logoHeight: "",
     ibeLogoWidth: "400", ibeLogoHeight: "200", supportPin: "", invoiceFooter: "", invoiceNotes: "",
     createdOn: "", createdTimestamp: "", lastUpdatedOn: "", lastUpdatedTimestamp: "", lastUpdatedBy: "",
     cmPropertyId: "", cmActive: false, latitude: "", longitude: "", logoUrl: ""
   };
+}
+
+export function normalizePropertyDetails(
+  details: Partial<PropertyDetails> & { checkInTime?: string; checkOutTime?: string },
+  defaults: PropertyDetails = blankPropertyDetails()
+): PropertyDetails {
+  return {
+    ...defaults,
+    ...details,
+    checkInTimeFrom: details.checkInTimeFrom ?? details.checkInTime ?? defaults.checkInTimeFrom,
+    checkInTimeTo: details.checkInTimeTo ?? defaults.checkInTimeTo,
+    checkOutTimeFrom: details.checkOutTimeFrom ?? details.checkOutTime ?? defaults.checkOutTimeFrom,
+    checkOutTimeTo: details.checkOutTimeTo ?? defaults.checkOutTimeTo
+  };
+}
+
+export function formatPropertyTimeRange(from: string, to: string) {
+  if (!from || !to) return "";
+  return from + " to " + to + (to < from ? " (next day)" : "");
 }
 
 // Only the original workspace receives the original sample records. Persisted

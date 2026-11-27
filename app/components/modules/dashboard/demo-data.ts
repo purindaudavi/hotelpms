@@ -4,6 +4,8 @@ export function createDemoDashboardSummary(asOf: string, selectedPeriod?: Dashbo
   const currentMonth = asOf.slice(0, 7);
   const period = selectedPeriod ?? { date_from: `${currentMonth}-01`, date_to: endOfMonth(currentMonth) };
   const selectedDays = daysInclusive(period.date_from, period.date_to);
+  const trendStart = selectedPeriod?.date_from ?? shiftDate(asOf, -6);
+  const trendDays = selectedPeriod ? selectedDays : 7;
   const monthDays = daysInclusive(`${currentMonth}-01`, endOfMonth(currentMonth));
   const scale = selectedPeriod ? selectedDays / monthDays : 1;
   const sourceData = scaleRoomNights([
@@ -41,14 +43,10 @@ export function createDemoDashboardSummary(asOf: string, selectedPeriod?: Dashbo
       revenue: 186500,
       revenue_label: "Demo monthly revenue"
     },
-    occupancy_trend: selectedPeriod
-      ? Array.from({ length: selectedDays }, (_, index) => {
-        const occupancy = [38, 42, 31, 47, 56, 61, 64.3][index % 7];
-        return { date: shiftDate(period.date_from, index), occupancy, occupied_rooms: Math.round(occupancy * 14 / 100), total_rooms: 14 };
-      })
-      : [38, 42, 31, 47, 56, 61, 64.3].map((occupancy, index) => ({
-        date: shiftDate(asOf, index - 6), occupancy, occupied_rooms: Math.round(occupancy * 14 / 100), total_rooms: 14
-      })),
+    occupancy_trend: Array.from({ length: trendDays }, (_, index) => ({
+      ...demoOccupancy(shiftDate(trendStart, index), asOf),
+      previous: demoOccupancy(shiftDate(trendStart, index - trendDays), asOf)
+    })),
     monthly_occupancy: [
       { month: currentMonth, occupied_room_nights: 270, available_room_nights: 434, occupancy: 62.2 },
       { month: nextMonth(currentMonth), occupied_room_nights: 198, available_room_nights: 420, occupancy: 47.1 }
@@ -88,6 +86,16 @@ export function createDemoDashboardSummary(asOf: string, selectedPeriod?: Dashbo
       ]
     }
   };
+}
+
+// Anchor the sample to the dashboard date so overlapping ranges show the same room counts.
+const demoRoomsSold = [4, 5, 5, 6, 7, 7, 8, 5, 6, 4, 7, 8, 9, 9];
+function demoOccupancy(date: string, asOf: string) {
+  const daysFromToday = Math.round((Date.parse(date) - Date.parse(asOf)) / 86_400_000);
+  const length = demoRoomsSold.length;
+  const index = ((daysFromToday + length - 1) % length + length) % length;
+  const occupied = demoRoomsSold[index];
+  return { date, occupied_rooms: occupied, total_rooms: 14, occupancy: Math.round(occupied / 14 * 10000) / 100 };
 }
 
 function shiftDate(value: string, days: number) {

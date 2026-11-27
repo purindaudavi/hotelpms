@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  CircleHelp,
   Download,
   Eye,
   Loader2,
@@ -186,9 +187,9 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
                     const generating = generatingType === report.report_type;
                     const downloading = downloadingType === report.report_type;
                     return (
-                      <div key={report.report_type} className={`flex items-start justify-between gap-4 ${report.available ? "" : "opacity-55"}`}>
+                      <div key={report.report_type} className="flex items-start justify-between gap-4">
                         <div>
-                          <p className="text-base font-medium">{report.title}</p>
+                          <ReportTitle report={report} />
                           {!report.available ? (
                             <p className="mt-1 text-xs text-amber-700">Requires: {report.required_modules.map(readableLabel).join(", ")}</p>
                           ) : null}
@@ -368,6 +369,51 @@ function DateFilter({ label, value, onChange }: { label: string; value: string; 
       {label}
       <input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="focus-ring h-11 rounded-md border border-line bg-white px-3 text-sm" />
     </label>
+  );
+}
+
+function ReportTitle({ report }: { report: ReportCatalogItem }) {
+  const tooltipId = useId();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div
+      className="relative flex items-start gap-1"
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") setOpen(false);
+      }}
+    >
+      <p className={`text-base font-medium ${report.available ? "" : "text-slate-500"}`}>{report.title}</p>
+      {!!report.description && (
+        <>
+          <button
+            type="button"
+            className="focus-ring inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-500 hover:text-ink"
+            aria-label={`About ${report.title}`}
+            aria-describedby={tooltipId}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onClick={(event) => {
+              event.currentTarget.focus();
+              setOpen(true);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setOpen(false);
+            }}
+          >
+            <CircleHelp className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <div id={tooltipId} role="tooltip" hidden={!open} className="absolute left-0 top-full z-20 w-64 max-w-[calc(100vw-5rem)] pt-1">
+            <div className="rounded-lg border border-line bg-white px-3 py-2 text-xs leading-relaxed text-slate-700 shadow-lg">
+              {report.description}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

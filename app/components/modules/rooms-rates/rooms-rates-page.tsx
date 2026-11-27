@@ -5,7 +5,6 @@ import { useSessionState } from "@/app/components/hooks/use-session-state";
 import { initialRoomTypes, isRoomTypeRecordArray, normalizeRoomTypeRecords, roomTypeStorageKey } from "./constants";
 import { getRoomCatalog, getRoomsApiErrorMessage } from "@/app/lib/rooms-api";
 import { InventoryPage } from "./inventory/inventory-page";
-import { RateHunterPage } from "./rate-hunter/rate-hunter-page";
 import { RatesPage } from "./rates/rates-page";
 import { RoomsPage } from "./rooms/rooms-page";
 import type { RoomsRatesModuleProps } from "./types";
@@ -44,10 +43,6 @@ export function RoomsRatesPage(props: RoomsRatesModuleProps) {
 
   if (path.endsWith("inventory")) {
     return <InventoryPage {...props} roomTypes={roomTypes} ratePlans={ratePlans} setRatePlans={setRatePlans} ratesLoading={ratesLoading} ratesError={ratesError || roomsError} refreshRatePlans={refreshRatePlans} />;
-  }
-
-  if (path.endsWith("rate-hunter")) {
-    return <RateHunterPage {...props} roomTypes={roomTypes} ratePlans={ratePlans} />;
   }
 
   return <RoomsPage {...props} roomTypes={roomTypes} setRoomTypes={setRoomTypes} />;

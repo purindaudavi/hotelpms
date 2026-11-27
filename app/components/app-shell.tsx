@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronRight,
   Menu,
-  MessageCircle,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -269,8 +268,8 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className={`border-b border-line bg-white/70 p-3 ${sidebarCollapsed ? "lg:p-2" : ""}`}>
-          <div className={`relative flex items-center gap-3 rounded-lg border border-line bg-white p-3 shadow-sm ${sidebarCollapsed ? "lg:justify-center lg:p-2" : ""}`}>
+        <div className={`flex h-[80px] shrink-0 items-center border-b border-line bg-white/70 p-3 ${sidebarCollapsed ? "lg:p-2" : ""}`}>
+          <div className={`relative flex w-full items-center gap-3 rounded-lg border border-line bg-white p-3 shadow-sm ${sidebarCollapsed ? "lg:justify-center lg:p-2" : ""}`}>
             <BrandLogo logoUrl={PRODUCT_ICON_URL} hotelName={PRODUCT_NAME} className="h-9 w-9 rounded-md" />
             <div className={`min-w-0 flex-1 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
               <p className="truncate text-sm font-semibold" title={propertyBrand.hotelName}>{propertyBrand.hotelName}</p>
@@ -382,7 +381,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
       />
 
       <div className={`min-w-0 transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-[100px]" : "lg:pl-[292px]"}`}>
-        <header className="app-header sticky top-0 z-20 flex h-[70px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur lg:px-6">
+        <header className="app-header sticky top-0 z-20 flex h-[80px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -458,15 +457,6 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
           setToast={setToast}
         />
       </div>
-
-      <button
-        type="button"
-        onClick={() => setToast("Support message panel opened")}
-        className="property-accent-bg fixed bottom-5 right-5 z-30 grid h-14 w-14 place-items-center rounded-full text-white shadow-lg"
-        aria-label="Open support"
-      >
-        <MessageCircle className="h-6 w-6" />
-      </button>
 
       {toast ? (
         <div className="fixed bottom-24 right-5 z-40 flex max-w-sm items-center gap-3 rounded-lg border border-line bg-white px-4 py-3 text-sm shadow-panel">
