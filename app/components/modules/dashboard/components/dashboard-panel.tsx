@@ -33,15 +33,17 @@ export function AnalyticsCard({
   title,
   subtitle,
   action,
-  children
+  children,
+  className = ""
 }: {
   title: string;
   subtitle: string;
   action?: React.ReactNode;
   children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="rounded-lg border border-line bg-white p-6 shadow-sm">
+    <section className={`rounded-lg border border-line bg-white p-6 shadow-sm ${className}`}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold tracking-normal">{title}</h2>

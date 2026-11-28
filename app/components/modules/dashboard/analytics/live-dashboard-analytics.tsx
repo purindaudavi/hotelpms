@@ -1,18 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Banknote, BedDouble, CalendarRange, Clock } from "lucide-react";
 import { Area, Bar, ComposedChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardMetricCard, SegmentedControl } from "../components/dashboard-controls";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
 import { AnalyticsCard } from "../components/dashboard-panel";
+import { PieChartLayout } from "../components/pie-chart-layout";
 import { PieSliceTooltip } from "../components/pie-slice-tooltip";
 
 const colors = ["#10b981", "#6366f1", "#f43f5e", "#f59e0b", "#06b6d4", "#64748b"];
+const compactAmount = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const compactMonthlyChart = {
+  widthThreshold: 420,
+  margin: { top: 12, right: 14, left: 0, bottom: 4 },
+  axisWidth: 36,
+  tick: { fontSize: 11 },
+  monthLabel: (label: string) => label.split(" ")[0]
+};
 
 export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
   const { analytics, currency } = data;
   const [revenueView, setRevenueView] = useState("Area");
+  const [compactRevenue, setCompactRevenue] = useState(false);
+  const [compactOccupancy, setCompactOccupancy] = useState(false);
   const occupancyColor = "#6366f1";
   const revenueColor = revenueView === "Bar" ? "#10b981" : "#6366f1";
   const performance = analytics.monthly_performance.map((item) => ({ ...item, label: formatMonth(item.month) }));
@@ -38,14 +49,27 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
       <AnalyticsCard
         title="Reservation Revenue"
         subtitle="Monthly reservation totals"
+        className="min-w-0 max-sm:p-3"
         action={<SegmentedControl options={["Area", "Bar"]} value={revenueView} onChange={setRevenueView} />}
       >
-        <div className="h-[330px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={performance} margin={{ top: 16, right: 24, left: 22, bottom: 8 }}>
+        <div className="h-[250px] sm:h-[330px]">
+          <ResponsiveContainer width="100%" height="100%" onResize={(width) => setCompactRevenue(width < compactMonthlyChart.widthThreshold)}>
+            <ComposedChart data={performance} margin={compactRevenue
+              ? compactMonthlyChart.margin
+              : { top: 16, right: 24, left: 22, bottom: 8 }}>
               <CartesianGrid stroke="#d4d4d8" strokeDasharray="4 4" vertical={false} />
-              <XAxis dataKey="label" tickLine={false} />
-              <YAxis tickLine={false} tickFormatter={(value) => Number(value).toLocaleString()} />
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                tick={compactRevenue ? compactMonthlyChart.tick : undefined}
+                tickFormatter={compactRevenue ? compactMonthlyChart.monthLabel : undefined}
+              />
+              <YAxis
+                width={compactRevenue ? compactMonthlyChart.axisWidth : undefined}
+                tickLine={false}
+                tick={compactRevenue ? compactMonthlyChart.tick : undefined}
+                tickFormatter={(value) => compactRevenue ? compactAmount.format(value) : Number(value).toLocaleString()}
+              />
               <Tooltip
                 isAnimationActive={false}
                 content={({ active, activeIndex }) => {
@@ -62,15 +86,32 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
           </ResponsiveContainer>
         </div>
       </AnalyticsCard>
-      <AnalyticsCard title="Revenue Breakdown" subtitle="Saved reservation financial components"><MetricPie data={analytics.revenue_breakdown.map((item) => ({ label: readable(item.label), value: item.value }))} currency={currency} /></AnalyticsCard>
-      <AnalyticsCard title="Booking Segments" subtitle="Current-month reservation mix"><MetricPie data={analytics.guest_demographics} /></AnalyticsCard>
-      <AnalyticsCard title="Occupancy Performance" subtitle="Monthly occupied-room-night percentage">
-        <div className="h-[330px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={performance} margin={{ top: 16, right: 24, left: 10, bottom: 8 }}>
+      <AnalyticsCard title="Revenue Breakdown" subtitle="Saved reservation financial components" className="min-w-0 max-sm:p-3">
+        <MetricPie data={analytics.revenue_breakdown.map((item) => ({ label: readable(item.label), value: item.value }))} currency={currency} />
+      </AnalyticsCard>
+      <AnalyticsCard title="Booking Segments" subtitle="Current-month reservation mix" className="min-w-0 max-sm:p-3">
+        <MetricPie data={analytics.guest_demographics} />
+      </AnalyticsCard>
+      <AnalyticsCard title="Occupancy Performance" subtitle="Monthly occupied-room-night percentage" className="min-w-0 max-sm:p-3">
+        <div className="h-[250px] sm:h-[330px]">
+          <ResponsiveContainer width="100%" height="100%" onResize={(width) => setCompactOccupancy(width < compactMonthlyChart.widthThreshold)}>
+            <LineChart data={performance} margin={compactOccupancy
+              ? compactMonthlyChart.margin
+              : { top: 16, right: 24, left: 10, bottom: 8 }}>
               <CartesianGrid stroke="#d4d4d8" strokeDasharray="4 4" vertical={false} />
-              <XAxis dataKey="label" tickLine={false} />
-              <YAxis domain={[0, 100]} tickFormatter={(value) => `${value}%`} />
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                tick={compactOccupancy ? compactMonthlyChart.tick : undefined}
+                tickFormatter={compactOccupancy ? compactMonthlyChart.monthLabel : undefined}
+              />
+              <YAxis
+                domain={[0, 100]}
+                width={compactOccupancy ? compactMonthlyChart.axisWidth : undefined}
+                tickLine={!compactOccupancy}
+                tick={compactOccupancy ? compactMonthlyChart.tick : undefined}
+                tickFormatter={(value) => `${value}%`}
+              />
               <Tooltip
                 isAnimationActive={false}
                 content={({ active, activeIndex }) => {
@@ -80,7 +121,14 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
                   return <MonthlyMetricTooltip month={month.label} value={`${month.occupancy.toFixed(1)}%`} metric="Occupancy" color={occupancyColor} />;
                 }}
               />
-              <Line type="monotone" dataKey="occupancy" name="Occupancy" stroke={occupancyColor} strokeWidth={3} />
+              <Line
+                type="monotone"
+                dataKey="occupancy"
+                name="Occupancy"
+                stroke={occupancyColor}
+                strokeWidth={compactOccupancy ? 2 : 3}
+                dot={compactOccupancy ? { r: 2.5 } : undefined}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -111,10 +159,36 @@ function MonthlyMetricTooltip({ month, value, metric, color }: {
 function MetricPie({ data, currency }: { data: Array<{ label: string; value: number }>; currency?: string }) {
   const visible = data.map((item, index) => ({ ...item, color: colors[index % colors.length] })).filter((item) => item.value > 0);
   const total = visible.reduce((sum, item) => sum + item.value, 0);
-  if (!visible.length) return <div className="grid min-h-[330px] place-items-center text-slate-500">No saved data for this period</div>;
-  return <div className="min-h-[330px]">
-    <div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><PieChart>
-      <Pie data={visible} dataKey="value" nameKey="label" cx="50%" cy="50%" outerRadius="58%" stroke="var(--theme-panel)" strokeWidth={1} label={({ percent }) => `${Math.round(Number(percent ?? 0) * 100)}%`} labelLine={false}>
+  if (!visible.length) return <div className="grid min-h-24 place-items-center text-center text-slate-500 xl:min-h-[330px]">No saved data for this period</div>;
+  const legend = (
+    <ul className="flex flex-col gap-1.5 text-xs xl:flex-row xl:flex-wrap xl:justify-center xl:gap-x-4 xl:gap-y-2 xl:text-sm">
+      {visible.map((item) => (
+        <li
+          key={item.label}
+          className="flex min-w-0 items-center gap-1.5 text-slate-600 xl:text-[var(--slice-color)]"
+          style={{ "--slice-color": item.color } as CSSProperties}
+        >
+          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--slice-color)]" />
+          <span className="min-w-0 flex-1 break-words">{item.label}</span>
+          <span className="shrink-0 tabular-nums">{Math.round(item.value / total * 100)}%</span>
+        </li>
+      ))}
+    </ul>
+  );
+  return <PieChartLayout chartClassName="xl:h-[280px]" className="xl:min-h-[330px]" details={legend}>
+    <ResponsiveContainer width="100%" height="100%"><PieChart>
+      <Pie
+        data={visible}
+        dataKey="value"
+        nameKey="label"
+        innerRadius="48%"
+        outerRadius="68%"
+        paddingAngle={visible.length > 1 ? 2 : 0}
+        stroke="var(--theme-panel)"
+        strokeWidth={2}
+        label={({ percent }) => `${Math.round(Number(percent ?? 0) * 100)}%`}
+        labelLine={false}
+      >
         {visible.map((item) => <Cell key={item.label} fill={item.color} />)}
       </Pie>
       <Tooltip
@@ -129,11 +203,8 @@ function MetricPie({ data, currency }: { data: Array<{ label: string; value: num
           return <PieSliceTooltip label={slice.label} color={slice.color} value={slice.value} total={total} detail={detail} />;
         }}
       />
-    </PieChart></ResponsiveContainer></div>
-    <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
-      {visible.map((item) => <span key={item.label} className="inline-flex items-center gap-1.5" style={{ color: item.color }}><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label} {Math.round(item.value / total * 100)}%</span>)}
-    </div>
-  </div>;
+    </PieChart></ResponsiveContainer>
+  </PieChartLayout>;
 }
 
 function formatBookingDuration(value: number | null | undefined, unit: "night" | "day") {

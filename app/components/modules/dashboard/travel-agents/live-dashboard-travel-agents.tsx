@@ -7,9 +7,16 @@ import { DashboardMetricCard, DateRangePill } from "../components/dashboard-cont
 import { MetricProgress } from "../components/dashboard-metric-details";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { BookingCountsTooltip } from "../components/booking-counts-tooltip";
+import { PieChartLayout } from "../components/pie-chart-layout";
 import { PieSliceTooltip } from "../components/pie-slice-tooltip";
 
 type TravelAgents = DashboardSummary["travel_agents"];
+
+const bookingStatusColors = {
+  room_nights: "var(--property-accent)",
+  cancelled: "var(--reservation-cancelled)",
+  no_show: "var(--reservation-no-show)"
+};
 
 export function DashboardTravelAgents({ data, period, onApplyPeriod }: {
   data: TravelAgents;
@@ -19,9 +26,16 @@ export function DashboardTravelAgents({ data, period, onApplyPeriod }: {
   const { room_nights: nights, cancelled, no_show: noShows, new_bookings: bookings } = data.summary;
   const agentsWithRoomNights = data.agents.filter((agent) => agent.room_nights > 0).length;
   const periodLabel = `${formatDate(period.date_from)} - ${formatDate(period.date_to)}`;
-  const calendar = (label: string) => <DateRangePill label={periodLabel} value={period} onApply={onApplyPeriod} ariaLabel={label} align="left" />;
+  const calendar = (label: string) => <DateRangePill
+    label={periodLabel}
+    value={period}
+    onApply={onApplyPeriod}
+    ariaLabel={label}
+    align="left"
+    anchorToPanel
+  />;
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Travel Agent Reservation Summary</h2><p className="mt-1 text-sm text-slate-500">Room nights, cancellations, no-shows and bookings. Date selection applies to all charts.</p></div>{calendar("Select Travel Agent Summary dates")}</div>
+    <div className="relative flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Travel Agent Reservation Summary</h2><p className="mt-1 text-sm text-slate-500">Room nights, cancellations, no-shows and bookings. Date selection applies to all charts.</p></div>{calendar("Select Travel Agent Summary dates")}</div>
     <dl aria-label="Travel agent summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <DashboardMetricCard title="Room Nights" value={nights} icon={<BedDouble />}>
         {nights > 0 ? agentCountLabel(agentsWithRoomNights) : "No booked room nights"}
@@ -37,9 +51,35 @@ export function DashboardTravelAgents({ data, period, onApplyPeriod }: {
       </DashboardMetricCard>
     </dl>
     <div className="grid gap-4 xl:grid-cols-2">
-      <DashboardPanel title="Agent Booking Status" subtitle="Room nights, cancellations and no-shows by agent" action={calendar("Select Agent Booking Status dates")}><AgentBars data={data.agents} /></DashboardPanel>
-      <DashboardPanel title="Room Night Distribution" subtitle="Room-night share by agent" action={calendar("Select Room Night Distribution dates")}><Distribution period={periodLabel} data={data.agents.map((item) => ({ label: item.label, value: item.room_nights }))} /></DashboardPanel>
-      <DashboardPanel title="Meal Plan Distribution" subtitle="Room nights by meal plan" action={calendar("Select Meal Plan Distribution dates")}><Distribution period={periodLabel} data={data.meal_plans.map((item) => ({ label: item.label, value: item.room_nights }))} /></DashboardPanel>
+      <DashboardPanel
+        title="Agent Booking Status"
+        subtitle="Room nights, cancellations and no-shows by agent"
+        className="min-w-0"
+        headerClassName="relative"
+        action={calendar("Select Agent Booking Status dates")}
+      >
+        <AgentBars data={data.agents} />
+      </DashboardPanel>
+      <DashboardPanel
+        title="Room Night Distribution"
+        subtitle="Room-night share by agent"
+        className="min-w-0"
+        headerClassName="relative"
+        bodyClassName="max-xl:!p-3"
+        action={calendar("Select Room Night Distribution dates")}
+      >
+        <Distribution period={periodLabel} data={data.agents.map((item) => ({ label: item.label, value: item.room_nights }))} />
+      </DashboardPanel>
+      <DashboardPanel
+        title="Meal Plan Distribution"
+        subtitle="Room nights by meal plan"
+        className="min-w-0"
+        headerClassName="relative"
+        bodyClassName="max-xl:!p-3"
+        action={calendar("Select Meal Plan Distribution dates")}
+      >
+        <Distribution period={periodLabel} data={data.meal_plans.map((item) => ({ label: item.label, value: item.room_nights }))} />
+      </DashboardPanel>
     </div>
   </div>;
 }
@@ -67,17 +107,33 @@ function AgentBars({ data }: { data: TravelAgents["agents"] }) {
           <CartesianGrid stroke="#e8edf4" strokeDasharray="4 4" />
           <XAxis dataKey="label" angle={-30} textAnchor="end" />
           <YAxis allowDecimals={false} label={{ value: "Count", angle: -90, position: "insideLeft", fill: "#94a3b8" }} />
-          <Legend verticalAlign="top" height={40} />
+          <Legend
+            verticalAlign="top"
+            wrapperStyle={{ paddingBottom: 8 }}
+            content={({ payload }) => (
+              <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-sm">
+                {payload?.map((entry) => (
+                  <li key={entry.value} className="inline-flex items-center gap-1.5" style={{ color: entry.color }}>
+                    <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-current" />
+                    {entry.value}
+                  </li>
+                ))}
+              </ul>
+            )}
+          />
           <Tooltip
+            cursor={{ fill: bookingStatusColors.room_nights, fillOpacity: 0.1 }}
             isAnimationActive={false}
             content={({ active, activeIndex }) => {
               const agent = activeIndex == null ? undefined : data[Number(activeIndex)];
-              return active && agent ? <BookingCountsTooltip label={agent.label} counts={agent} /> : null;
+              return active && agent
+                ? <BookingCountsTooltip label={agent.label} counts={agent} colors={bookingStatusColors} />
+                : null;
             }}
           />
-          <Bar dataKey="room_nights" name="Room Nights" fill="#5ec4e0" radius={[3, 3, 0, 0]} />
-          <Bar dataKey="cancelled" name="Cancelled" fill="#ff6269" />
-          <Bar dataKey="no_show" name="No Show" fill="#ffb84c" />
+          <Bar dataKey="room_nights" name="Room Nights" fill={bookingStatusColors.room_nights} radius={[3, 3, 0, 0]} />
+          <Bar dataKey="cancelled" name="Cancelled" fill={bookingStatusColors.cancelled} />
+          <Bar dataKey="no_show" name="No Show" fill={bookingStatusColors.no_show} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -89,16 +145,31 @@ function Distribution({ data, period }: { data: Array<{ label: string; value: nu
   const visible = data.filter((item) => item.value > 0)
     .map((item, index) => ({ ...item, color: colors[index % colors.length] }));
   const total = visible.reduce((sum, item) => sum + item.value, 0);
-  if (!visible.length) return <Empty label="No room-night distribution for this period" />;
+  if (!visible.length) return <Empty label="No room-night distribution for this period" compact />;
+
+  const legend = (
+    <ul className="grid gap-1.5 text-xs xl:gap-2 xl:px-3">
+      {visible.map((item) => (
+        <li key={item.label} className="flex items-center justify-between gap-1 xl:gap-3">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />
+            <span className="min-w-0 break-words">{item.label}</span>
+          </span>
+          <span className="shrink-0 tabular-nums">{(item.value / total * 100).toFixed(1)}%</span>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
-    <div className="min-h-[380px]">
-      <div className="text-center">
-        <p className="text-sm text-slate-500">Total Room Nights</p>
-        <p className="text-3xl font-semibold text-purple-500">{total.toLocaleString()}</p>
-      </div>
-      <div className="flex flex-wrap items-center justify-center">
-        <div className="h-[280px] min-w-0 flex-1 basis-80">
+    <div className="xl:min-h-[380px]">
+      <PieChartLayout
+        summary={{ label: "Total Room Nights", total: total.toLocaleString(), totalClassName: "text-purple-500" }}
+        details={legend}
+        chartClassName="xl:h-[280px] xl:flex-1 xl:basis-80"
+        className=""
+        desktopLegendBesideChart
+      >
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -134,23 +205,17 @@ function Distribution({ data, period }: { data: Array<{ label: string; value: nu
               />
             </PieChart>
           </ResponsiveContainer>
-        </div>
-        <div className="space-y-2 px-3 text-xs">
-          {visible.map((item) => (
-            <div key={item.label} className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                {item.label}
-              </span>
-              <span>{(item.value / total * 100).toFixed(1)}%</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      <p className="mt-3 text-center text-xs text-slate-500">Showing data for {period}</p>
+      </PieChartLayout>
+      <p className="mt-3 hidden text-center text-xs text-slate-500 xl:block">Showing data for {period}</p>
     </div>
   );
 }
 
-function Empty({ label }: { label: string }) { return <div className="grid min-h-[380px] place-items-center text-slate-500">{label}</div>; }
+function Empty({ label, compact = false }: { label: string; compact?: boolean }) {
+  return (
+    <div className={`grid place-items-center text-center text-slate-500 ${compact ? "min-h-24 xl:min-h-[380px]" : "min-h-[380px]"}`}>
+      {label}
+    </div>
+  );
+}
 function formatDate(value: string) { return new Intl.DateTimeFormat("en-LK", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`)); }

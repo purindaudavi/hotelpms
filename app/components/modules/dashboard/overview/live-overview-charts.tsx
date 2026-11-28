@@ -2,6 +2,7 @@
 
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { BookingCountsTooltip } from "../components/booking-counts-tooltip";
+import { PieChartLayout } from "../components/pie-chart-layout";
 import { PieSliceTooltip } from "../components/pie-slice-tooltip";
 
 import {
@@ -117,10 +118,8 @@ export function PlatformBookingsDonut({ data }: { data: RoomNightGroup[] }) {
   }
 
   return (
-    <OverviewDonutLayout
-      label="Total Room Nights"
-      total={total}
-      totalClassName="text-purple-500"
+    <PieChartLayout
+      summary={{ label: "Total Room Nights", total, totalClassName: "text-purple-500" }}
       chartClassName="xl:h-[250px]"
       details={<Legend data={chartData} />}
     >
@@ -155,7 +154,7 @@ export function PlatformBookingsDonut({ data }: { data: RoomNightGroup[] }) {
           />
         </PieChart>
       </ResponsiveContainer>
-    </OverviewDonutLayout>
+    </PieChartLayout>
   );
 }
 
@@ -240,9 +239,8 @@ export function RoomStatusChart({ data }: { data?: Array<{ status: string; count
   const slices = chartData.filter((item) => item.count > 0);
   return (
     <>
-      <OverviewDonutLayout
-        label="Total active rooms"
-        total={total}
+      <PieChartLayout
+        summary={{ label: "Total active rooms", total }}
         chartClassName="xl:h-[230px]"
         details={
           <div className="grid gap-1.5 text-xs xl:gap-2 xl:text-sm">
@@ -276,7 +274,7 @@ export function RoomStatusChart({ data }: { data?: Array<{ status: string; count
             />
           </PieChart>
         </ResponsiveContainer>
-      </OverviewDonutLayout>
+      </PieChartLayout>
       <p className="mt-3 text-xs text-slate-500">Current room records. Available rooms may still need housekeeping.</p>
     </>
   );
@@ -308,30 +306,6 @@ export function RoomNightsByCountryMap({ data }: { data: RoomNightGroup[] }) {
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-function OverviewDonutLayout({ label, total, totalClassName = "", chartClassName, details, children }: {
-  label: string;
-  total: number;
-  totalClassName?: string;
-  chartClassName: string;
-  details: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-x-3 xl:flex xl:min-h-[310px] xl:flex-col xl:items-stretch">
-      <div className={"aspect-square w-full min-w-0 max-w-44 justify-self-center max-xl:[&_.recharts-pie-label-text]:hidden max-xl:[&_.recharts-pie-label-line]:hidden xl:order-2 xl:aspect-auto xl:max-w-none " + chartClassName}>
-        {children}
-      </div>
-      <div className="min-w-0 max-xl:space-y-2 xl:contents">
-        <div className="xl:order-1 xl:text-center">
-          <p className="text-xs text-slate-500 xl:text-sm">{label}</p>
-          <p className={"break-words text-2xl font-semibold xl:text-3xl " + totalClassName}>{total}</p>
-        </div>
-        <div className="xl:order-3">{details}</div>
-      </div>
     </div>
   );
 }
