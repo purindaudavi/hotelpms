@@ -4,10 +4,8 @@ import { useState } from "react";
 import {
   Area,
   AreaChart,
-  Bar,
   CartesianGrid,
   Cell,
-  ComposedChart,
   Line,
   Pie,
   PieChart,
@@ -23,61 +21,6 @@ type TooltipPayload = Array<{
   value?: number;
   payload?: Record<string, unknown>;
 }>;
-
-export function TrendChart({ values }: { values: number[] }) {
-  const labels = ["May 28", "May 29", "May 30", "May 31", "Jun 1", "Jun 2", "Jun 3"];
-  const data = values.map((occupancy, index) => ({ label: labels[index] ?? `Day ${index + 1}`, occupancy }));
-
-  return (
-    <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart data={data} margin={{ top: 20, right: 18, left: 4, bottom: 8 }}>
-        <CartesianGrid stroke="#e8edf4" strokeDasharray="4 4" vertical={false} />
-        <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: "#94a3b8" }} tick={{ fill: "#64748b", fontSize: 11 }} />
-        <YAxis
-          domain={[0, 100]}
-          ticks={[0, 25, 50, 75, 100]}
-          tickLine={false}
-          axisLine={{ stroke: "#94a3b8" }}
-          tick={{ fill: "#64748b", fontSize: 11 }}
-        />
-        <Tooltip cursor={{ stroke: "#94a3b8", opacity: 0.45 }} content={<OccupancyTooltip />} />
-        <Bar dataKey="occupancy" fill="#67c9e8" radius={[4, 4, 0, 0]} barSize={46} />
-        <Line
-          type="monotone"
-          dataKey="occupancy"
-          stroke="#f97316"
-          strokeWidth={2.5}
-          dot={{ r: 4, fill: "#fff", stroke: "#f97316", strokeWidth: 2 }}
-          activeDot={{ r: 6, fill: "#fff", stroke: "#f97316", strokeWidth: 2 }}
-        />
-      </ComposedChart>
-    </ResponsiveContainer>
-  );
-}
-
-function OccupancyTooltip({ active, payload, label }: { active?: boolean; payload?: TooltipPayload; label?: string }) {
-  if (!active || !payload?.length) return null;
-  const occupancy = Number(payload[0]?.value ?? 0);
-  const roomCount = Math.max(1, Math.round((occupancy / 100) * 14));
-
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-lg">
-      <p className="mb-3 font-semibold text-ink">{label}</p>
-      <p className="flex items-center justify-between gap-8 text-slate-600">
-        <span>No Of Rooms:</span>
-        <b className="text-blue-600">14</b>
-      </p>
-      <p className="mt-2 flex items-center justify-between gap-8 text-slate-600">
-        <span>Room Count:</span>
-        <b className="text-emerald-600">{roomCount}</b>
-      </p>
-      <p className="mt-2 flex items-center justify-between gap-8 text-slate-600">
-        <span>Occupancy Rate:</span>
-        <b className="text-purple-500">{occupancy.toFixed(1)}%</b>
-      </p>
-    </div>
-  );
-}
 
 export function Gauge({ label, value }: { label: string; value: number }) {
   const clamped = Math.max(0, Math.min(value, 100));

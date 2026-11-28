@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Banknote, BarChart3, BedDouble, CreditCard } from "lucide-react";
 import { Area, Bar, ComposedChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { SegmentedControl } from "../components/dashboard-controls";
+import { DashboardMetricCard, SegmentedControl } from "../components/dashboard-controls";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
 import { AnalyticsCard } from "../components/dashboard-panel";
 import { PieSliceTooltip } from "../components/pie-slice-tooltip";
@@ -17,12 +18,12 @@ export function DashboardAnalytics({ data, currency }: { data: Analytics; curren
   const performance = data.monthly_performance.map((item) => ({ ...item, label: formatMonth(item.month) }));
   const latest = performance.at(-1);
   return <div className="space-y-4">
-    <div className="grid gap-4 md:grid-cols-4">
-      <Kpi label="Monthly revenue" value={money(latest?.revenue ?? 0, currency)} />
-      <Kpi label="Occupancy" value={`${(latest?.occupancy ?? 0).toFixed(1)}%`} />
-      <Kpi label="ADR" value={money(latest?.adr ?? 0, currency)} />
-      <Kpi label="RevPAR" value={money(latest?.revpar ?? 0, currency)} />
-    </div>
+    <dl aria-label="Analytics summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <DashboardMetricCard title="Monthly revenue" value={money(latest?.revenue ?? 0, currency)} detail="Based on reservation check-in dates" icon={<CreditCard />} />
+      <DashboardMetricCard title="Occupancy" value={(latest?.occupancy ?? 0).toFixed(1) + "%"} detail="Share of sellable room nights booked" icon={<BarChart3 />} />
+      <DashboardMetricCard title="ADR" value={money(latest?.adr ?? 0, currency)} detail="Average daily rate" icon={<BedDouble />} />
+      <DashboardMetricCard title="RevPAR" value={money(latest?.revpar ?? 0, currency)} detail="Revenue per available room night" icon={<Banknote />} />
+    </dl>
     <div className="grid gap-4 xl:grid-cols-2">
       <AnalyticsCard
         title="Reservation Revenue"
@@ -125,7 +126,6 @@ function MetricPie({ data, currency }: { data: Array<{ label: string; value: num
   </div>;
 }
 
-function Kpi({ label, value }: { label: string; value: string }) { return <section className="rounded-lg border border-line bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-3 text-2xl font-semibold">{value}</p></section>; }
 function money(value: number, currency: string) { return `${currency} ${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`; }
 function formatMonth(value: string) { return new Intl.DateTimeFormat("en-LK", { month: "short", year: "2-digit", timeZone: "UTC" }).format(new Date(`${value}-01T00:00:00Z`)); }
 function readable(value: string) { return value.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" "); }

@@ -6,7 +6,6 @@ import { PieSliceTooltip } from "../components/pie-slice-tooltip";
 
 import {
   Area,
-  Bar,
   CartesianGrid,
   Cell,
   ComposedChart,
@@ -18,13 +17,6 @@ import {
   XAxis,
   YAxis
 } from "recharts";
-
-type OccupancyPoint = {
-  date: string;
-  occupied_rooms: number;
-  total_rooms: number;
-  occupancy: number;
-};
 
 type RoomNightPoint = {
   month: string;
@@ -39,55 +31,6 @@ type RoomNightGroup = {
 };
 
 const colors = ["#5ec4e0", "#8980df", "#7acb93", "#ffb84c", "#ff6269", "#64748b"];
-
-export function TrendChart({ data }: { data: OccupancyPoint[] }) {
-  const chartData = data.map((item) => ({ ...item, label: formatDay(item.date) }));
-
-  return (
-    <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart
-        data={chartData}
-        margin={{ top: 20, right: 18, left: 4, bottom: 8 }}
-      >
-        <CartesianGrid stroke="#e8edf4" strokeDasharray="4 4" vertical={false} />
-        <XAxis
-          dataKey="label"
-          interval="preserveStartEnd"
-          minTickGap={28}
-          tickLine={false}
-          axisLine={{ stroke: "#94a3b8" }}
-          tick={{ fill: "#64748b", fontSize: 11 }}
-        />
-        <YAxis
-          domain={[0, 100]}
-          tickLine={false}
-          axisLine={{ stroke: "#94a3b8" }}
-          tick={{ fill: "#64748b", fontSize: 11 }}
-        />
-        <Tooltip
-          formatter={(value, name) =>
-            name === "occupancy"
-              ? [`${Number(value).toFixed(1)}%`, "Occupancy"]
-              : [value, name]
-          }
-        />
-        <Bar
-          dataKey="occupancy"
-          fill="#67c9e8"
-          radius={[4, 4, 0, 0]}
-          barSize={46}
-        />
-        <Line
-          type="monotone"
-          dataKey="occupancy"
-          stroke="#f97316"
-          strokeWidth={2.5}
-          dot={{ r: 4, fill: "#fff", stroke: "#f97316", strokeWidth: 2 }}
-        />
-      </ComposedChart>
-    </ResponsiveContainer>
-  );
-}
 
 export function Gauge({ label, value, bookedRoomNights, totalRoomNights }: {
   label: string;
@@ -380,14 +323,6 @@ function Empty({ label }: { label: string }) {
       {label}
     </div>
   );
-}
-
-function formatDay(value: string) {
-  return new Intl.DateTimeFormat("en-LK", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC"
-  }).format(new Date(`${value}T00:00:00Z`));
 }
 
 function formatMonth(value: string) {

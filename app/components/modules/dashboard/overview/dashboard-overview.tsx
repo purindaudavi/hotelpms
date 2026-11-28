@@ -6,14 +6,12 @@ import type { DashboardDateRange, DashboardSummary } from "@/app/lib/dashboard-a
 import { DateRangePill, DashboardMetricCard } from "../components/dashboard-controls";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { OccupancyAreaChart } from "./occupancy-area-chart";
-import { Gauge, MonthlyRoomNightChart, PlatformBookingsDonut, RoomNightsByCountryMap, RoomStatusChart, TrendChart } from "./live-overview-charts";
+import { Gauge, MonthlyRoomNightChart, PlatformBookingsDonut, RoomNightsByCountryMap, RoomStatusChart } from "./live-overview-charts";
 
 export function DashboardOverview({
   data,
-  loadRangeData,
-  useNewChart
+  loadRangeData
 }: {
-  useNewChart: boolean;
   data: DashboardSummary;
   loadRangeData: (period: DashboardDateRange) => Promise<DashboardSummary>;
 }) {
@@ -56,24 +54,24 @@ export function DashboardOverview({
 
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-4">
-        <DashboardMetricCard title="Arrivals" value={overview.arrivals} detail={`${overview.arrival_guests} guests`} tone="emerald" icon={<BedDouble />} />
-        <DashboardMetricCard title="Departures" value={overview.departures} detail={`${overview.departure_rooms} rooms`} tone="orange" icon={<ArrowRight />} />
-        <DashboardMetricCard title="Occupancy" value={`${overview.occupancy.toFixed(1)}%`} detail={`${overview.occupied_rooms}/${overview.sellable_rooms} sellable rooms`} tone="blue" icon={<BarChart3 />} />
-        <DashboardMetricCard title="Revenue" value={money(overview.revenue, data.currency)} detail={overview.revenue_label} tone="violet" icon={<CreditCard />} />
-      </div>
+      <dl aria-label="Property overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <DashboardMetricCard title="Arrivals" value={overview.arrivals} detail={`${overview.arrival_guests} guests`} icon={<BedDouble />} />
+        <DashboardMetricCard title="Checkouts today" value={overview.departures} detail={`${overview.departure_rooms} rooms`} icon={<ArrowRight />} />
+        <DashboardMetricCard title="Occupancy" value={`${overview.occupancy.toFixed(1)}%`} detail={`${overview.occupied_rooms}/${overview.sellable_rooms} sellable rooms`} icon={<BarChart3 />} />
+        <DashboardMetricCard title="Revenue" value={money(overview.revenue, data.currency)} detail={overview.revenue_label} icon={<CreditCard />} />
+      </dl>
 
       <div className="grid gap-4 xl:grid-cols-[1.6fr_0.9fr]">
         <DashboardPanel
-          className={useNewChart ? "flex min-w-0 flex-col !rounded-2xl [&>div:first-child]:border-transparent" : "flex min-w-0 flex-col"}
+          className="flex min-w-0 flex-col !rounded-2xl [&>div:first-child]:border-transparent"
           bodyClassName="flex flex-1 flex-col"
           title="Occupancy Trends"
           subtitle="Daily room demand for the selected date range"
           action={<DateRangePill label={formatPeriod(trendPeriod)} value={trendPeriod} onApply={updateTrend} ariaLabel="Select Occupancy Trends date range" />}
         >
-          <div id="occupancy-trends-chart" className="relative min-h-72 flex-1">
+          <div className="relative min-h-72 flex-1">
             <div className="absolute inset-0">
-              {useNewChart ? <OccupancyAreaChart data={trendData} asOf={data.as_of} /> : <TrendChart data={trendData} />}
+              <OccupancyAreaChart data={trendData} asOf={data.as_of} />
             </div>
           </div>
         </DashboardPanel>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BedDouble, CalendarDays, Users, X } from "lucide-react";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
-import { DateRangePill } from "../components/dashboard-controls";
+import { DashboardMetricCard, DateRangePill } from "../components/dashboard-controls";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { BookingCountsTooltip } from "../components/booking-counts-tooltip";
 import { PieSliceTooltip } from "../components/pie-slice-tooltip";
@@ -24,12 +24,12 @@ export function DashboardTravelAgents({ data: initialData, period: initialPeriod
   const calendar = (label: string) => <DateRangePill label={periodLabel} value={period} onApply={applyPeriod} ariaLabel={label} align="left" />;
   return <div className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Travel Agent Reservation Summary</h2><p className="mt-1 text-sm text-slate-500">Room nights, cancellations, no-shows and bookings. Date selection applies to all charts.</p></div>{calendar("Select Travel Agent Summary dates")}</div>
-    <div className="grid gap-4 xl:grid-cols-4">
-      <StatusCard title="Room Nights" value={data.summary.room_nights} icon={<BedDouble className="h-5 w-5" />} tone="blue" />
-      <StatusCard title="Cancelled" value={data.summary.cancelled} icon={<X className="h-5 w-5" />} tone="red" />
-      <StatusCard title="No Show" value={data.summary.no_show} icon={<Users className="h-5 w-5" />} tone="purple" />
-      <StatusCard title="New Bookings" value={data.summary.new_bookings} icon={<CalendarDays className="h-5 w-5" />} tone="green" />
-    </div>
+    <dl aria-label="Travel agent summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <DashboardMetricCard title="Room Nights" value={data.summary.room_nights} icon={<BedDouble />} />
+      <DashboardMetricCard title="Cancelled" value={data.summary.cancelled} icon={<X />} />
+      <DashboardMetricCard title="No Show" value={data.summary.no_show} icon={<Users />} />
+      <DashboardMetricCard title="New Bookings" value={data.summary.new_bookings} icon={<CalendarDays />} />
+    </dl>
     <div className="grid gap-4 xl:grid-cols-2">
       <DashboardPanel title="Agent Booking Status" subtitle="Room nights, cancellations and no-shows by agent" action={calendar("Select Agent Booking Status dates")}><AgentBars data={data.agents} /></DashboardPanel>
       <DashboardPanel title="Room Night Distribution" subtitle="Room-night share by agent" action={calendar("Select Room Night Distribution dates")}><Distribution period={periodLabel} data={data.agents.map((item) => ({ label: item.label, value: item.room_nights }))} /></DashboardPanel>
@@ -132,6 +132,5 @@ function Distribution({ data, period }: { data: Array<{ label: string; value: nu
   );
 }
 
-function StatusCard({ title, value, icon, tone }: { title: string; value: number; icon: React.ReactElement; tone: "blue" | "red" | "purple" | "green" }) { const tones = { blue: "border-blue-200 bg-blue-50 text-blue-700", red: "border-red-200 bg-red-50 text-red-600", purple: "border-purple-200 bg-purple-50 text-purple-600", green: "border-emerald-200 bg-emerald-50 text-emerald-700" }; return <section className={`travel-agent-summary-card travel-agent-summary-card-${tone} rounded-lg border p-5 shadow-sm ${tones[tone]}`}><div className="flex items-center justify-between gap-3"><span className="flex items-center gap-3 font-semibold">{icon}{title}</span><b className="text-3xl">{value}</b></div></section>; }
 function Empty({ label }: { label: string }) { return <div className="grid min-h-[380px] place-items-center text-slate-500">{label}</div>; }
 function formatDate(value: string) { return new Intl.DateTimeFormat("en-LK", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`)); }

@@ -158,30 +158,25 @@ export function DashboardMetricCard({
   title,
   value,
   detail,
-  tone,
   icon
 }: {
   title: string;
   value: number | string;
-  detail: string;
-  tone: "emerald" | "orange" | "blue" | "violet";
+  detail?: string;
   icon: React.ReactElement;
 }) {
-  const tones = {
-    emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    orange: "border-orange-200 bg-orange-50 text-orange-700",
-    blue: "border-blue-200 bg-blue-50 text-blue-700",
-    violet: "border-violet-200 bg-violet-50 text-violet-700"
-  };
-
   return (
-    <div className={`dashboard-metric-card dashboard-metric-card-${tone} rounded-lg border p-5 shadow-sm ${tones[tone]}`}>
-      <div className="mb-4 flex items-center justify-between">
-        <div className="grid h-10 w-10 place-items-center rounded-lg bg-white/80">{icon}</div>
-        <span className="text-4xl font-semibold">{value}</span>
-      </div>
-      <p className="font-semibold">{title}</p>
-      <p className="mt-1 text-sm opacity-75">{detail}</p>
+    <div className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm">
+      <dt className="flex min-h-8 items-center justify-between gap-3 text-sm font-medium text-slate-600">
+        {title}
+        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg property-accent-soft property-accent-text [&>svg]:h-4 [&>svg]:w-4">
+          {icon}
+        </span>
+      </dt>
+      <dd className="mt-2">
+        <p className="break-words text-[1.75rem] font-semibold leading-tight tracking-tight tabular-nums text-ink">{value}</p>
+        {detail && <p className="mt-1 text-sm text-slate-500">{detail}</p>}
+      </dd>
     </div>
   );
 }

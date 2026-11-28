@@ -313,26 +313,6 @@ button:disabled {
   background-color: color-mix(in srgb, var(--property-accent) 14%, #121212) !important;
 }
 
-:root[data-theme="dark"] .app-shell-root .dashboard-metric-card-emerald {
-  background-color: #16221d !important;
-  color: #51b18c !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .dashboard-metric-card-orange {
-  background-color: #251f18 !important;
-  color: #ff642e !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .dashboard-metric-card-blue {
-  background-color: #1e232a !important;
-  color: #99a4ff !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .dashboard-metric-card-violet {
-  background-color: #1e1f21 !important;
-  color: #fdffff !important;
-}
-
 :root[data-theme="dark"] [class~="text-blue-700"],
 :root[data-theme="dark"] [class~="text-blue-800"],
 :root[data-theme="dark"] [class~="text-blue-900"] {
@@ -357,30 +337,6 @@ button:disabled {
 :root[data-theme="dark"] [class~="text-rose-700"],
 :root[data-theme="dark"] [class~="text-rose-800"] {
   color: #fda4af !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .travel-agent-summary-card-blue {
-  background-color: #1e232a !important;
-  border-color: #384557 !important;
-  color: #99a4ff !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .travel-agent-summary-card-red {
-  background-color: #292121 !important;
-  border-color: #593b3a !important;
-  color: #ff5141 !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .travel-agent-summary-card-purple {
-  background-color: #232027 !important;
-  border-color: #4a3b50 !important;
-  color: #d470ff !important;
-}
-
-:root[data-theme="dark"] .app-shell-root .travel-agent-summary-card-green {
-  background-color: #16221d !important;
-  border-color: #29483f !important;
-  color: #4db08b !important;
 }
 
 :root[data-theme="dark"] input:not([type="color"]),
