@@ -80,7 +80,7 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
                 }}
               />
               {revenueView === "Bar"
-                ? <Bar dataKey="revenue" name="Revenue" fill={revenueColor} radius={[4, 4, 0, 0]} />
+                ? <Bar dataKey="revenue" name="Revenue" fill={revenueColor} maxBarSize={compactRevenue ? 22 : 40} radius={[4, 4, 0, 0]} />
                 : <Area type="monotone" dataKey="revenue" name="Revenue" stroke={revenueColor} fill={revenueColor} fillOpacity={0.2} strokeWidth={2} />}
             </ComposedChart>
           </ResponsiveContainer>
