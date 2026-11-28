@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BedDouble, CalendarDays, Users, X } from "lucide-react";
-import type { DashboardSummary } from "@/app/lib/dashboard-api";
+import type { DashboardDateRange, DashboardSummary } from "@/app/lib/dashboard-api";
 import { DashboardMetricCard, DateRangePill } from "../components/dashboard-controls";
 import { MetricProgress } from "../components/dashboard-metric-details";
 import { DashboardPanel } from "../components/dashboard-panel";
@@ -12,19 +11,15 @@ import { PieSliceTooltip } from "../components/pie-slice-tooltip";
 
 type TravelAgents = DashboardSummary["travel_agents"];
 
-export function DashboardTravelAgents({ data: initialData, period: initialPeriod, loadRangeData }: { data: TravelAgents; period: DashboardSummary["period"]; loadRangeData: (period: DashboardSummary["period"]) => Promise<DashboardSummary> }) {
-  const [data, setData] = useState(initialData);
-  const [period, setPeriod] = useState(initialPeriod);
+export function DashboardTravelAgents({ data, period, onApplyPeriod }: {
+  data: TravelAgents;
+  period: DashboardDateRange;
+  onApplyPeriod: (period: DashboardDateRange) => Promise<void>;
+}) {
   const { room_nights: nights, cancelled, no_show: noShows, new_bookings: bookings } = data.summary;
   const agentsWithRoomNights = data.agents.filter((agent) => agent.room_nights > 0).length;
-  useEffect(() => { setData(initialData); setPeriod(initialPeriod); }, [initialData, initialPeriod]);
-  const applyPeriod = async (range: DashboardSummary["period"]) => {
-    const result = await loadRangeData(range);
-    setData(result.travel_agents);
-    setPeriod(result.period);
-  };
   const periodLabel = `${formatDate(period.date_from)} - ${formatDate(period.date_to)}`;
-  const calendar = (label: string) => <DateRangePill label={periodLabel} value={period} onApply={applyPeriod} ariaLabel={label} align="left" />;
+  const calendar = (label: string) => <DateRangePill label={periodLabel} value={period} onApply={onApplyPeriod} ariaLabel={label} align="left" />;
   return <div className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Travel Agent Reservation Summary</h2><p className="mt-1 text-sm text-slate-500">Room nights, cancellations, no-shows and bookings. Date selection applies to all charts.</p></div>{calendar("Select Travel Agent Summary dates")}</div>
     <dl aria-label="Travel agent summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

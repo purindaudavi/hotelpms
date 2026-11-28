@@ -64,9 +64,11 @@ export async function getDashboardSummary(
   propertyId: string,
   asOf: string,
   currency: string,
-  period?: DashboardDateRange
+  period?: DashboardDateRange,
+  signal?: AbortSignal
 ) {
   const response = await api.get<DashboardResponse>("/reports/dashboard", {
+    signal,
     params: {
       property_id: propertyId,
       as_of: asOf,

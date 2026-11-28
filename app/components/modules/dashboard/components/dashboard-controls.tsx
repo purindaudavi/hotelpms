@@ -28,7 +28,6 @@ export function DateRangePill({
   const containerRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
-  useEffect(() => { setDraft(value); }, [value]);
   useEffect(() => {
     if (!open) return;
     const closeOnOutsideClick = (event: MouseEvent) => {

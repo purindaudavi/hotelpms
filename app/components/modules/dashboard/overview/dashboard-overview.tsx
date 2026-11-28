@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import type { DashboardDateRange, DashboardSummary } from "@/app/lib/dashboard-api";
+import type { DashboardRanges, LoadDashboardRange } from "../types";
 import { DateRangePill } from "../components/dashboard-controls";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { OccupancyAreaChart } from "./occupancy-area-chart";
@@ -10,46 +10,19 @@ import { Gauge, MonthlyRoomNightChart, PlatformBookingsDonut, RoomNightsByCountr
 
 export function DashboardOverview({
   data,
+  ranges,
   loadRangeData
 }: {
   data: DashboardSummary;
-  loadRangeData: (period: DashboardDateRange) => Promise<DashboardSummary>;
+  ranges: DashboardRanges;
+  loadRangeData: LoadDashboardRange;
 }) {
-  const [trendData, setTrendData] = useState(data.occupancy_trend);
-  const [sourceData, setSourceData] = useState(data.booking_sources);
-  const [countryData, setCountryData] = useState(data.countries);
-  const [trendPeriod, setTrendPeriod] = useState(() => periodForTrend(data));
-  const [sourcePeriod, setSourcePeriod] = useState(data.period);
-  const [countryPeriod, setCountryPeriod] = useState(data.period);
-  const [monthlyData, setMonthlyData] = useState(data.monthly_room_nights);
-  const [monthlyPeriod, setMonthlyPeriod] = useState(() => periodForMonths(data));
-
-  useEffect(() => {
-    setTrendData(data.occupancy_trend);
-    setSourceData(data.booking_sources);
-    setCountryData(data.countries);
-    setTrendPeriod(periodForTrend(data));
-    setSourcePeriod(data.period);
-    setCountryPeriod(data.period);
-    setMonthlyData(data.monthly_room_nights);
-    setMonthlyPeriod(periodForMonths(data));
-  }, [data]);
-
-  const updateTrend = async (period: DashboardDateRange) => {
-    const filtered = await loadRangeData(period);
-    setTrendData(filtered.occupancy_trend);
-    setTrendPeriod(filtered.period);
-  };
-  const updateSources = async (period: DashboardDateRange) => {
-    const filtered = await loadRangeData(period);
-    setSourceData(filtered.booking_sources);
-    setSourcePeriod(filtered.period);
-  };
-  const updateCountries = async (period: DashboardDateRange) => {
-    const filtered = await loadRangeData(period);
-    setCountryData(filtered.countries);
-    setCountryPeriod(filtered.period);
-  };
+  const trend = ranges.trend ?? data;
+  const sources = ranges.bookingSources ?? data;
+  const monthly = ranges.monthlyRoomNights ?? data;
+  const countries = ranges.guestCountries ?? data;
+  const trendPeriod = ranges.trend?.period ?? periodForTrend(data);
+  const monthlyPeriod = ranges.monthlyRoomNights?.period ?? periodForMonths(data);
 
   return (
     <>
@@ -61,11 +34,11 @@ export function DashboardOverview({
           bodyClassName="flex flex-1 flex-col"
           title="Occupancy Trends"
           subtitle="Daily room demand for the selected date range"
-          action={<DateRangePill label={formatPeriod(trendPeriod)} value={trendPeriod} onApply={updateTrend} ariaLabel="Select Occupancy Trends date range" />}
+          action={<DateRangePill label={formatPeriod(trendPeriod)} value={trendPeriod} onApply={(period) => loadRangeData("trend", period)} ariaLabel="Select Occupancy Trends date range" />}
         >
           <div className="relative min-h-72 flex-1">
             <div className="absolute inset-0">
-              <OccupancyAreaChart data={trendData} asOf={data.as_of} />
+              <OccupancyAreaChart data={trend.occupancy_trend} asOf={data.as_of} />
             </div>
           </div>
         </DashboardPanel>
@@ -89,15 +62,11 @@ export function DashboardOverview({
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <DashboardPanel title="Bookings by Source" subtitle="Room-night distribution by booking source" className="min-w-0" headerClassName="relative" bodyClassName="max-xl:!p-3" action={<DateRangePill anchorToPanel label={formatPeriod(sourcePeriod)} value={sourcePeriod} onApply={updateSources} ariaLabel="Select Bookings by Source date range" align="left" />}>
-          <PlatformBookingsDonut data={sourceData} />
+        <DashboardPanel title="Bookings by Source" subtitle="Room-night distribution by booking source" className="min-w-0" headerClassName="relative" bodyClassName="max-xl:!p-3" action={<DateRangePill anchorToPanel label={formatPeriod(sources.period)} value={sources.period} onApply={(period) => loadRangeData("bookingSources", period)} ariaLabel="Select Bookings by Source date range" align="left" />}>
+          <PlatformBookingsDonut data={sources.booking_sources} />
         </DashboardPanel>
-        <DashboardPanel title="Monthly Room Night Summary" subtitle="Room nights and reservation counts by stay month" className="min-w-0 max-xl:order-last" headerClassName="relative" action={<DateRangePill anchorToPanel monthOnly align="left" label={`${formatMonth(monthlyPeriod.date_from.slice(0, 7))} - ${formatMonth(monthlyPeriod.date_to.slice(0, 7))}`} value={monthlyPeriod} ariaLabel="Select summary month range" onApply={async (period) => {
-          const filtered = await loadRangeData(period);
-          setMonthlyData(filtered.monthly_room_nights);
-          setMonthlyPeriod(period);
-        }} />}>
-          <MonthlyRoomNightChart data={monthlyData} />
+        <DashboardPanel title="Monthly Room Night Summary" subtitle="Room nights and reservation counts by stay month" className="min-w-0 max-xl:order-last" headerClassName="relative" action={<DateRangePill anchorToPanel monthOnly align="left" label={`${formatMonth(monthlyPeriod.date_from.slice(0, 7))} - ${formatMonth(monthlyPeriod.date_to.slice(0, 7))}`} value={monthlyPeriod} ariaLabel="Select summary month range" onApply={(period) => loadRangeData("monthlyRoomNights", period)} />}>
+          <MonthlyRoomNightChart data={monthly.monthly_room_nights} />
         </DashboardPanel>
         <DashboardPanel title="Room Status Breakdown" subtitle="Current operational status of active rooms" className="min-w-0" bodyClassName="max-xl:!p-3">
           <RoomStatusChart data={data.room_statuses} />
@@ -107,9 +76,9 @@ export function DashboardOverview({
       <DashboardPanel
         title="Room Nights by Country"
         subtitle="Geographic distribution - marker size and color intensity represent volume"
-        action={<DateRangePill label={formatPeriod(countryPeriod)} value={countryPeriod} onApply={updateCountries} ariaLabel="Select Room Nights by Country date range" />}
+        action={<DateRangePill label={formatPeriod(countries.period)} value={countries.period} onApply={(period) => loadRangeData("guestCountries", period)} ariaLabel="Select Room Nights by Country date range" />}
       >
-        <RoomNightsByCountryMap data={countryData} />
+        <RoomNightsByCountryMap data={countries.countries} />
       </DashboardPanel>
     </>
   );

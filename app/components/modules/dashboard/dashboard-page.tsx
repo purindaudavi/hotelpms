@@ -1,53 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { property } from "@/app/data/pms-data";
-import { getDashboardApiErrorMessage, getDashboardSummary, type DashboardDateRange, type DashboardSummary } from "@/app/lib/dashboard-api";
 import { DashboardAnalytics } from "./analytics/live-dashboard-analytics";
-import { createDemoDashboardSummary } from "./demo-data";
 import { DashboardOverview } from "./overview/dashboard-overview";
 import { DashboardTravelAgents } from "./travel-agents/live-dashboard-travel-agents";
 import { DashboardProps, DashboardTab, dashboardTabs } from "./types";
+import { useDashboardData } from "./use-dashboard-data";
 
 export function DashboardPage({ propertyId, setToast }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>("Overview");
   const [demoMode, setDemoMode] = useState(false);
-  const [liveData, setLiveData] = useState<DashboardSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const demoData = useMemo(() => createDemoDashboardSummary(property.systemDate), []);
-
-  const loadLiveData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const summary = await getDashboardSummary(propertyId, property.systemDate, property.currency);
-      setLiveData(summary);
-      setToast("Dashboard loaded from MongoDB");
-    } catch (requestError) {
-      const message = getDashboardApiErrorMessage(requestError);
-      setError(message);
-      setToast(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [propertyId, setToast]);
-
-  useEffect(() => { void loadLiveData(); }, [loadLiveData]);
-
-  const loadRangeData = useCallback(async (period: DashboardDateRange) => {
-    if (demoMode) return createDemoDashboardSummary(property.systemDate, period);
-    try {
-      return await getDashboardSummary(propertyId, property.systemDate, property.currency, period);
-    } catch (requestError) {
-      const message = getDashboardApiErrorMessage(requestError);
-      setToast(message);
-      throw new Error(message);
-    }
-  }, [demoMode, propertyId, setToast]);
-
-  const data = demoMode ? demoData : liveData;
+  const { data, ranges, loading, error, refresh, loadRangeData } = useDashboardData({ propertyId, setToast, demoMode });
+  const agentData = ranges.travelAgents ?? data;
 
   return (
     <main className="space-y-4 p-4 lg:p-6">
@@ -64,7 +29,7 @@ export function DashboardPage({ propertyId, setToast }: DashboardProps) {
             <input type="checkbox" checked={demoMode} onChange={(event) => setDemoMode(event.target.checked)} className="h-4 w-4 accent-amber-500" />
             Demo data
           </label>
-          <button type="button" disabled={loading && !demoMode} onClick={() => demoMode ? setToast("Demo dashboard regenerated") : void loadLiveData()} className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-white px-4 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60">
+          <button type="button" disabled={loading && !demoMode} onClick={() => demoMode ? setToast("Demo dashboard regenerated") : void refresh()} className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-white px-4 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60">
             <RefreshCw className={`h-4 w-4 ${loading && !demoMode ? "animate-spin" : ""}`} /> Refresh
           </button>
         </div>
@@ -72,13 +37,14 @@ export function DashboardPage({ propertyId, setToast }: DashboardProps) {
 
       {demoMode ? <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Demo data is ON. These figures are examples and are not from MongoDB.</div> : null}
       {!demoMode && loading && !data ? <DashboardState message="Loading dashboard from MongoDB..." /> : null}
-      {!demoMode && error && !data ? <DashboardState message={error} action={<button type="button" onClick={() => void loadLiveData()} className="mt-3 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white">Try again</button>} /> : null}
+      {!demoMode && !loading && error && !data ? <DashboardState message={error} action={<button type="button" onClick={() => void refresh()} className="mt-3 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white">Try again</button>} /> : null}
 
+      {!demoMode && data && error ? <p role="status" className="text-sm text-amber-700">{error}</p> : null}
       {data ? <>
-        <p className="text-xs text-slate-500">{demoMode ? "Source: Demo data" : `Source: MongoDB · Updated ${new Date(data.generated_at).toLocaleString()}`}</p>
-        {activeTab === "Overview" ? <DashboardOverview key={data.property_id} data={data} loadRangeData={loadRangeData} /> : null}
+        <p className="text-xs text-slate-500">{demoMode ? "Source: Demo data" : `Source: MongoDB · Last updated ${new Date(data.generated_at).toLocaleString()}`}</p>
+        {activeTab === "Overview" ? <DashboardOverview key={data.property_id} data={data} ranges={ranges} loadRangeData={loadRangeData} /> : null}
         {activeTab === "Analytics" ? <DashboardAnalytics data={data} /> : null}
-        {activeTab === "Travel Agents" ? <DashboardTravelAgents data={data.travel_agents} period={data.period} loadRangeData={loadRangeData} /> : null}
+        {activeTab === "Travel Agents" && agentData ? <DashboardTravelAgents data={agentData.travel_agents} period={agentData.period} onApplyPeriod={(period) => loadRangeData("travelAgents", period)} /> : null}
       </> : null}
     </main>
   );
