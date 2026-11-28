@@ -5,7 +5,7 @@ import { Banknote, BedDouble, CalendarRange, Clock } from "lucide-react";
 import { Area, Bar, ComposedChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardMetricCard, SegmentedControl } from "../components/dashboard-controls";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
-import { AnalyticsCard } from "../components/dashboard-panel";
+import { DashboardPanel } from "../components/dashboard-panel";
 import { PieChartLayout } from "../components/pie-chart-layout";
 import { PieSliceTooltip } from "../components/pie-slice-tooltip";
 
@@ -17,6 +17,13 @@ const compactMonthlyChart = {
   axisWidth: 36,
   tick: { fontSize: 11 },
   monthLabel: (label: string) => label.split(" ")[0]
+};
+const wideMonthlyChart = {
+  margin: { top: 14, right: 20, left: 2, bottom: 6 },
+  axisWidth: 44,
+  tick: { fontSize: 12, fill: "#64748b" },
+  line: "rgb(var(--theme-line-rgb))",
+  tickMargin: 6
 };
 
 export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
@@ -46,29 +53,32 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
       </DashboardMetricCard>
     </dl>
     <div className="grid gap-4 xl:grid-cols-2">
-      <AnalyticsCard
+      <DashboardPanel
         title="Reservation Revenue"
         subtitle="Monthly reservation totals"
-        className="min-w-0 max-sm:p-3"
+        className="min-w-0"
+        bodyClassName="max-sm:!p-3"
         action={<SegmentedControl options={["Area", "Bar"]} value={revenueView} onChange={setRevenueView} />}
       >
         <div className="h-[250px] sm:h-[330px]">
           <ResponsiveContainer width="100%" height="100%" onResize={(width) => setCompactRevenue(width < compactMonthlyChart.widthThreshold)}>
-            <ComposedChart data={performance} margin={compactRevenue
-              ? compactMonthlyChart.margin
-              : { top: 16, right: 24, left: 22, bottom: 8 }}>
-              <CartesianGrid stroke="#d4d4d8" strokeDasharray="4 4" vertical={false} />
+            <ComposedChart data={performance} margin={compactRevenue ? compactMonthlyChart.margin : wideMonthlyChart.margin}>
+              <CartesianGrid stroke={compactRevenue ? "#d4d4d8" : wideMonthlyChart.line} strokeDasharray="4 4" vertical={false} />
               <XAxis
                 dataKey="label"
                 tickLine={false}
-                tick={compactRevenue ? compactMonthlyChart.tick : undefined}
+                axisLine={compactRevenue ? undefined : { stroke: wideMonthlyChart.line }}
+                tick={compactRevenue ? compactMonthlyChart.tick : wideMonthlyChart.tick}
+                tickMargin={compactRevenue ? undefined : wideMonthlyChart.tickMargin}
                 tickFormatter={compactRevenue ? compactMonthlyChart.monthLabel : undefined}
               />
               <YAxis
-                width={compactRevenue ? compactMonthlyChart.axisWidth : undefined}
+                width={compactRevenue ? compactMonthlyChart.axisWidth : wideMonthlyChart.axisWidth}
                 tickLine={false}
-                tick={compactRevenue ? compactMonthlyChart.tick : undefined}
-                tickFormatter={(value) => compactRevenue ? compactAmount.format(value) : Number(value).toLocaleString()}
+                axisLine={compactRevenue ? undefined : false}
+                tick={compactRevenue ? compactMonthlyChart.tick : wideMonthlyChart.tick}
+                tickMargin={compactRevenue ? undefined : wideMonthlyChart.tickMargin}
+                tickFormatter={(value) => compactAmount.format(value)}
               />
               <Tooltip
                 isAnimationActive={false}
@@ -85,31 +95,48 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-      </AnalyticsCard>
-      <AnalyticsCard title="Revenue Breakdown" subtitle="Saved reservation financial components" className="min-w-0 max-sm:p-3">
+      </DashboardPanel>
+      <DashboardPanel
+        title="Revenue Breakdown"
+        subtitle="Saved reservation financial components"
+        className="min-w-0"
+        bodyClassName="max-sm:!p-3"
+      >
         <MetricPie data={analytics.revenue_breakdown.map((item) => ({ label: readable(item.label), value: item.value }))} currency={currency} />
-      </AnalyticsCard>
-      <AnalyticsCard title="Booking Segments" subtitle="Current-month reservation mix" className="min-w-0 max-sm:p-3">
+      </DashboardPanel>
+      <DashboardPanel
+        title="Booking Segments"
+        subtitle="Current-month reservation mix"
+        className="min-w-0"
+        bodyClassName="max-sm:!p-3"
+      >
         <MetricPie data={analytics.guest_demographics} />
-      </AnalyticsCard>
-      <AnalyticsCard title="Occupancy Performance" subtitle="Monthly occupied-room-night percentage" className="min-w-0 max-sm:p-3">
+      </DashboardPanel>
+      <DashboardPanel
+        title="Occupancy Performance"
+        subtitle="Monthly occupied-room-night percentage"
+        className="min-w-0"
+        bodyClassName="max-sm:!p-3"
+      >
         <div className="h-[250px] sm:h-[330px]">
           <ResponsiveContainer width="100%" height="100%" onResize={(width) => setCompactOccupancy(width < compactMonthlyChart.widthThreshold)}>
-            <LineChart data={performance} margin={compactOccupancy
-              ? compactMonthlyChart.margin
-              : { top: 16, right: 24, left: 10, bottom: 8 }}>
-              <CartesianGrid stroke="#d4d4d8" strokeDasharray="4 4" vertical={false} />
+            <LineChart data={performance} margin={compactOccupancy ? compactMonthlyChart.margin : wideMonthlyChart.margin}>
+              <CartesianGrid stroke={compactOccupancy ? "#d4d4d8" : wideMonthlyChart.line} strokeDasharray="4 4" vertical={false} />
               <XAxis
                 dataKey="label"
                 tickLine={false}
-                tick={compactOccupancy ? compactMonthlyChart.tick : undefined}
+                axisLine={compactOccupancy ? undefined : { stroke: wideMonthlyChart.line }}
+                tick={compactOccupancy ? compactMonthlyChart.tick : wideMonthlyChart.tick}
+                tickMargin={compactOccupancy ? undefined : wideMonthlyChart.tickMargin}
                 tickFormatter={compactOccupancy ? compactMonthlyChart.monthLabel : undefined}
               />
               <YAxis
                 domain={[0, 100]}
-                width={compactOccupancy ? compactMonthlyChart.axisWidth : undefined}
-                tickLine={!compactOccupancy}
-                tick={compactOccupancy ? compactMonthlyChart.tick : undefined}
+                width={compactOccupancy ? compactMonthlyChart.axisWidth : wideMonthlyChart.axisWidth}
+                tickLine={false}
+                axisLine={compactOccupancy ? undefined : false}
+                tick={compactOccupancy ? compactMonthlyChart.tick : wideMonthlyChart.tick}
+                tickMargin={compactOccupancy ? undefined : wideMonthlyChart.tickMargin}
                 tickFormatter={(value) => `${value}%`}
               />
               <Tooltip
@@ -126,13 +153,13 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
                 dataKey="occupancy"
                 name="Occupancy"
                 stroke={occupancyColor}
-                strokeWidth={compactOccupancy ? 2 : 3}
+                strokeWidth={compactOccupancy ? 2 : 2.5}
                 dot={compactOccupancy ? { r: 2.5 } : undefined}
               />
             </LineChart>
           </ResponsiveContainer>
         </div>
-      </AnalyticsCard>
+      </DashboardPanel>
     </div>
     <p className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Dashboard Analytics shows operational booking performance. For complete income, expenses, and net profit or loss, open Financials → Profit &amp; Loss.</p>
   </div>;
