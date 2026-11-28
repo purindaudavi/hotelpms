@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, BarChart3, BedDouble, CreditCard } from "lucide-react";
 import type { DashboardDateRange, DashboardSummary } from "@/app/lib/dashboard-api";
-import { DateRangePill, DashboardMetricCard } from "../components/dashboard-controls";
+import { DateRangePill } from "../components/dashboard-controls";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { OccupancyAreaChart } from "./occupancy-area-chart";
+import { OverviewMetrics } from "./overview-metrics";
 import { Gauge, MonthlyRoomNightChart, PlatformBookingsDonut, RoomNightsByCountryMap, RoomStatusChart } from "./live-overview-charts";
 
 export function DashboardOverview({
@@ -15,7 +15,6 @@ export function DashboardOverview({
   data: DashboardSummary;
   loadRangeData: (period: DashboardDateRange) => Promise<DashboardSummary>;
 }) {
-  const { overview } = data;
   const [trendData, setTrendData] = useState(data.occupancy_trend);
   const [sourceData, setSourceData] = useState(data.booking_sources);
   const [countryData, setCountryData] = useState(data.countries);
@@ -54,12 +53,7 @@ export function DashboardOverview({
 
   return (
     <>
-      <dl aria-label="Property overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <DashboardMetricCard title="Arrivals" value={overview.arrivals} detail={`${overview.arrival_guests} guests`} icon={<BedDouble />} />
-        <DashboardMetricCard title="Checkouts today" value={overview.departures} detail={`${overview.departure_rooms} rooms`} icon={<ArrowRight />} />
-        <DashboardMetricCard title="Occupancy" value={`${overview.occupancy.toFixed(1)}%`} detail={`${overview.occupied_rooms}/${overview.sellable_rooms} sellable rooms`} icon={<BarChart3 />} />
-        <DashboardMetricCard title="Revenue" value={money(overview.revenue, data.currency)} detail={overview.revenue_label} icon={<CreditCard />} />
-      </dl>
+      <OverviewMetrics overview={data.overview} currency={data.currency} />
 
       <div className="grid gap-4 xl:grid-cols-[1.6fr_0.9fr]">
         <DashboardPanel
@@ -75,8 +69,12 @@ export function DashboardOverview({
             </div>
           </div>
         </DashboardPanel>
-        <DashboardPanel title="Monthly Occupancy" subtitle="Based on existing bookings for this month and next">
-          <div className="grid gap-4">
+        <DashboardPanel
+          title="Monthly Occupancy"
+          subtitle="Based on existing bookings for this month and next"
+          bodyClassName="max-sm:!p-3"
+        >
+          <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-1">
             {data.monthly_occupancy.map((item) => (
               <Gauge
                 key={item.month}
@@ -91,17 +89,17 @@ export function DashboardOverview({
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <DashboardPanel title="Bookings by Source" subtitle="Room-night distribution by booking source" action={<DateRangePill label={formatPeriod(sourcePeriod)} value={sourcePeriod} onApply={updateSources} ariaLabel="Select Bookings by Source date range" align="left" />}>
+        <DashboardPanel title="Bookings by Source" subtitle="Room-night distribution by booking source" className="min-w-0" headerClassName="relative" bodyClassName="max-xl:!p-3" action={<DateRangePill anchorToPanel label={formatPeriod(sourcePeriod)} value={sourcePeriod} onApply={updateSources} ariaLabel="Select Bookings by Source date range" align="left" />}>
           <PlatformBookingsDonut data={sourceData} />
         </DashboardPanel>
-        <DashboardPanel title="Monthly Room Night Summary" subtitle="Room nights and reservation counts by stay month" action={<DateRangePill monthOnly align="left" label={`${formatMonth(monthlyPeriod.date_from.slice(0, 7))} - ${formatMonth(monthlyPeriod.date_to.slice(0, 7))}`} value={monthlyPeriod} ariaLabel="Select summary month range" onApply={async (period) => {
+        <DashboardPanel title="Monthly Room Night Summary" subtitle="Room nights and reservation counts by stay month" className="min-w-0 max-xl:order-last" headerClassName="relative" action={<DateRangePill anchorToPanel monthOnly align="left" label={`${formatMonth(monthlyPeriod.date_from.slice(0, 7))} - ${formatMonth(monthlyPeriod.date_to.slice(0, 7))}`} value={monthlyPeriod} ariaLabel="Select summary month range" onApply={async (period) => {
           const filtered = await loadRangeData(period);
           setMonthlyData(filtered.monthly_room_nights);
           setMonthlyPeriod(period);
         }} />}>
           <MonthlyRoomNightChart data={monthlyData} />
         </DashboardPanel>
-        <DashboardPanel title="Room Status Breakdown" subtitle="Current operational status of active rooms">
+        <DashboardPanel title="Room Status Breakdown" subtitle="Current operational status of active rooms" className="min-w-0" bodyClassName="max-xl:!p-3">
           <RoomStatusChart data={data.room_statuses} />
         </DashboardPanel>
       </div>
@@ -117,7 +115,6 @@ export function DashboardOverview({
   );
 }
 
-function money(value: number, currency: string) { return `${currency} ${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`; }
 function periodForMonths(data: DashboardSummary): DashboardDateRange {
   const months = data.monthly_room_nights;
   if (!months.length) return data.period;

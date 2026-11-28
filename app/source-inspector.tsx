@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { findSourceSelection, type SourceLocation } from "./source-inspector-location";
 
 const EDITOR_PORT = 5678;
 const INSPECTOR_COLOR = "#0878FC";
@@ -48,38 +49,10 @@ async function openInEditor(source: SourceLocation) {
   if (!response.ok) throw new Error("Editor bridge unavailable");
 }
 
-type SourceLocation = {
-  filePath: string;
-  line: string;
-  column: string;
-};
-
 type ReactFiber = {
   type?: string | { displayName?: string; name?: string };
   return?: ReactFiber | null;
 };
-
-function parseSourceLocation(value: string): SourceLocation {
-  const parts = value.split(":");
-  parts.pop();
-
-  const column = parts.pop() ?? "1";
-  const line = parts.pop() ?? "1";
-
-  return { filePath: parts.join(":"), line, column };
-}
-
-function findSourceLocation(element: Element | null): string | null {
-  let current = element;
-
-  while (current) {
-    const sourceLocation = current.getAttribute("data-insp-path");
-    if (sourceLocation) return sourceLocation;
-    current = current.parentElement;
-  }
-
-  return null;
-}
 
 function getComponentName(element: Element): string | null {
   const fiberKey = Object.keys(element).find((key) => key.startsWith("__reactFiber$"));
@@ -195,16 +168,16 @@ export function SourceInspector() {
         return;
       }
 
-      const sourceValue = findSourceLocation(target);
-      if (!sourceValue && mode === "page") {
+      const { x, y } = mousePositionRef.current;
+      const selection = findSourceSelection(target, x, y);
+      if (!selection && mode === "page") {
         hideSelection();
         return;
       }
 
-      const rect = target.getBoundingClientRect();
-      const source = sourceValue ? parseSourceLocation(sourceValue) : null;
+      const rect = mode === "page" && selection ? selection.rect : target.getBoundingClientRect();
+      const source = selection?.source;
       const componentName = getComponentName(target);
-      const { x, y } = mousePositionRef.current;
 
       overlay.style.display = "block";
       overlay.style.top = `${rect.top}px`;
@@ -302,11 +275,10 @@ export function SourceInspector() {
           });
         return;
       }
-      const sourceValue = findSourceLocation(target);
-      if (!sourceValue) return;
+      const selection = findSourceSelection(target, event.clientX, event.clientY);
+      if (!selection) return;
 
-      const source = parseSourceLocation(sourceValue);
-      void openInEditor(source).catch(() => {
+      void openInEditor(selection.source).catch(() => {
         setShowButton(true);
         setNotice("Editor bridge unavailable. Start the dev server with NEXT_PUBLIC_SOURCE_INSPECTOR=1.");
       });

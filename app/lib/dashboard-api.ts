@@ -28,12 +28,15 @@ export type DashboardSummary = {
     arrival_guests: number;
     departures: number;
     departure_rooms: number;
+    checked_out_departure_rooms?: number;
+    checkout_deadline?: string | null;
     occupied_rooms: number;
     total_rooms: number;
     sellable_rooms: number;
     occupancy: number;
     revenue: number;
     revenue_label: string;
+    revenue_to_date?: { current: number; previous: number; previous_month: string };
   };
   occupancy_trend: Array<DailyOccupancy & { previous?: DailyOccupancy }>;
   monthly_occupancy: Array<{ month: string; occupied_room_nights: number; available_room_nights: number; occupancy: number }>;
@@ -41,6 +44,7 @@ export type DashboardSummary = {
   monthly_room_nights: Array<{ month: string; room_nights: number; cancelled: number; no_show: number }>;
   countries: Array<{ label: string; room_nights: number }>;
   analytics: {
+    stay_metrics?: { average_stay_nights: number | null; average_lead_days: number | null };
     monthly_performance: DashboardSeriesPoint[];
     revenue_breakdown: Array<{ label: string; value: number }>;
     guest_demographics: Array<{ label: string; value: number }>;

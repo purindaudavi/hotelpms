@@ -77,7 +77,7 @@ export function DashboardPage({ propertyId, setToast }: DashboardProps) {
       {data ? <>
         <p className="text-xs text-slate-500">{demoMode ? "Source: Demo data" : `Source: MongoDB · Updated ${new Date(data.generated_at).toLocaleString()}`}</p>
         {activeTab === "Overview" ? <DashboardOverview key={data.property_id} data={data} loadRangeData={loadRangeData} /> : null}
-        {activeTab === "Analytics" ? <DashboardAnalytics data={data.analytics} currency={data.currency} /> : null}
+        {activeTab === "Analytics" ? <DashboardAnalytics data={data} /> : null}
         {activeTab === "Travel Agents" ? <DashboardTravelAgents data={data.travel_agents} period={data.period} loadRangeData={loadRangeData} /> : null}
       </> : null}
     </main>

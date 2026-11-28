@@ -10,7 +10,8 @@ export function DateRangePill({
   onApply,
   ariaLabel = "Select date range",
   align = "right",
-  monthOnly = false
+  monthOnly = false,
+  anchorToPanel = false
 }: {
   label: string;
   value?: DashboardDateRange;
@@ -18,6 +19,7 @@ export function DateRangePill({
   ariaLabel?: string;
   align?: "left" | "right";
   monthOnly?: boolean;
+  anchorToPanel?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -67,8 +69,12 @@ export function DateRangePill({
     }
   };
 
+  const popoverPosition = anchorToPanel
+    ? "max-xl:left-3 max-xl:top-full max-xl:max-w-[calc(100%-1.5rem)] xl:max-w-[calc(100vw-2rem)] " + (align === "right" ? "xl:left-0" : "xl:right-0")
+    : "max-w-[calc(100vw-2rem)] " + (align === "right" ? "left-0" : "right-0");
+
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className={anchorToPanel ? "xl:relative" : "relative"}>
       <button
         type="button"
         aria-label={ariaLabel}
@@ -82,7 +88,7 @@ export function DateRangePill({
       </button>
 
       {open ? (
-        <div id={`${id}-popover`} role="dialog" aria-label={ariaLabel} className={`absolute z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-white p-4 shadow-panel ${align === "right" ? "left-0" : "right-0"}`}>
+        <div id={`${id}-popover`} role="dialog" aria-label={ariaLabel} className={`absolute z-30 mt-2 w-72 rounded-lg border border-line bg-white p-4 shadow-panel ${popoverPosition}`}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs font-semibold text-slate-600">
               From
@@ -158,24 +164,27 @@ export function DashboardMetricCard({
   title,
   value,
   detail,
-  icon
+  icon,
+  children
 }: {
   title: string;
-  value: number | string;
+  value: React.ReactNode;
   detail?: string;
   icon: React.ReactElement;
+  children?: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm">
-      <dt className="flex min-h-8 items-center justify-between gap-3 text-sm font-medium text-slate-600">
+    <div className="flex min-w-0 flex-col rounded-xl border border-line bg-white p-3 shadow-sm sm:p-4">
+      <dt className="flex min-h-7 items-center justify-between gap-2 text-xs font-medium text-slate-600 sm:min-h-8 sm:gap-3 sm:text-sm">
         {title}
-        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg property-accent-soft property-accent-text [&>svg]:h-4 [&>svg]:w-4">
+        <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg property-accent-soft property-accent-text [&>svg]:h-3.5 [&>svg]:w-3.5 sm:h-8 sm:w-8 sm:[&>svg]:h-4 sm:[&>svg]:w-4">
           {icon}
         </span>
       </dt>
-      <dd className="mt-2">
-        <p className="break-words text-[1.75rem] font-semibold leading-tight tracking-tight tabular-nums text-ink">{value}</p>
+      <dd className="mt-2 flex flex-1 flex-col">
+        <p className="break-words text-xl font-semibold leading-tight tracking-tight tabular-nums text-ink sm:text-[1.75rem]">{value}</p>
         {detail && <p className="mt-1 text-sm text-slate-500">{detail}</p>}
+        {children && <div className="mt-auto pt-1.5 text-xs text-slate-500 sm:pt-2">{children}</div>}
       </dd>
     </div>
   );

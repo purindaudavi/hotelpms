@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveCo
 import { BedDouble, CalendarDays, Users, X } from "lucide-react";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
 import { DashboardMetricCard, DateRangePill } from "../components/dashboard-controls";
+import { MetricProgress } from "../components/dashboard-metric-details";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { BookingCountsTooltip } from "../components/booking-counts-tooltip";
 import { PieSliceTooltip } from "../components/pie-slice-tooltip";
@@ -14,6 +15,8 @@ type TravelAgents = DashboardSummary["travel_agents"];
 export function DashboardTravelAgents({ data: initialData, period: initialPeriod, loadRangeData }: { data: TravelAgents; period: DashboardSummary["period"]; loadRangeData: (period: DashboardSummary["period"]) => Promise<DashboardSummary> }) {
   const [data, setData] = useState(initialData);
   const [period, setPeriod] = useState(initialPeriod);
+  const { room_nights: nights, cancelled, no_show: noShows, new_bookings: bookings } = data.summary;
+  const agentsWithRoomNights = data.agents.filter((agent) => agent.room_nights > 0).length;
   useEffect(() => { setData(initialData); setPeriod(initialPeriod); }, [initialData, initialPeriod]);
   const applyPeriod = async (range: DashboardSummary["period"]) => {
     const result = await loadRangeData(range);
@@ -24,11 +27,19 @@ export function DashboardTravelAgents({ data: initialData, period: initialPeriod
   const calendar = (label: string) => <DateRangePill label={periodLabel} value={period} onApply={applyPeriod} ariaLabel={label} align="left" />;
   return <div className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Travel Agent Reservation Summary</h2><p className="mt-1 text-sm text-slate-500">Room nights, cancellations, no-shows and bookings. Date selection applies to all charts.</p></div>{calendar("Select Travel Agent Summary dates")}</div>
-    <dl aria-label="Travel agent summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <DashboardMetricCard title="Room Nights" value={data.summary.room_nights} icon={<BedDouble />} />
-      <DashboardMetricCard title="Cancelled" value={data.summary.cancelled} icon={<X />} />
-      <DashboardMetricCard title="No Show" value={data.summary.no_show} icon={<Users />} />
-      <DashboardMetricCard title="New Bookings" value={data.summary.new_bookings} icon={<CalendarDays />} />
+    <dl aria-label="Travel agent summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <DashboardMetricCard title="Room Nights" value={nights} icon={<BedDouble />}>
+        {nights > 0 ? agentCountLabel(agentsWithRoomNights) : "No booked room nights"}
+      </DashboardMetricCard>
+      <DashboardMetricCard title="Cancelled" value={cancelled} icon={<X />}>
+        <BookingShare count={cancelled} total={bookings} />
+      </DashboardMetricCard>
+      <DashboardMetricCard title="No Show" value={noShows} icon={<Users />}>
+        <BookingShare count={noShows} total={bookings} />
+      </DashboardMetricCard>
+      <DashboardMetricCard title="New Bookings" value={bookings} icon={<CalendarDays />}>
+        {bookings > 0 ? agentCountLabel(data.agents.length) : "No agent bookings in range"}
+      </DashboardMetricCard>
     </dl>
     <div className="grid gap-4 xl:grid-cols-2">
       <DashboardPanel title="Agent Booking Status" subtitle="Room nights, cancellations and no-shows by agent" action={calendar("Select Agent Booking Status dates")}><AgentBars data={data.agents} /></DashboardPanel>
@@ -36,6 +47,20 @@ export function DashboardTravelAgents({ data: initialData, period: initialPeriod
       <DashboardPanel title="Meal Plan Distribution" subtitle="Room nights by meal plan" action={calendar("Select Meal Plan Distribution dates")}><Distribution period={periodLabel} data={data.meal_plans.map((item) => ({ label: item.label, value: item.room_nights }))} /></DashboardPanel>
     </div>
   </div>;
+}
+
+function BookingShare({ count, total }: { count: number; total: number }) {
+  if (!total) return "No agent bookings in range";
+  return (
+    <>
+      <MetricProgress value={count} total={total} />
+      {count.toLocaleString()} of {total.toLocaleString()} agent bookings
+    </>
+  );
+}
+
+function agentCountLabel(count: number) {
+  return "Across " + count.toLocaleString() + (count === 1 ? " agent" : " agents");
 }
 
 function AgentBars({ data }: { data: TravelAgents["agents"] }) {

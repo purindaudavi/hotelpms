@@ -36,12 +36,15 @@ export function createDemoDashboardSummary(asOf: string, selectedPeriod?: Dashbo
       arrival_guests: 7,
       departures: 3,
       departure_rooms: 3,
+      checked_out_departure_rooms: 1,
+      checkout_deadline: "12:00",
       occupied_rooms: 9,
       total_rooms: 14,
       sellable_rooms: 14,
       occupancy: 64.3,
       revenue: 186500,
-      revenue_label: "Demo monthly revenue"
+      revenue_label: "Demo monthly revenue",
+      revenue_to_date: { current: 186500, previous: 131000, previous_month: previousMonth(currentMonth) }
     },
     occupancy_trend: Array.from({ length: trendDays }, (_, index) => ({
       ...demoOccupancy(shiftDate(trendStart, index), asOf),
@@ -58,6 +61,7 @@ export function createDemoDashboardSummary(asOf: string, selectedPeriod?: Dashbo
     ].filter((item) => !selectedPeriod || (item.month >= period.date_from.slice(0, 7) && item.month <= period.date_to.slice(0, 7))),
     countries: countryData,
     analytics: {
+      stay_metrics: { average_stay_nights: 2.8, average_lead_days: 9.4 },
       monthly_performance: [52000, 68000, 74000, 92000, 131000, 186500].map((revenue, index) => ({
         month: monthOffset(currentMonth, index - 5), revenue, room_nights: 20 + index * 4,
         occupancy: 35 + index * 5.8, adr: 6500 + index * 250, revpar: 2600 + index * 410

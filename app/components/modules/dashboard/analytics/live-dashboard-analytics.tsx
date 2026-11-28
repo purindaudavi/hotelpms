@@ -1,28 +1,38 @@
 "use client";
 
 import { useState } from "react";
-import { Banknote, BarChart3, BedDouble, CreditCard } from "lucide-react";
+import { Banknote, BedDouble, CalendarRange, Clock } from "lucide-react";
 import { Area, Bar, ComposedChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardMetricCard, SegmentedControl } from "../components/dashboard-controls";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
 import { AnalyticsCard } from "../components/dashboard-panel";
 import { PieSliceTooltip } from "../components/pie-slice-tooltip";
 
-type Analytics = DashboardSummary["analytics"];
 const colors = ["#10b981", "#6366f1", "#f43f5e", "#f59e0b", "#06b6d4", "#64748b"];
 
-export function DashboardAnalytics({ data, currency }: { data: Analytics; currency: string }) {
+export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
+  const { analytics, currency } = data;
   const [revenueView, setRevenueView] = useState("Area");
   const occupancyColor = "#6366f1";
   const revenueColor = revenueView === "Bar" ? "#10b981" : "#6366f1";
-  const performance = data.monthly_performance.map((item) => ({ ...item, label: formatMonth(item.month) }));
+  const performance = analytics.monthly_performance.map((item) => ({ ...item, label: formatMonth(item.month) }));
   const latest = performance.at(-1);
+  const arrivalMonth = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(new Date(data.as_of)).toUpperCase();
+  const stayMetrics = analytics.stay_metrics;
   return <div className="space-y-4">
-    <dl aria-label="Analytics summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <DashboardMetricCard title="Monthly revenue" value={money(latest?.revenue ?? 0, currency)} detail="Based on reservation check-in dates" icon={<CreditCard />} />
-      <DashboardMetricCard title="Occupancy" value={(latest?.occupancy ?? 0).toFixed(1) + "%"} detail="Share of sellable room nights booked" icon={<BarChart3 />} />
-      <DashboardMetricCard title="ADR" value={money(latest?.adr ?? 0, currency)} detail="Average daily rate" icon={<BedDouble />} />
-      <DashboardMetricCard title="RevPAR" value={money(latest?.revpar ?? 0, currency)} detail="Revenue per available room night" icon={<Banknote />} />
+    <dl aria-label="Analytics summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <DashboardMetricCard title="Average stay length" value={formatBookingDuration(stayMetrics?.average_stay_nights, "night")} icon={<CalendarRange />}>
+        Nights per stay · {arrivalMonth}
+      </DashboardMetricCard>
+      <DashboardMetricCard title="Average booking lead time" value={formatBookingDuration(stayMetrics?.average_lead_days, "day")} icon={<Clock />}>
+        Days before check-in · {arrivalMonth}
+      </DashboardMetricCard>
+      <DashboardMetricCard title="ADR" value={money(latest?.adr ?? 0, currency)} icon={<BedDouble />}>
+        Average daily rate
+      </DashboardMetricCard>
+      <DashboardMetricCard title="RevPAR" value={money(latest?.revpar ?? 0, currency)} icon={<Banknote />}>
+        Revenue per available room night
+      </DashboardMetricCard>
     </dl>
     <div className="grid gap-4 xl:grid-cols-2">
       <AnalyticsCard
@@ -52,8 +62,8 @@ export function DashboardAnalytics({ data, currency }: { data: Analytics; curren
           </ResponsiveContainer>
         </div>
       </AnalyticsCard>
-      <AnalyticsCard title="Revenue Breakdown" subtitle="Saved reservation financial components"><MetricPie data={data.revenue_breakdown.map((item) => ({ label: readable(item.label), value: item.value }))} currency={currency} /></AnalyticsCard>
-      <AnalyticsCard title="Booking Segments" subtitle="Current-month reservation mix"><MetricPie data={data.guest_demographics} /></AnalyticsCard>
+      <AnalyticsCard title="Revenue Breakdown" subtitle="Saved reservation financial components"><MetricPie data={analytics.revenue_breakdown.map((item) => ({ label: readable(item.label), value: item.value }))} currency={currency} /></AnalyticsCard>
+      <AnalyticsCard title="Booking Segments" subtitle="Current-month reservation mix"><MetricPie data={analytics.guest_demographics} /></AnalyticsCard>
       <AnalyticsCard title="Occupancy Performance" subtitle="Monthly occupied-room-night percentage">
         <div className="h-[330px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -124,6 +134,11 @@ function MetricPie({ data, currency }: { data: Array<{ label: string; value: num
       {visible.map((item) => <span key={item.label} className="inline-flex items-center gap-1.5" style={{ color: item.color }}><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label} {Math.round(item.value / total * 100)}%</span>)}
     </div>
   </div>;
+}
+
+function formatBookingDuration(value: number | null | undefined, unit: "night" | "day") {
+  if (value == null) return "—";
+  return value.toLocaleString("en-LK", { maximumFractionDigits: 2 }) + " " + (value === 1 ? unit : unit + "s");
 }
 
 function money(value: number, currency: string) { return `${currency} ${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`; }

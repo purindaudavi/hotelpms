@@ -4,6 +4,7 @@ export function DashboardPanel({
   children,
   action,
   className = "",
+  headerClassName = "",
   bodyClassName = ""
 }: {
   title: string;
@@ -11,11 +12,12 @@ export function DashboardPanel({
   children: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
+  headerClassName?: string;
   bodyClassName?: string;
 }) {
   return (
     <section className={`rounded-lg border border-line bg-white shadow-sm ${className}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
+      <div className={`flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 ${headerClassName}`}>
         <div>
           <h2 className="text-lg font-semibold">{title}</h2>
           {subtitle ? <p className="mt-1 text-sm text-slate-500">{subtitle}</p> : null}
