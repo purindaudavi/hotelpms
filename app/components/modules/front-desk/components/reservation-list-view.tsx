@@ -8,10 +8,13 @@ import { DeskTab } from "../types";
 import { parseDate } from "../utils";
 import { IconButton } from "./controls";
 import { ViewModeSwitch } from "@/app/components/view-mode-switch";
+import type { CheckoutAlerts } from "@/app/lib/checkout-alerts";
+import { CheckoutAlertIndicator } from "./checkout-alert-indicator";
 
 type ReservationListViewProps = {
   tab: Exclude<DeskTab, "Front Desk">;
   reservations: Reservation[];
+  checkoutAlerts?: CheckoutAlerts;
   businessDate: string;
   onBookingSelect: (booking: Reservation) => void;
   setToast: (message: string) => void;
@@ -19,7 +22,7 @@ type ReservationListViewProps = {
 
 type ViewMode = "grid" | "list";
 
-export function ReservationListView({ tab, reservations, businessDate, onBookingSelect, setToast }: ReservationListViewProps) {
+export function ReservationListView({ tab, reservations, businessDate, onBookingSelect, setToast, checkoutAlerts = {} }: ReservationListViewProps) {
   const [search, setSearch] = useState("");
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
@@ -107,9 +110,12 @@ export function ReservationListView({ tab, reservations, businessDate, onBooking
                     <td className="px-3 py-4 text-ink">{booking.roomType}</td>
                     <td className="px-3 py-4 text-ink">{stayLabel(booking)}</td>
                     <td className="px-3 py-4">
-                      <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold text-white ${statusPillClass[booking.status]}`}>
-                        {booking.status.toLowerCase()}
-                      </span>
+                      <div className="relative inline-flex">
+                        <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold text-white ${statusPillClass[booking.status]}`}>
+                          {booking.status.toLowerCase()}
+                        </span>
+                        <CheckoutAlertIndicator alert={checkoutAlerts[booking.id]} className="absolute -right-2 -top-1.5" />
+                      </div>
                     </td>
                     <td className="px-3 py-4 text-ink">{booking.travelAgentName || booking.bookingSource || booking.source}</td>
                     <td className="px-3 py-4 text-ink">{booking.createdAt ? new Date(booking.createdAt).toLocaleString() : booking.reservationDate}</td>
@@ -119,18 +125,21 @@ export function ReservationListView({ tab, reservations, businessDate, onBooking
             </table>
           </div> : <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {visibleRows.map((booking) => (
-              <button key={booking.id} type="button" onClick={() => onBookingSelect(booking)} className="rounded-lg border border-line bg-white p-4 text-left transition hover:border-slate-400 hover:bg-slate-50">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0"><p className="truncate text-base font-semibold text-ink">{booking.guest}</p><p className="mt-1 text-xs text-slate-500">{booking.resNo}</p></div>
-                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-white ${statusPillClass[booking.status]}`}>{booking.status}</span>
-                </div>
-                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                  <div><dt className="text-xs text-slate-500">Stay</dt><dd className="mt-1 font-medium text-ink">{stayLabel(booking)}</dd></div>
-                  <div><dt className="text-xs text-slate-500">Room</dt><dd className="mt-1 font-medium text-ink">{booking.roomType || "Unassigned"}</dd></div>
-                  <div><dt className="text-xs text-slate-500">Source</dt><dd className="mt-1 truncate font-medium text-ink">{booking.travelAgentName || booking.bookingSource || booking.source}</dd></div>
-                  <div><dt className="text-xs text-slate-500">Created</dt><dd className="mt-1 font-medium text-ink">{booking.reservationDate}</dd></div>
-                </dl>
-              </button>
+              <div key={booking.id} className="relative">
+                <button type="button" onClick={() => onBookingSelect(booking)} className="w-full rounded-lg border border-line bg-white p-4 text-left transition hover:border-slate-400 hover:bg-slate-50">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0"><p className="truncate text-base font-semibold text-ink">{booking.guest}</p><p className="mt-1 text-xs text-slate-500">{booking.resNo}</p></div>
+                    <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-white ${statusPillClass[booking.status]}`}>{booking.status}</span>
+                  </div>
+                  <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                    <div><dt className="text-xs text-slate-500">Stay</dt><dd className="mt-1 font-medium text-ink">{stayLabel(booking)}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Room</dt><dd className="mt-1 font-medium text-ink">{booking.roomType || "Unassigned"}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Source</dt><dd className="mt-1 truncate font-medium text-ink">{booking.travelAgentName || booking.bookingSource || booking.source}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Created</dt><dd className="mt-1 font-medium text-ink">{booking.reservationDate}</dd></div>
+                  </dl>
+                </button>
+                <CheckoutAlertIndicator alert={checkoutAlerts[booking.id]} className="absolute -right-1 -top-1" />
+              </div>
             ))}
           </div>}
 

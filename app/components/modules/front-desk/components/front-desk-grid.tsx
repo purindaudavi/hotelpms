@@ -4,6 +4,8 @@ import { statusDotClass, statusPillClass } from "../constants";
 import { DeskColumn, DeskTab } from "../types";
 import { bookingMatchesCell, cellClass, groupRooms, isHistoricalReservation, occupiedOnDate, reservationRoomNumbers, unassignedRoomCount } from "../utils";
 import { IconButton } from "./controls";
+import type { CheckoutAlert, CheckoutAlerts } from "@/app/lib/checkout-alerts";
+import { CheckoutAlertIndicator } from "./checkout-alert-indicator";
 import type { BusinessBlock } from "../../reservation/types";
 import { roomTypeAvailability } from "@/app/lib/business-block-repository";
 
@@ -13,6 +15,7 @@ type FrontDeskGridProps = {
   roomList: Room[];
   reservations: Reservation[];
   inventoryReservations: Reservation[];
+  checkoutAlerts?: CheckoutAlerts;
   businessBlocks: BusinessBlock[];
   tab: DeskTab;
   dayUse: boolean;
@@ -34,6 +37,7 @@ export function FrontDeskGrid({
   roomList,
   reservations,
   inventoryReservations,
+  checkoutAlerts = {},
   businessBlocks,
   tab,
   dayUse,
@@ -136,6 +140,7 @@ export function FrontDeskGrid({
                 columns={columns}
                 reservations={reservations}
                 inventoryReservations={inventoryReservations}
+                checkoutAlerts={checkoutAlerts}
                 businessBlocks={businessBlocks}
                 tab={tab}
                 dayUse={dayUse}
@@ -203,6 +208,7 @@ function RoomGroup({
   columns,
   reservations,
   inventoryReservations,
+  checkoutAlerts = {},
   businessBlocks,
   tab,
   dayUse,
@@ -213,6 +219,7 @@ function RoomGroup({
   columns: DeskColumn[];
   reservations: Reservation[];
   inventoryReservations: Reservation[];
+  checkoutAlerts?: CheckoutAlerts;
   businessBlocks: BusinessBlock[];
   tab: DeskTab;
   dayUse: boolean;
@@ -255,7 +262,7 @@ function RoomGroup({
                 <div className="flex flex-col items-start gap-1">
                   {bookings.map((booking) => (
                     <div key={booking.id} className="space-y-0.5">
-                      <BookingPill booking={booking} onClick={() => onBookingClick(booking)} />
+                      <BookingPill alert={checkoutAlerts[booking.id]} booking={booking} onClick={() => onBookingClick(booking)} />
                       {group.key === "history" ? (
                         <span className="text-[10px] text-slate-500">{booking.status}</span>
                       ) : unassignedRoomCount(booking, type, roomTypeId) > 1 ? (
@@ -282,7 +289,7 @@ function RoomGroup({
               <td key={`${room.id}-${column.key}`} className={cellClass(column, dayUse, "h-11 border-b border-r border-line px-1.5 py-1 align-middle")}>
                 <div className="flex min-w-0 flex-col items-start gap-1">
                   {bookings.map((booking) => (
-                    <BookingPill key={`${booking.id}-${column.key}`} booking={booking} onClick={() => onBookingClick(booking)} />
+                    <BookingPill alert={checkoutAlerts[booking.id]} key={`${booking.id}-${column.key}`} booking={booking} onClick={() => onBookingClick(booking)} />
                   ))}
                 </div>
               </td>
@@ -298,19 +305,22 @@ function availabilityAcrossTypes(roomList: Room[], reservations: Reservation[], 
   return groupRooms(roomList).reduce((sum, group) => sum + roomTypeAvailability(group.type, date, group.rooms.length, reservations, blocks, undefined, group.rooms[0]?.roomTypeId), 0);
 }
 
-function BookingPill({ booking, onClick }: { booking: Reservation; onClick: () => void }) {
+function BookingPill({ booking, onClick, alert }: { booking: Reservation; onClick: () => void; alert?: CheckoutAlert }) {
   const icon = (booking.bookingSource ?? booking.source) === "Travel Agent" ? "TA" : "A";
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex h-7 max-w-[132px] items-center gap-1 overflow-hidden rounded px-1.5 text-left text-xs font-semibold text-white shadow-sm ${statusPillClass[booking.status]}`}
-      title={`${booking.guest} - ${booking.resNo} - ${booking.status} - ${booking.checkIn} to ${booking.checkOut}`}
-      aria-label={`${booking.guest}, ${booking.status}, ${booking.resNo}`}
-    >
-      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-orange-500 text-[10px] text-white">{icon}</span>
-      <span className="truncate">{booking.guest}</span>
-    </button>
+    <div className="relative inline-flex max-w-full">
+      <button
+        type="button"
+        onClick={onClick}
+        className={`flex h-7 max-w-[132px] items-center gap-1 overflow-hidden rounded px-1.5 text-left text-xs font-semibold text-white shadow-sm ${statusPillClass[booking.status]}`}
+        title={`${booking.guest} - ${booking.resNo} - ${booking.status} - ${booking.checkIn} to ${booking.checkOut}`}
+        aria-label={`${booking.guest}, ${booking.status}, ${booking.resNo}`}
+      >
+        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-orange-500 text-[10px] text-white">{icon}</span>
+        <span className="truncate">{booking.guest}</span>
+      </button>
+      <CheckoutAlertIndicator alert={alert} className="absolute -right-1.5 -top-1.5" />
+    </div>
   );
 }

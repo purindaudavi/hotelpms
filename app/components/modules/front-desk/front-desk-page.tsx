@@ -14,9 +14,11 @@ import { useReservationActions, type ReservationSaveResult } from "./use-reserva
 import { useReservationEditorResources } from "./use-reservation-editor-resources";
 import { getBookingsApiErrorMessage, getBusinessBlocks } from "@/app/lib/bookings-api";
 import type { BusinessBlock } from "../reservation/types";
+import { useCheckoutAlerts } from "@/app/components/hooks/use-checkout-alerts";
 
 export function FrontDeskPage({ propertyId, reservations, setReservations, roomList, setRoomList, setToast }: FrontDeskProps) {
   const router = useRouter();
+  const checkoutAlerts = useCheckoutAlerts(propertyId, reservations);
   const { businessDate, homeCurrency, roomTypes, ratePlans, setRatePlans } = useReservationEditorResources(propertyId);
   const [businessBlocks, setBusinessBlocks] = useState<BusinessBlock[]>([]);
   const [tab, setTab] = useState<DeskTab>("Front Desk");
@@ -69,8 +71,8 @@ export function FrontDeskPage({ propertyId, reservations, setReservations, roomL
 
   return <main className="space-y-3 p-4 lg:p-5">
     <FrontDeskToolbar tab={tab} onTabChange={(next) => { setTab(next); setSelectedBookingId(null); }} sourceFilter={sourceFilter} onSourceFilterChange={setSourceFilter} sources={sources} showSourceFilter={tab === "Front Desk"} onOpenReservation={() => openReservationEditor()} onOpenBusinessBlocks={() => router.push(`/properties/${propertyId}/reservation/business-blocks`)} />
-    {tab === "Front Desk" ? <FrontDeskGrid columns={columns} displayedDateRange={displayedDateRange} roomList={roomList} reservations={filteredReservations} inventoryReservations={reservations} businessBlocks={businessBlocks} tab={tab} dayUse={dayUse} gridDays={gridDays} gridStartDate={gridStartDate} dayUseDate={dayUseDate} onDayUseChange={setDayUse} onGridDaysChange={setGridDays} onGridStartDateChange={setGridStartDate} onDayUseDateChange={setDayUseDate} onPreviousRange={() => dayUse ? setDayUseDate(addDays(dayUseDate, -1)) : setGridStartDate(addDays(gridStartDate, -gridDays))} onNextRange={() => dayUse ? setDayUseDate(addDays(dayUseDate, 1)) : setGridStartDate(addDays(gridStartDate, gridDays))} onBookingClick={openReservationEditor} />
-      : <ReservationListView key={tab} tab={tab} reservations={reservations} businessDate={businessDate} onBookingSelect={(booking) => setSelectedBookingId(booking.id)} setToast={setToast} />}
+    {tab === "Front Desk" ? <FrontDeskGrid checkoutAlerts={checkoutAlerts} columns={columns} displayedDateRange={displayedDateRange} roomList={roomList} reservations={filteredReservations} inventoryReservations={reservations} businessBlocks={businessBlocks} tab={tab} dayUse={dayUse} gridDays={gridDays} gridStartDate={gridStartDate} dayUseDate={dayUseDate} onDayUseChange={setDayUse} onGridDaysChange={setGridDays} onGridStartDateChange={setGridStartDate} onDayUseDateChange={setDayUseDate} onPreviousRange={() => dayUse ? setDayUseDate(addDays(dayUseDate, -1)) : setGridStartDate(addDays(gridStartDate, -gridDays))} onNextRange={() => dayUse ? setDayUseDate(addDays(dayUseDate, 1)) : setGridStartDate(addDays(gridStartDate, gridDays))} onBookingClick={openReservationEditor} />
+      : <ReservationListView checkoutAlerts={checkoutAlerts} key={tab} tab={tab} reservations={reservations} businessDate={businessDate} onBookingSelect={(booking) => setSelectedBookingId(booking.id)} setToast={setToast} />}
     {selectedBooking ? <ReservationDetailDrawer key={selectedBooking.id} propertyId={propertyId} businessDate={businessDate} onRoomsChanged={setRoomList} booking={selectedBooking} onClose={() => setSelectedBookingId(null)} onEdit={openReservationEditor} onRetryEmail={() => reservationActions.deliverEmail(selectedBooking)} onSendReminder={() => reservationActions.sendManualEmail(selectedBooking, "reminder")} onSendGeneral={(to, subject, message) => reservationActions.sendManualEmail(selectedBooking, "general", { to, subject, message })} onUpdateReservation={(booking) => setReservations((current) => current.map((item) => item.id === booking.id ? booking : item))} setToast={setToast} /> : null}
     {modalOpen ? <ReservationEditor propertyId={propertyId} booking={editingBooking} reservations={reservations} roomList={roomList} roomTypes={roomTypes} businessBlocks={businessBlocks} ratePlans={ratePlans} setRatePlans={setRatePlans} homeCurrency={homeCurrency} defaultDate={dayUse ? dayUseDate : businessDate} onClose={closeReservationEditor} onSave={saveReservation} onDelete={removeReservation} setToast={setToast} /> : null}
   </main>;
