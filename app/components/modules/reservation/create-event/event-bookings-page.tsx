@@ -3,567 +3,201 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CalendarPlus, ChevronLeft, ChevronRight, Grid3X3, List, RefreshCw } from "lucide-react";
 import { ViewModeSwitch } from "@/app/components/view-mode-switch";
-import {
-  createEvent,
-  deleteEvent as deleteEventRequest,
-  getEventApiErrorMessage,
-  listEvents,
-  updateEvent
-} from "@/app/lib/event-api";
-import { reservationSystemDate, venueOptions } from "../constants";
+import { usePropertyAccess } from "@/app/components/property-access-gate";
+import { loadCurrentSessionUser } from "@/app/lib/current-user";
+import { createEvent, deleteEvent, getEventApiErrorMessage, listEvents, listEventVenues, updateEvent } from "@/app/lib/event-api";
+import { addEventDays, createEventLayouts, eventBounds, eventSegments, eventToday, eventWeekStart } from "@/app/lib/event-calendar";
 import type { EventBooking, ReservationModuleProps } from "../types";
-import { addDays, dateLabel, formatShortDate, weekdayLabel } from "../utils";
-import {
-  Field,
-  IconButton,
-  Modal,
-  Panel,
-  ReservationPageFrame,
-  SelectInput,
-  TextInput,
-  ToolbarButton
-} from "../components/reservation-ui";
+import { dateLabel, formatShortDate, weekdayLabel } from "../utils";
+import { Field, IconButton, Modal, Panel, ReservationPageFrame, SelectInput, TextInput, ToolbarButton } from "../components/reservation-ui";
 
 const hours = Array.from({ length: 24 }, (_, index) => index);
+const primaryButton = "property-accent-bg inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60";
+const venueKey = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+const minuteLabel = (minutes: number) => String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
 
 export function EventBookingsPage({ propertyId, setToast }: ReservationModuleProps) {
+  const { role } = usePropertyAccess();
+  const canWrite = ["owner", "administrator", "member", "front_desk"].includes(role || "");
   const [events, setEvents] = useState<EventBooking[]>([]);
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(reservationSystemDate));
-  const [venue, setVenue] = useState("All venues");
+  const [settings, setSettings] = useState<{ propertyId: string; timezone: string; venues: string[] } | null>(null);
+  const [today, setToday] = useState(() => eventToday("Asia/Colombo"));
+  const [weekStart, setWeekStart] = useState(() => eventWeekStart(today));
+  const [venue, setVenue] = useState("");
   const [view, setView] = useState<"grid" | "list">("grid");
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createDate, setCreateDate] = useState(reservationSystemDate);
-  const [createHour, setCreateHour] = useState(10);
-  const [editingEvent, setEditingEvent] = useState<EventBooking | null>(null);
+  const [form, setForm] = useState<{ event: EventBooking | null; date: string; hour: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
-
-  const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)), [weekStart]);
+  const [settingsReload, setSettingsReload] = useState(0);
+  const ready = settings?.propertyId === propertyId;
+  const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addEventDays(weekStart, index)), [weekStart]);
   const visibleEvents = useMemo(() => {
-    const rangeEnd = addDays(weekStart, 6);
-    return events.filter((event) => event.date >= weekStart && event.date <= rangeEnd && (venue === "All venues" || event.venue === venue));
+    const start = Date.parse(`${weekStart}T00:00:00.000Z`), end = Date.parse(`${addEventDays(weekStart, 7)}T00:00:00.000Z`);
+    return events.filter(event => { const bounds = eventBounds(event); return bounds.start < end && bounds.end > start && (!venue || venueKey(event.venue) === venueKey(venue)); });
   }, [events, venue, weekStart]);
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setLoadError("");
+    let active = true;
+    setLoading(true); setLoadError(""); setSettings(null); setEvents([]); setForm(null); setVenue("");
+    listEventVenues(propertyId).then(result => {
+      if (!active) return;
+      const date = eventToday(result.timezone);
+      setToday(date); setWeekStart(eventWeekStart(date)); setSettings({ ...result, propertyId });
+    }).catch(error => { if (active) { setLoadError(getEventApiErrorMessage(error)); setLoading(false); } });
+    return () => { active = false; };
+  }, [propertyId, settingsReload]);
 
-    listEvents(propertyId, {
-      dateFrom: weekStart,
-      dateTo: addDays(weekStart, 6),
-      venue
-    })
-      .then((result) => {
-        if (!cancelled) setEvents(result.events);
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        setEvents([]);
-        setLoadError(getEventApiErrorMessage(error));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    setLoading(true); setLoadError("");
+    listEvents(propertyId, { dateFrom: weekStart, dateTo: addEventDays(weekStart, 6), venue })
+      .then(result => { if (active) setEvents(result.events); })
+      .catch(error => { if (active) { setEvents([]); setLoadError(getEventApiErrorMessage(error)); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [propertyId, ready, reload, venue, weekStart]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [propertyId, reload, venue, weekStart]);
+  useEffect(() => {
+    if (!settings) return;
+    const tick = () => setToday(eventToday(settings.timezone));
+    const timer = setInterval(tick, 60000);
+    window.addEventListener("focus", tick);
+    return () => { clearInterval(timer); window.removeEventListener("focus", tick); };
+  }, [settings]);
 
-  function refreshCalendar() {
-    setReload((value) => value + 1);
-    setToast("Refreshing event bookings from MongoDB");
+  function refresh() {
+    if (ready) {
+      listEventVenues(propertyId).then(result => setSettings(current => current?.propertyId === propertyId ? { ...result, propertyId } : current)).catch(error => setLoadError(getEventApiErrorMessage(error)));
+      setReload(value => value + 1);
+    } else setSettingsReload(value => value + 1);
   }
-
   async function saveEvent(event: EventBooking) {
-    if (event.end <= event.start) {
-      return "End time must be later than start time.";
-    }
-
-    const conflict = events.find((existing) =>
-      existing.id !== event.id &&
-      existing.date === event.date &&
-      existing.venue === event.venue &&
-      event.start < existing.end &&
-      event.end > existing.start
-    );
-
-    if (conflict) {
-      return `${event.venue} is already booked from ${conflict.start} to ${conflict.end} for “${conflict.title}”.`;
-    }
-
-    const isEditing = editingEvent !== null;
+    const bounds = eventBounds(event);
+    if (!Number.isFinite(bounds.start) || !Number.isFinite(bounds.end) || bounds.end <= bounds.start) return "Choose an end date and time after the start.";
+    if ((event.endDate || event.date) < event.date || (event.endDate || event.date) > addEventDays(event.date, 1)) return "An event can end on its start date or the following day.";
     try {
-      const savedEvent = isEditing
-        ? await updateEvent(propertyId, event)
-        : await createEvent(propertyId, event);
-
-      setEvents((current) => isEditing
-        ? current.map((existing) => existing.id === savedEvent.id ? savedEvent : existing)
-        : [savedEvent, ...current]
-      );
-      setCreateOpen(false);
-      setEditingEvent(null);
-      setToast(isEditing ? "Event booking updated in MongoDB" : "Event booking created in MongoDB");
+      const saved = form?.event ? await updateEvent(propertyId, event) : await createEvent(propertyId, event);
+      setSettings(current => current ? { ...current, venues: Array.from(new Set([...current.venues, saved.venue])).sort() } : current);
+      setVenue(""); setWeekStart(eventWeekStart(saved.date)); setForm(null); setReload(value => value + 1);
+      setToast(form?.event ? "Event updated" : "Event created");
       return null;
-    } catch (error) {
-      return getEventApiErrorMessage(error);
-    }
+    } catch (error) { return getEventApiErrorMessage(error); }
   }
-
-  function closeEventForm() {
-    setCreateOpen(false);
-    setEditingEvent(null);
-  }
-
-  async function deleteEvent(event: EventBooking) {
-    if (!window.confirm(`Delete “${event.title}”? This action cannot be undone.`)) return;
-
+  async function removeEvent(event: EventBooking) {
+    if (!window.confirm(`Delete “${event.title}”? Its activity history will be kept.`)) return;
     try {
-      await deleteEventRequest(propertyId, event.id);
-      setEvents((current) => current.filter((existing) => existing.id !== event.id));
-      closeEventForm();
-      setToast("Event booking deleted from MongoDB");
+      await deleteEvent(propertyId, event.id, event.version ?? 0);
+      setForm(null); setReload(value => value + 1); setToast("Event deleted. Activity history retained.");
       return null;
-    } catch (error) {
-      return getEventApiErrorMessage(error);
-    }
+    } catch (error) { return getEventApiErrorMessage(error); }
   }
+  const openEvent = (event: EventBooking) => setForm({ event, date: event.date, hour: Number(event.start.slice(0, 2)) });
 
-  function editEvent(event: EventBooking) {
-    setEditingEvent(event);
-    setCreateDate(event.date);
-    setCreateOpen(true);
-  }
-
-  return (
-    <ReservationPageFrame>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Event bookings</h1>
-          <p className="mt-1 text-sm text-slate-500">System date: {formatShortDate(reservationSystemDate)}</p>
-        </div>
-
-        <div className="grid w-full gap-3 md:w-auto md:grid-cols-[auto_270px_auto_110px_250px_100px_130px_180px] md:items-end">
-          <Field label="Date range" className="md:col-span-3">
-            <div className="flex gap-2">
-              <IconButton label="Previous range" onClick={() => setWeekStart(addDays(weekStart, -7))}>
-                <ChevronLeft className="h-4 w-4" />
-              </IconButton>
-              <div className="flex h-11 min-w-64 items-center justify-center rounded-md border border-line bg-white px-4 text-sm font-semibold">
-                {formatShortDate(weekStart)} - {formatShortDate(addDays(weekStart, 6))}
-              </div>
-              <IconButton label="Next range" onClick={() => setWeekStart(addDays(weekStart, 7))}>
-                <ChevronRight className="h-4 w-4" />
-              </IconButton>
-            </div>
-          </Field>
-          <div className="pb-3 text-sm font-semibold">System date</div>
-          <Field label="Venue">
-            <SelectInput value={venue} onChange={(event) => setVenue(event.target.value)}>
-              {venueOptions.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </SelectInput>
-          </Field>
-          <Field label="View">
-            <ViewModeSwitch value={view} onChange={setView} options={[
-              { value: "grid", label: "Grid view", icon: <Grid3X3 className="h-4 w-4" /> },
-              { value: "list", label: "List view", icon: <List className="h-4 w-4" /> }
-            ]} />
-          </Field>
-          <ToolbarButton
-            disabled={loading}
-            icon={<RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />}
-            onClick={refreshCalendar}
-          >
-            Refresh
-          </ToolbarButton>
-          <ToolbarButton tone="purple" icon={<CalendarPlus className="h-4 w-4" />} onClick={() => {
-            setEditingEvent(null);
-            setCreateDate(reservationSystemDate);
-            setCreateHour(10);
-            setCreateOpen(true);
-          }}>
-            Create event
-          </ToolbarButton>
-        </div>
+  return <ReservationPageFrame>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div><h1 className="text-2xl font-semibold">Event bookings</h1><p className="mt-1 text-sm text-slate-500">Schedule your hotel venues · {settings?.timezone || "Loading hotel timezone…"}</p></div>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Date range"><div className="flex items-center gap-2">
+          <IconButton label="Previous week" disabled={!ready || loading} onClick={() => setWeekStart(addEventDays(weekStart, -7))}><ChevronLeft className="h-4 w-4" /></IconButton>
+          <span className="flex h-11 items-center rounded-md border border-line bg-white px-3 text-sm font-semibold">{formatShortDate(weekStart)} – {formatShortDate(addEventDays(weekStart, 6))}</span>
+          <IconButton label="Next week" disabled={!ready || loading} onClick={() => setWeekStart(addEventDays(weekStart, 7))}><ChevronRight className="h-4 w-4" /></IconButton>
+        </div></Field>
+        <ToolbarButton disabled={!ready || loading} onClick={() => setWeekStart(eventWeekStart(today))}>Today</ToolbarButton>
+        <Field label="Venue"><SelectInput value={venue} onChange={event => setVenue(event.target.value)} disabled={!ready || loading}>
+          <option value="">All venues</option>{settings?.venues.map(item => <option key={item} value={item}>{item}</option>)}
+        </SelectInput></Field>
+        <Field label="View"><ViewModeSwitch value={view} onChange={setView} options={[
+          { value: "grid", label: "Grid view", icon: <Grid3X3 className="h-4 w-4" /> }, { value: "list", label: "List view", icon: <List className="h-4 w-4" /> }
+        ]} /></Field>
+        <ToolbarButton disabled={loading} icon={<RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />} onClick={refresh}>Refresh</ToolbarButton>
+        {canWrite ? <button type="button" disabled={!ready || loading} className={primaryButton} onClick={() => setForm({ event: null, date: today, hour: 10 })}><CalendarPlus className="h-4 w-4" />Create event</button> : null}
       </div>
-
-      {loadError ? (
-        <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {loadError}
-        </div>
-      ) : null}
-
-      {view === "grid" ? (
-        <CalendarGrid days={days} events={visibleEvents} onEventClick={editEvent} onSlotClick={(date, hour) => {
-          setEditingEvent(null);
-          setCreateDate(date);
-          setCreateHour(hour);
-          setCreateOpen(true);
-          setToast(`Creating event on ${date} at ${String(hour).padStart(2, "0")}:00`);
-        }} />
-      ) : (
-        <EventList events={visibleEvents} onEventClick={editEvent} />
-      )}
-
-      {createOpen ? (
-        <EventFormModal
-          initialDate={createDate}
-          initialHour={createHour}
-          initialEvent={editingEvent}
-          onClose={closeEventForm}
-          onDelete={deleteEvent}
-          onSave={saveEvent}
-        />
-      ) : null}
-    </ReservationPageFrame>
-  );
+    </div>
+    {loadError ? <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{loadError} <button type="button" className="ml-2 underline" onClick={refresh}>Retry</button></div> : null}
+    {loading ? <p role="status" className="text-sm text-slate-500">Loading event bookings…</p> : null}
+    {view === "grid" ? <CalendarGrid days={days} events={visibleEvents} today={today} onEventClick={openEvent} onSlotClick={canWrite && ready && !loading ? (date, hour) => setForm({ event: null, date, hour }) : undefined} /> : <EventList events={visibleEvents} onEventClick={openEvent} />}
+    {form ? <EventFormModal key={form.event?.id || `${form.date}:${form.hour}`} initialDate={form.date} initialHour={form.hour} initialEvent={form.event} venues={settings?.venues || []} canWrite={canWrite} onClose={() => setForm(null)} onDelete={removeEvent} onSave={saveEvent} /> : null}
+  </ReservationPageFrame>;
 }
 
-function CalendarGrid({
-  days,
-  events,
-  onEventClick,
-  onSlotClick
-}: {
-  days: string[];
-  events: EventBooking[];
-  onEventClick: (event: EventBooking) => void;
-  onSlotClick: (date: string, hour: number) => void;
-}) {
-  const eventLayouts = createEventLayouts(events);
-
-  return (
-    <Panel bodyClassName="p-0">
-      <div className="relative isolate z-0 max-h-[calc(100vh-250px)] overflow-auto">
-        <div className="grid min-w-[1180px] grid-cols-[88px_repeat(7,minmax(140px,1fr))]">
-          <div className="sticky left-0 top-0 z-40 border-b border-r border-line bg-slate-50 p-4 text-sm font-semibold">TIME</div>
-          {days.map((day) => (
-            <div
-              key={day}
-              className={`sticky top-0 z-30 border-b border-r border-line p-4 text-center ${
-                day === reservationSystemDate ? "bg-violet-50 text-violet-700" : "bg-slate-50"
-              }`}
-            >
-              <p className="text-xs font-semibold text-slate-500">{weekdayLabel(day)}</p>
-              <p className="text-base font-semibold">{dateLabel(day)}</p>
-              {day === reservationSystemDate ? <p className="mt-1 text-xs font-bold text-violet-600">SYSTEM</p> : null}
-            </div>
-          ))}
-
-          {hours.map((hour) => (
-            <TimeRow
-              key={hour}
-              hour={hour}
-              days={days}
-              events={events}
-              eventLayouts={eventLayouts}
-              onEventClick={onEventClick}
-              onSlotClick={onSlotClick}
-            />
-          ))}
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
-function TimeRow({
-  hour,
-  days,
-  events,
-  eventLayouts,
-  onEventClick,
-  onSlotClick
-}: {
-  hour: number;
-  days: string[];
-  events: EventBooking[];
-  eventLayouts: Map<string, EventLayout>;
-  onEventClick: (event: EventBooking) => void;
-  onSlotClick: (date: string, hour: number) => void;
-}) {
-  return (
-    <>
-      <div className="sticky left-0 z-10 h-20 border-b border-r border-line bg-white px-3 py-2 text-right text-xs text-slate-400">
-        {hour === 0 ? "12 AM" : hour < 12 ? `${hour} AM` : hour === 12 ? "12 PM" : `${hour - 12} PM`}
-      </div>
-      {days.map((day) => {
-        const cellEvents = events.filter((event) => event.date === day && Number(event.start.slice(0, 2)) === hour);
-        return (
-          <div
-            key={`${day}-${hour}`}
-            role="button"
-            tabIndex={0}
-            onClick={() => onSlotClick(day, hour)}
-            onKeyDown={(keyboardEvent) => {
-              if (
-                keyboardEvent.target === keyboardEvent.currentTarget &&
-                (keyboardEvent.key === "Enter" || keyboardEvent.key === " ")
-              ) onSlotClick(day, hour);
-            }}
-            className={`relative h-20 border-b border-r border-line text-left transition hover:bg-slate-50 ${day === reservationSystemDate ? "bg-violet-50/40" : "bg-white"}`}
-          >
-            {cellEvents.map((event) => {
-              const startMinutes = timeToMinutes(event.start);
-              const endMinutes = timeToMinutes(event.end);
-              const layout = eventLayouts.get(event.id) ?? { laneIndex: 0, laneCount: 1 };
-              const top = ((startMinutes % 60) / 60) * 80 + 4;
-              const height = Math.max(((endMinutes - startMinutes) / 60) * 80 - 8, 36);
-              const laneWidth = 100 / layout.laneCount;
-
-              return (
-                <button
-                  key={event.id}
-                  type="button"
-                  onClick={(clickEvent) => {
-                    clickEvent.stopPropagation();
-                    onEventClick(event);
-                  }}
-                  style={{
-                    top,
-                    height,
-                    left: `calc(${layout.laneIndex * laneWidth}% + 4px)`,
-                    width: `calc(${laneWidth}% - 8px)`
-                  }}
-                  className={`absolute z-10 overflow-hidden rounded-md px-2 py-1 text-left text-xs font-semibold shadow-sm transition hover:z-20 hover:ring-2 hover:ring-white/70 ${
-                    event.status === "Confirmed" ? "bg-emerald-100 text-emerald-800" : event.status === "Tentative" ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  <p className="truncate">{event.title}</p>
-                  <p className="truncate font-normal">{event.start} - {event.end}</p>
-                  <p className="truncate font-normal opacity-80">{event.venue}</p>
-                </button>
-              );
+function CalendarGrid({ days, events, today, onEventClick, onSlotClick }: { days: string[]; events: EventBooking[]; today: string; onEventClick: (event: EventBooking) => void; onSlotClick?: (date: string, hour: number) => void }) {
+  const segments = eventSegments(events, days), layouts = createEventLayouts(segments);
+  return <Panel bodyClassName="p-0">
+    <div className="relative isolate max-h-[calc(100vh-280px)] overflow-auto">
+      <div className="grid min-w-[1180px] grid-cols-[88px_repeat(7,minmax(140px,1fr))]">
+        <div className="sticky left-0 top-0 z-40 border-b border-r border-line bg-slate-50 p-4 text-sm font-semibold">TIME</div>
+        {days.map(day => <div key={day} className={`sticky top-0 z-30 border-b border-r border-line p-4 text-center ${day === today ? "property-accent-soft" : "bg-slate-50"}`}><p className="text-xs font-semibold text-slate-500">{weekdayLabel(day)}</p><p className="text-base font-semibold">{dateLabel(day)}</p>{day === today ? <p className="property-accent-text mt-1 text-xs font-bold">TODAY</p> : null}</div>)}
+        {hours.map(hour => <div key={hour} className="contents">
+          <div className="sticky left-0 z-10 h-20 border-b border-r border-line bg-white px-3 py-2 text-right text-xs text-slate-400">{hour === 0 ? "12 AM" : hour < 12 ? `${hour} AM` : hour === 12 ? "12 PM" : `${hour - 12} PM`}</div>
+          {days.map(day => <div key={`${day}:${hour}`} role={onSlotClick ? "button" : undefined} tabIndex={onSlotClick ? 0 : undefined} aria-label={onSlotClick ? `Create event on ${day} at ${String(hour).padStart(2, "0")}:00` : undefined}
+            onClick={onSlotClick ? () => onSlotClick(day, hour) : undefined}
+            onKeyDown={onSlotClick ? e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSlotClick(day, hour); } } : undefined}
+            className={`relative h-20 border-b border-r border-line text-left hover:bg-slate-50 ${day === today ? "property-accent-soft" : "bg-white"}`}>
+            {segments.filter(segment => segment.day === day && Math.floor(segment.start / 60) === hour).map(segment => {
+              const event = segment.event, layout = layouts.get(segment.key) || { laneIndex: 0, laneCount: 1 }, width = 100 / layout.laneCount;
+              return <button key={segment.key} type="button" onClick={e => { e.stopPropagation(); onEventClick(event); }} title={`${event.title} · ${event.date} ${event.start} to ${event.endDate || event.date} ${event.end}`}
+                style={{ top: (segment.start % 60) / 60 * 80 + 2, height: Math.max((segment.end - segment.start) / 60 * 80 - 4, 20), left: `calc(${layout.laneIndex * width}% + 3px)`, width: `calc(${width}% - 6px)` }}
+                className={`absolute z-10 flex flex-col items-start justify-start overflow-hidden rounded-md px-2 py-1 text-left text-xs font-semibold shadow-sm hover:z-20 hover:ring-2 hover:ring-blue-300 ${event.status === "Confirmed" ? "bg-emerald-100 text-emerald-800" : event.status === "Tentative" ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-700"}`}>
+                <span className="block truncate">{event.title}</span><span className="block truncate font-normal">{segment.day !== event.date ? "Continued · " : ""}{minuteLabel(segment.start)} – {minuteLabel(segment.end)}</span><span className="block truncate font-normal">{event.venue}</span>
+              </button>;
             })}
-          </div>
-        );
-      })}
-    </>
-  );
-}
-
-function timeToMinutes(time: string) {
-  const [hour, minute] = time.split(":").map(Number);
-  return hour * 60 + minute;
-}
-
-type EventLayout = {
-  laneIndex: number;
-  laneCount: number;
-};
-
-function createEventLayouts(events: EventBooking[]) {
-  const layouts = new Map<string, EventLayout>();
-  const eventsByDate = new Map<string, EventBooking[]>();
-
-  events.forEach((event) => {
-    eventsByDate.set(event.date, [...(eventsByDate.get(event.date) ?? []), event]);
-  });
-
-  eventsByDate.forEach((dayEvents) => {
-    const sortedEvents = [...dayEvents].sort((first, second) =>
-      timeToMinutes(first.start) - timeToMinutes(second.start) ||
-      timeToMinutes(first.end) - timeToMinutes(second.end)
-    );
-    let overlapGroup: EventBooking[] = [];
-    let groupEnd = -1;
-
-    function placeOverlapGroup() {
-      if (!overlapGroup.length) return;
-
-      const laneEndTimes: number[] = [];
-      const assignments = overlapGroup.map((event) => {
-        const start = timeToMinutes(event.start);
-        const end = timeToMinutes(event.end);
-        let laneIndex = laneEndTimes.findIndex((laneEnd) => laneEnd <= start);
-
-        if (laneIndex === -1) {
-          laneIndex = laneEndTimes.length;
-          laneEndTimes.push(end);
-        } else {
-          laneEndTimes[laneIndex] = end;
-        }
-
-        return { event, laneIndex };
-      });
-
-      assignments.forEach(({ event, laneIndex }) => {
-        layouts.set(event.id, { laneIndex, laneCount: laneEndTimes.length });
-      });
-    }
-
-    sortedEvents.forEach((event) => {
-      const start = timeToMinutes(event.start);
-      const end = timeToMinutes(event.end);
-
-      if (overlapGroup.length && start >= groupEnd) {
-        placeOverlapGroup();
-        overlapGroup = [];
-        groupEnd = -1;
-      }
-
-      overlapGroup.push(event);
-      groupEnd = Math.max(groupEnd, end);
-    });
-
-    placeOverlapGroup();
-  });
-
-  return layouts;
+          </div>)}
+        </div>)}
+      </div>
+    </div>
+  </Panel>;
 }
 
 function EventList({ events, onEventClick }: { events: EventBooking[]; onEventClick: (event: EventBooking) => void }) {
-  return (
-    <Panel title="Event bookings" subtitle={`${events.length} events found`} bodyClassName="p-0">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-slate-50 text-slate-500">
-          <tr>
-            {["Date", "Time", "Title", "Venue", "Owner", "Status"].map((heading) => (
-              <th key={heading} className="px-5 py-3 font-semibold">{heading}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {events.map((event) => (
-            <tr key={event.id} onClick={() => onEventClick(event)} className="cursor-pointer border-t border-line hover:bg-slate-50">
-              <td className="px-5 py-3">{event.date}</td>
-              <td className="px-5 py-3">{event.start} - {event.end}</td>
-              <td className="px-5 py-3 font-semibold">{event.title}</td>
-              <td className="px-5 py-3">{event.venue}</td>
-              <td className="px-5 py-3">{event.owner}</td>
-              <td className="px-5 py-3">{event.status}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Panel>
-  );
+  return <Panel title="Event bookings" subtitle={`${events.length} events found`} bodyClassName="overflow-x-auto">
+    {events.length ? <table className="w-full text-left text-sm"><thead className="bg-slate-50 text-slate-500"><tr>{["Date", "Time", "Title", "Venue", "Organiser", "Status"].map(title => <th key={title} className="px-5 py-3 font-semibold">{title}</th>)}</tr></thead>
+      <tbody>{events.map(event => <tr key={event.id} className="border-t border-line"><td className="whitespace-nowrap px-5 py-3">{formatShortDate(event.date)}{event.endDate && event.endDate !== event.date ? ` – ${formatShortDate(event.endDate)}` : ""}</td><td className="whitespace-nowrap px-5 py-3">{event.start} – {event.end}</td><td className="px-5 py-3"><button type="button" className="property-accent-text text-left font-semibold underline-offset-2 hover:underline" onClick={() => onEventClick(event)}>{event.title}</button></td><td className="px-5 py-3">{event.venue}</td><td className="px-5 py-3">{event.owner}</td><td className="px-5 py-3">{event.status}</td></tr>)}</tbody></table> : <p className="p-5 text-sm text-slate-500">No events in this date range.</p>}
+  </Panel>;
 }
 
-function EventFormModal({
-  initialDate,
-  initialHour,
-  initialEvent,
-  onClose,
-  onDelete,
-  onSave
-}: {
-  initialDate: string;
-  initialHour: number;
-  initialEvent: EventBooking | null;
-  onClose: () => void;
-  onDelete: (event: EventBooking) => Promise<string | null | undefined>;
-  onSave: (event: EventBooking) => Promise<string | null>;
+function EventFormModal({ initialDate, initialHour, initialEvent, venues, canWrite, onClose, onDelete, onSave }: {
+  initialDate: string; initialHour: number; initialEvent: EventBooking | null; venues: string[]; canWrite: boolean; onClose: () => void;
+  onDelete: (event: EventBooking) => Promise<string | null | undefined>; onSave: (event: EventBooking) => Promise<string | null>;
 }) {
-  const initialStart = `${String(initialHour).padStart(2, "0")}:00`;
-  const initialEnd = initialHour === 23 ? "23:59" : `${String(initialHour + 1).padStart(2, "0")}:00`;
-  const [event, setEvent] = useState<EventBooking>(initialEvent ? { ...initialEvent } : {
-    id: `event-${Date.now()}`,
-    title: "",
-    venue: "Meeting Room",
-    date: initialDate,
-    start: initialStart,
-    end: initialEnd,
-    owner: "Asiri Perera",
-    status: "Confirmed"
+  const [event, setEvent] = useState<EventBooking>(() => initialEvent ? { ...initialEvent, endDate: initialEvent.endDate || initialEvent.date } : {
+    id: `event-${Date.now()}`, title: "", venue: "", date: initialDate, endDate: initialHour === 23 ? addEventDays(initialDate, 1) : initialDate,
+    start: `${String(initialHour).padStart(2, "0")}:00`, end: `${String((initialHour + 1) % 24).padStart(2, "0")}:00`, owner: loadCurrentSessionUser().name, status: "Confirmed", description: ""
   });
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  function update<K extends keyof EventBooking>(key: K, value: EventBooking[K]) {
-    setEvent((current) => ({ ...current, [key]: value }));
+  const [error, setError] = useState(""), [saving, setSaving] = useState(false);
+  function update<K extends keyof EventBooking>(key: K, value: EventBooking[K]) { setEvent(current => ({ ...current, [key]: value })); }
+  async function submit(e: FormEvent) {
+    e.preventDefault(); if (!canWrite) return;
+    setSaving(true); setError(""); const failure = await onSave(event);
+    if (failure) { setError(failure); setSaving(false); }
   }
-
-  async function submit(formEvent: FormEvent) {
-    formEvent.preventDefault();
-    setSaving(true);
-    setError("");
-    const requestError = await onSave(event);
-    if (requestError) {
-      setError(requestError);
-      setSaving(false);
-    }
+  async function remove() {
+    if (!initialEvent || !canWrite) return;
+    setSaving(true); setError(""); const failure = await onDelete(initialEvent);
+    if (failure !== null) { setError(failure || ""); setSaving(false); }
   }
-
-  async function removeEvent() {
-    if (!initialEvent) return;
-    setSaving(true);
-    setError("");
-    const requestError = await onDelete(initialEvent);
-    if (requestError === undefined) {
-      setSaving(false);
-    } else if (requestError) {
-      setError(requestError);
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Modal title={initialEvent ? "Edit event" : "Create event"} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Event title">
-          <TextInput value={event.title} onChange={(inputEvent) => update("title", inputEvent.target.value)} placeholder="Event name" required />
-        </Field>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Venue">
-            <SelectInput value={event.venue} onChange={(inputEvent) => update("venue", inputEvent.target.value)}>
-              {venueOptions.filter((item) => item !== "All venues").map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </SelectInput>
-          </Field>
-          <Field label="Date">
-            <TextInput type="date" value={event.date} onChange={(inputEvent) => update("date", inputEvent.target.value)} />
-          </Field>
-          <Field label="Start">
-            <TextInput type="time" value={event.start} onChange={(inputEvent) => update("start", inputEvent.target.value)} />
-          </Field>
-          <Field label="End">
-            <TextInput type="time" value={event.end} onChange={(inputEvent) => update("end", inputEvent.target.value)} />
-          </Field>
-          <Field label="Owner">
-            <TextInput value={event.owner} onChange={(inputEvent) => update("owner", inputEvent.target.value)} />
-          </Field>
-          <Field label="Status">
-            <SelectInput value={event.status} onChange={(inputEvent) => update("status", inputEvent.target.value as EventBooking["status"])}>
-              <option>Confirmed</option>
-              <option>Tentative</option>
-              <option>Blocked</option>
-            </SelectInput>
-          </Field>
+  return <Modal title={initialEvent ? "Event details" : "Create event"} onClose={saving ? () => {} : onClose}>
+    <form onSubmit={submit} className="space-y-4">
+      <fieldset disabled={saving || !canWrite} className="space-y-4">
+        <Field label="Event title"><TextInput value={event.title} onChange={e => update("title", e.target.value)} maxLength={160} required /></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Venue"><TextInput list="event-venue-options" placeholder="e.g. Garden Hall" value={event.venue} onChange={e => update("venue", e.target.value)} maxLength={120} required /><datalist id="event-venue-options">{venues.map(value => <option key={value} value={value} />)}</datalist></Field>
+          <Field label="Organiser / contact"><TextInput value={event.owner} onChange={e => update("owner", e.target.value)} maxLength={120} required /></Field>
+          <Field label="Start date"><TextInput type="date" value={event.date} onChange={e => { const date = e.target.value; setEvent(current => ({ ...current, date, endDate: !date || current.endDate === current.date ? date : addEventDays(date, 1) })); }} required /></Field>
+          <Field label="End date"><TextInput type="date" value={event.endDate || event.date} min={event.date || undefined} max={event.date ? addEventDays(event.date, 1) : undefined} onChange={e => update("endDate", e.target.value)} required /></Field>
+          <Field label="Start time"><TextInput type="time" value={event.start} onChange={e => update("start", e.target.value)} required /></Field>
+          <Field label="End time"><TextInput type="time" value={event.end} onChange={e => update("end", e.target.value)} required /></Field>
+          <Field label="Status"><SelectInput value={event.status} onChange={e => update("status", e.target.value as EventBooking["status"])}><option>Confirmed</option><option>Tentative</option><option>Blocked</option></SelectInput></Field>
         </div>
-        {error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p> : null}
-        <div className="flex items-center justify-between gap-2 border-t border-line pt-4">
-          <div>
-            {initialEvent ? (
-              <button
-                type="button"
-                onClick={removeEvent}
-                disabled={saving}
-                className="inline-flex h-11 items-center justify-center rounded-md border border-red-600 bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {saving ? "Working..." : "Delete event"}
-              </button>
-            ) : null}
-          </div>
-          <div className="flex gap-2">
-            <ToolbarButton disabled={saving} onClick={onClose}>Cancel</ToolbarButton>
-            <ToolbarButton disabled={saving} type="submit" tone="purple">
-              {saving ? "Saving..." : initialEvent ? "Save changes" : "Create event"}
-            </ToolbarButton>
-          </div>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function startOfWeek(value: string) {
-  const date = new Date(`${value}T00:00:00`);
-  return addDays(value, -date.getDay());
+        <p className="text-xs text-slate-500">For an overnight event, choose the following day as the end date. All three statuses reserve the venue.</p>
+        <label className="block text-sm font-semibold">Notes (optional)<textarea value={event.description || ""} onChange={e => update("description", e.target.value)} maxLength={3000} rows={3} className="mt-2 w-full rounded-md border border-line bg-white p-3 font-normal" /></label>
+      </fieldset>
+      {error ? <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        {initialEvent && canWrite ? <button type="button" onClick={remove} disabled={saving} className="text-sm font-semibold text-rose-600 disabled:opacity-60">Delete event</button> : <span />}
+        <div className="flex gap-2"><ToolbarButton disabled={saving} onClick={onClose}>{canWrite ? "Cancel" : "Close"}</ToolbarButton>{canWrite ? <button className={primaryButton} disabled={saving} type="submit">{saving ? "Saving…" : initialEvent ? "Save changes" : "Create event"}</button> : null}</div>
+      </div>
+    </form>
+  </Modal>;
 }

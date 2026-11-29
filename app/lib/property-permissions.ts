@@ -1,6 +1,6 @@
 import type { PropertyRole } from "./property-workspaces";
 
-const frontDeskPages = new Set(["dashboard", "front-desk", "reservation/bookings", "reservation/cross-booking", "reservation/arrivals", "reservation/departures", "reservation/in-house", "reservation/travel-agents", "rooms-rates/rooms", "rooms-rates/rates", "rooms-rates/inventory", "housekeeping/board", "housekeeping/information", "financials/invoices"]);
+const frontDeskPages = new Set(["dashboard", "front-desk", "reservation/bookings", "reservation/create-event", "reservation/cross-booking", "reservation/arrivals", "reservation/departures", "reservation/in-house", "reservation/travel-agents", "rooms-rates/rooms", "rooms-rates/rates", "rooms-rates/inventory", "housekeeping/board", "housekeeping/information", "financials/invoices"]);
 export function canOpenPropertyPage(role: PropertyRole | "demo" | null, permissions: string[], path: string) {
   // Temporarily hide the unfinished import feature from navigation and direct URLs.
   if (path === "settings/data-import") return false;

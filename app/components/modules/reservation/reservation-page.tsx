@@ -13,7 +13,7 @@ export function ReservationPage(props: ReservationModuleProps) {
   const section = pathParts[1] || "bookings";
   const initialReference = pathParts[2] ? decodeURIComponent(pathParts[2]) : "";
 
-  if (section === "create-event") return <EventBookingsPage {...props} />;
+  if (section === "create-event") return <EventBookingsPage key={props.propertyId} {...props} />;
   if (section === "cross-booking") return <CrossBookingPage key={props.propertyId} {...props} />;
   if (section === "arrivals") return <MovementPage {...props} kind="arrivals" />;
   if (section === "departures") return <MovementPage {...props} kind="departures" />;

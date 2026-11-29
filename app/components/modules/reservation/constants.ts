@@ -496,5 +496,3 @@ export const initialTravelAgents: TravelAgent[] = [
     averageDailyRate: 0
   }
 ];
-
-export const venueOptions = ["All venues", "Meeting Room", "Restaurant", "Rooftop", "Lobby Lounge"];

@@ -75,6 +75,9 @@ export type BusinessBlockLogEntry = {
 };
 
 export type EventBooking = {
+  endDate?: string;
+  version?: number;
+  description?: string;
   id: string;
   title: string;
   venue: string;

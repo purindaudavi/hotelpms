@@ -13,7 +13,7 @@ type Result = { logs: Log[]; total: number; page: number; pages: number; timezon
 const emptyFilters: Filters = { search: "", user: "", entity_type: "", date_from: "", date_to: "" };
 const fieldClass = "focus-ring h-11 w-full min-w-0 rounded-lg border border-line bg-white px-3 text-sm";
 const buttonClass = "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold disabled:opacity-50";
-const names: Record<string, string> = { purchase: "Bills", funds_opening: "Opening balances", housekeeping_task: "Housekeeping", financial_transaction: "Transactions", money_request: "Money requests", business_block: "Business blocks" };
+const names: Record<string, string> = { purchase: "Bills", funds_opening: "Opening balances", housekeeping_task: "Housekeeping", financial_transaction: "Transactions", money_request: "Money requests", business_block: "Business blocks", event: "Events" };
 const pretty = (value: string) => names[value] || value.replaceAll("_", " ").replace(/^./, s => s.toUpperCase());
 const display = (value: unknown) => value === null || value === undefined ? "Not set" : typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
 const time = (value: string, timezone: string) => new Intl.DateTimeFormat("en-GB", { timeZone: timezone, year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true }).format(new Date(value));
