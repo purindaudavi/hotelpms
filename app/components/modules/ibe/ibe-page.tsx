@@ -137,6 +137,7 @@ type IbeSettings = {
   publicSharing: PublicSharing;
   websiteOrigin: string;
   publicRatePlanId: string;
+  publicRatePlanIds: string[];
   activeTab: IbeTab;
   hotel: IbeHotelDetails;
   config: IbeConfig;
@@ -229,7 +230,7 @@ function ConnectedIbePage({ propertyId, setToast }: IbePageProps) {
           details: { ...property.details, logoUrl: logo?.url ?? "" },
           rooms: catalog.roomTypes.filter((room) => room.active),
           record: response.data,
-          ratePlans: ratePlans?.filter((plan) => plan.active && plan.mealPlan === "Room Only") ?? null
+          ratePlans: ratePlans?.filter((plan) => plan.active) ?? null
         });
       }
     }).catch((err) => {
@@ -277,11 +278,9 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
 
   async function saveSetup() {
     if (working || conflict || (!dirty && saved.version !== 0)) return;
-    if (settings.config.ibeActive && (settings.publicRatePlanId || !saved.settings?.config.ibeActive)) {
-      if (!settings.publicRatePlanId || !settings.config.payAtProperty) {
-        setError("In IBE Config, choose a booking rate plan and enable Pay at the Property.");
-        return;
-      }
+    if (settings.config.ibeActive && (!settings.publicRatePlanIds.length || !settings.config.payAtProperty)) {
+      setError("In IBE Config, select at least one website pricing plan and enable Pay at the Property.");
+      return;
     }
     setWorking(true);
     setError("");
@@ -352,9 +351,14 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
   const bookingOrigin = (process.env.NEXT_PUBLIC_GUEST_BOOKING_ORIGIN || "http://localhost:3003").replace(/\/+$/, "");
   const bookingLink = bookingOrigin + "/book/" + encodeURIComponent(propertyId);
   const published = Boolean(saved.settings?.config.ibeActive && saved.settings.config.payAtProperty
-    && ratePlans?.some((plan) => plan.id === saved.settings?.publicRatePlanId));
-  const websitePlan = ratePlans?.find((plan) => plan.id === settings.publicRatePlanId);
-  const websiteRoomTypes = websitePlan ? rooms.filter((room) => Number.isFinite(websitePlan.roomTypeRates[room.id])) : [];
+    && ratePlans?.some((plan) => websitePlanIds(saved.settings).includes(plan.id)));
+  const missingPlanIds = settings.publicRatePlanIds.filter((id) => !ratePlans?.some((plan) => plan.id === id));
+  function toggleWebsitePlan(id: string, checked: boolean) {
+    setSettings((current) => {
+      const ids = checked ? [...current.publicRatePlanIds, id] : current.publicRatePlanIds.filter((value) => value !== id);
+      return { ...current, publicRatePlanIds: ids, publicRatePlanId: ids[0] || "" };
+    });
+  }
   const onlineBookingSetup = (
     <section className="space-y-4 rounded-lg border border-line bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -362,26 +366,34 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
         <span role="status" className="text-sm font-medium text-slate-500">{published ? "Published" : "Unpublished"}</span>
       </div>
       <div className="max-w-lg space-y-3">
-        <label className="block space-y-1.5 text-sm font-medium text-ink">
-          <span>Website pricing plan</span>
-          <select className="w-full rounded-md border border-line bg-white px-3 py-2.5" value={settings.publicRatePlanId}
-            disabled={!ratePlans?.length} onChange={(event) => {
-              const publicRatePlanId = event.target.value;
-              setSettings((current) => ({ ...current, publicRatePlanId }));
-            }}>
-            <option value="">Choose a website pricing plan (Room Only)</option>
-            {settings.publicRatePlanId && !ratePlans?.some((plan) => plan.id === settings.publicRatePlanId) ? (
-              <option value={settings.publicRatePlanId} disabled>Previously selected plan is unavailable</option>
-            ) : null}
-            {ratePlans?.map((plan) => <option key={plan.id} value={plan.id}>{plan.name} ({plan.currency})</option>)}
-          </select>
-        </label>
-        {websitePlan ? <div className="rounded-lg border border-line bg-slate-50 p-3 text-sm">
-          <p className="font-medium text-ink">Includes {websiteRoomTypes.length} room {websiteRoomTypes.length === 1 ? "type" : "types"}. Each room type uses its own nightly price.</p>
-          <p className="mt-1 text-slate-500">{websiteRoomTypes.map((room) => room.name).join(" · ") || "Add room-type prices to this plan in Room & Rates → Rates."}</p>
-          <a href={`/properties/${propertyId}/rooms-rates/rates`} className="mt-2 inline-block font-semibold text-blue-600">View plans and room prices</a>
-        </div> : <p className="text-sm text-slate-500">Choose one plan. It can contain prices for multiple room types.</p>}
-        {ratePlans?.length === 0 ? <p className="text-sm text-slate-500">Create an active Room Only rate plan in Rooms &amp; Rates.</p> : null}
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-medium text-ink">Website pricing plans</legend>
+          <p className="text-sm text-slate-500">Select the plans guests can choose for each room. Each plan uses its own prices and meal terms.</p>
+          {ratePlans?.map((plan) => {
+            const planRooms = rooms.filter((room) => Number.isFinite(plan.roomTypeRates[room.id]));
+            const checked = settings.publicRatePlanIds.includes(plan.id);
+            return <label key={plan.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${checked ? "border-blue-400 bg-blue-50 dark:bg-blue-950/30" : "border-line bg-white"}`}>
+              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-blue-600" checked={checked}
+                disabled={working || (!checked && settings.publicRatePlanIds.length >= 20)}
+                onChange={(event) => toggleWebsitePlan(plan.id, event.target.checked)} />
+              <span className="min-w-0 space-y-1">
+                <span className="block text-sm font-semibold text-ink">{plan.name}</span>
+                <span className="block text-sm text-slate-500">{plan.mealPlan} · {plan.currency}</span>
+                <span className="block text-xs text-slate-500">{planRooms.map((room) => room.name).join(" · ") || "Add room-type prices in Rooms & Rates."}</span>
+              </span>
+            </label>;
+          })}
+          {ratePlans !== null ? missingPlanIds.map((id) => <label key={id} className="flex items-center gap-3 rounded-lg border border-amber-300 p-3 text-sm">
+            <input type="checkbox" checked onChange={() => toggleWebsitePlan(id, false)} />
+            Previously selected plan is unavailable. Untick to remove it.
+          </label>) : null}
+        </fieldset>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="text-slate-500">{settings.publicRatePlanIds.length} selected · save to publish changes</span>
+          <a href={`/properties/${propertyId}/rooms-rates/rates`} className="font-semibold text-blue-600">View plans and room prices</a>
+        </div>
+        <p className="text-xs text-slate-500">Meal-inclusive plans need an active meal allocation covering the stay. Guests see only options available for their dates.</p>
+        {ratePlans?.length === 0 ? <p className="text-sm text-slate-500">Create an active rate plan in Rooms &amp; Rates.</p> : null}
         {ratePlans === null ? <p className="text-sm text-slate-500">Rate plans could not load. Reopen IBE to try again.</p> : null}
         <CheckRow label="Pay at the Property" checked={settings.config.payAtProperty} onChange={(payAtProperty) =>
           setSettings((current) => ({ ...current, config: { ...current.config, payAtProperty } }))} />
@@ -419,6 +431,11 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
     onlineBookingSetup={onlineBookingSetup} working={working} />;
 }
 
+function websitePlanIds(settings: Partial<SavedIbeSettings> | null | undefined): string[] {
+  return Array.isArray(settings?.publicRatePlanIds) ? settings.publicRatePlanIds
+    : settings?.publicRatePlanId ? [settings.publicRatePlanId] : [];
+}
+
 function makePropertyIbeSettings(details: PropertyDetails, saved: SavedIbeSettings | null): IbeSettings {
   const defaults = makeInitialSettings();
   return {
@@ -428,6 +445,7 @@ function makePropertyIbeSettings(details: PropertyDetails, saved: SavedIbeSettin
     logoWidth: Number(details.ibeLogoWidth) || defaults.logoWidth,
     logoHeight: Number(details.ibeLogoHeight) || defaults.logoHeight,
     ...saved,
+    publicRatePlanIds: websitePlanIds(saved),
     publicSharing: { ...defaultPublicSharing, ...saved?.publicSharing },
     hotel: {
       hotelName: details.hotelName,
@@ -2443,6 +2461,7 @@ function makeInitialSettings(): IbeSettings {
     publicSharing: { ...defaultPublicSharing },
     websiteOrigin: "",
     publicRatePlanId: "",
+    publicRatePlanIds: [],
     activeTab: "Hotel Details",
     hotel: {
       hotelName: property.name,
@@ -2507,6 +2526,7 @@ function normalizeIbeSettings(settings: IbeSettings): IbeSettings {
   return {
     ...base,
     ...partial,
+    publicRatePlanIds: websitePlanIds(partial),
     hotel: {
       ...base.hotel,
       ...partial.hotel
