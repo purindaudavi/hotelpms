@@ -157,33 +157,16 @@ button:disabled {
   background-color: #596069;
 }
 
-:root[data-theme="dark"] .app-shell-root,
-:root[data-theme="dark"] .login-root {
+:root[data-theme="dark"] .app-shell-root {
   background: #1e1f21 !important;
 }
 
-:root[data-theme="dark"] .app-sidebar,
-:root[data-theme="dark"] .login-auth-pane {
+:root[data-theme="dark"] .app-sidebar {
   background: #202326 !important;
 }
 
 :root[data-theme="dark"] .app-header {
   background: rgb(18 18 18 / 96%) !important;
-}
-
-:root[data-theme="dark"] .login-card {
-  background: #121212 !important;
-  border-color: #3b3f44 !important;
-  box-shadow: 0 24px 70px rgb(0 0 0 / 34%);
-}
-
-:root[data-theme="dark"] .login-mode-switch {
-  background: #202326 !important;
-}
-
-:root[data-theme="dark"] .login-panel-title,
-:root[data-theme="dark"] .login-demo-button {
-  color: #f8fafc !important;
 }
 
 :root[data-theme="dark"] [class~="bg-white"] {
@@ -551,4 +534,83 @@ button:disabled {
 :root[data-theme="dark"] .room-unassigned-pill {
   background-color: #362a10;
   color: #fcd34d;
+}
+
+/* Sign-in pages (design "A - Skyline") and the brand loader: colours of the band tiles. */
+.auth-skyline,
+.brand-tiles {
+  --sk-a-bg: #042b4c;
+  --sk-a-fg: #ffffff;
+  --sk-b-bg: #eaf2fe;
+  --sk-b-fg: #042b4c;
+  --sk-c-bg: #0868ef;
+  --sk-c-fg: #cfe0fb;
+  --sk-d-bg: #ffffff;
+  --sk-d-fg: #042b4c;
+  --sk-d-off: #cfe0fb;
+  --sk-e-bg: #296ca3;
+  --sk-e-fg: #ffffff;
+  --sk-f-bg: #cfe0fb;
+  --sk-f-fg: #042b4c;
+  --sk-t0-bg: #042b4c;
+  --sk-t0-on: #ffffff;
+  --sk-t0-off: #0a365c;
+  --sk-t1-bg: #ffffff;
+  --sk-t1-on: #042b4c;
+  --sk-t1-off: #cfe0fb;
+}
+
+:root[data-theme="dark"] .auth-skyline,
+:root[data-theme="dark"] .brand-tiles {
+  --sk-a-bg: #0a365c;
+  --sk-a-fg: #ffffff;
+  --sk-b-bg: #1d4468;
+  --sk-b-fg: #cfe0fb;
+  --sk-c-bg: #0868ef;
+  --sk-c-fg: #042b4c;
+  --sk-d-bg: #0a365c;
+  --sk-d-fg: #ffffff;
+  --sk-d-off: #1d4468;
+  --sk-e-bg: #296ca3;
+  --sk-e-fg: #042b4c;
+  --sk-f-bg: #1d4468;
+  --sk-f-fg: #cfe0fb;
+  --sk-t0-bg: #0a365c;
+  --sk-t0-on: #ffffff;
+  --sk-t0-off: #1d4468;
+  --sk-t1-bg: #12233a;
+  --sk-t1-on: #cfe0fb;
+  --sk-t1-off: #1b2c42;
+}
+
+/* Brand loader (app/components/brand-loader.tsx): one tile steps through the six band shapes,
+   250 ms each, 1.5 s per loop. Under reduced motion it rests on the D tile. */
+.brand-loader {
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 12.5%;
+}
+
+.brand-loader svg {
+  display: block;
+}
+
+.brand-loader-step {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: brand-loader-step 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  animation-delay: calc(var(--i) * 250ms);
+}
+
+@keyframes brand-loader-step {
+  0% { opacity: 0; transform: scale(0.92); }
+  5% { opacity: 1; transform: none; }
+  17% { opacity: 1; transform: none; }
+  22%, 100% { opacity: 0; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader-step { animation: none; opacity: 0; }
+  .brand-loader-step:first-child { opacity: 1; }
 }

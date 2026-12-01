@@ -5,12 +5,22 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getAuthErrorMessage, requestPasswordReset, resetPasswordWithOtp } from "@/app/lib/auth-api";
-import { Message, PasswordField, TextField } from "./auth-fields";
+import {
+  Message,
+  PasswordField,
+  TextField,
+  authHintClass,
+  authLabelClass,
+  authLinkClass,
+  authPrimaryButtonClass,
+  authSubtitleClass,
+  authTitleClass
+} from "./auth-fields";
 
 type ResetStep = "email" | "otp" | "password" | "success";
 const resendDelayMs = 60 * 1000;
-const submitClassName = "flex h-[50px] w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#0868ef] to-[#087cff] text-sm font-semibold text-white shadow-[0_10px_25px_rgba(8,124,255,0.23)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65";
-const linkClassName = "inline-flex items-center gap-2 rounded text-sm font-medium text-blue-600 transition hover:text-blue-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500";
+const submitClassName = authPrimaryButtonClass;
+const linkClassName = authLinkClass;
 
 export function PasswordResetForm() {
   const [step, setStep] = useState<ResetStep>("email");
@@ -144,28 +154,26 @@ export function PasswordResetForm() {
 
   return (
     <div>
-      <Link className={linkClassName + " mb-7"} href="/login">
-        <ArrowLeft className="size-4" />
-        Back to sign in
-      </Link>
-      <span className="grid size-[70px] place-items-center rounded-xl bg-cyan-100/80">
-        {step === "success" ? <CheckCircle2 className="size-9 text-emerald-600" strokeWidth={1.8} />
-          : step === "email" ? <Mail className="size-9 text-[#087cff]" strokeWidth={1.8} />
-          : step === "otp" ? <ShieldCheck className="size-9 text-[#087cff]" strokeWidth={1.8} />
-          : <KeyRound className="size-9 text-[#087cff]" strokeWidth={1.8} />}
-      </span>
-      <h2 ref={heading} tabIndex={-1} className="login-panel-title mt-6 text-[32px] font-bold leading-tight tracking-tight text-[#071635] outline-none">
-        {title}
-      </h2>
-      <p className="mt-3 text-[15px] leading-relaxed text-slate-500">
+      <div className="text-center">
+        <span className="mx-auto mb-6 grid size-12 place-items-center rounded-xl bg-[#eaf2fe] dark:bg-[#12233a]">
+          {step === "success" ? <CheckCircle2 className="size-6 text-[#16a34a] dark:text-[#4cc38a]" strokeWidth={1.5} />
+            : step === "email" ? <Mail className="size-6 text-[#0868ef] dark:text-[#6aa5ff]" strokeWidth={1.5} />
+            : step === "otp" ? <ShieldCheck className="size-6 text-[#0868ef] dark:text-[#6aa5ff]" strokeWidth={1.5} />
+            : <KeyRound className="size-6 text-[#0868ef] dark:text-[#6aa5ff]" strokeWidth={1.5} />}
+        </span>
+        <h1 ref={heading} tabIndex={-1} className={authTitleClass}>
+          {title}
+        </h1>
+        <p className={authSubtitleClass}>
         {step === "email" && "Enter your account email to receive a six-digit reset code."}
-        {step === "otp" && <>Enter the six-digit code sent to <strong className="break-all font-medium text-slate-700">{email}</strong>.</>}
+        {step === "otp" && <>Enter the six-digit code sent to <strong className="break-all font-semibold text-[#0f1b2d] dark:text-[#eef2f7]">{email}</strong>.</>}
         {step === "password" && "Choose a new password for your account. Your email code will be checked when you save it."}
         {step === "success" && "Your password has been reset. Sign in with your new password to continue."}
-      </p>
+        </p>
+      </div>
 
       {step === "email" && (
-        <form className="mt-7" onSubmit={sendCode}>
+        <form className="mt-8" onSubmit={sendCode}>
           <fieldset disabled={busy} className="space-y-5">
             <TextField autoComplete="email" icon={Mail} label="Email address" onChange={setEmail} placeholder="name@property.com" type="email" value={email} />
             <Message text={error} type="error" />
@@ -178,15 +186,15 @@ export function PasswordResetForm() {
       )}
 
       {step === "otp" && (
-        <form className="mt-7" onSubmit={continueToPassword}>
+        <form className="mt-8" onSubmit={continueToPassword}>
           <fieldset disabled={busy} className="space-y-5">
             <Message text={notice} type="info" />
             <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-600">Verification code</span>
+              <span className={authLabelClass}>Verification code</span>
               <input
                 aria-describedby="reset-code-help"
                 autoComplete="one-time-code"
-                className="h-[56px] w-full rounded-lg border border-slate-300 bg-white px-4 text-center font-mono text-2xl tracking-[0.45em] text-slate-900 outline-none transition placeholder:tracking-[0.3em] placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="h-14 w-full rounded-lg border border-[#d0d5dd] bg-[#fff] px-4 text-center font-mono text-2xl tracking-[0.45em] text-[#0f1b2d] outline-none transition-[border-color,box-shadow] duration-150 placeholder:tracking-[0.3em] placeholder:text-[#98a2b3] focus:border-[#0868ef] focus:ring-4 focus:ring-[#0868ef]/15 dark:border-[#2a3d55] dark:bg-[#12233a] dark:text-[#eef2f7] dark:focus:border-[#6aa5ff]"
                 inputMode="numeric"
                 maxLength={6}
                 onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -197,7 +205,7 @@ export function PasswordResetForm() {
                 value={otp}
               />
             </label>
-            <p id="reset-code-help" className="text-sm leading-relaxed text-slate-500">
+            <p id="reset-code-help" className={authHintClass}>
               Codes expire after 10 minutes and allow up to 5 attempts. Check your spam folder if the email has not arrived.
             </p>
             <Message text={error} type="error" />
@@ -213,7 +221,7 @@ export function PasswordResetForm() {
       )}
 
       {step === "password" && (
-        <form className="mt-7" onSubmit={submitPassword}>
+        <form className="mt-8" onSubmit={submitPassword}>
           <fieldset disabled={busy} className="space-y-5">
             <PasswordField autoComplete="new-password" label="New password" minLength={6} onChange={setNewPassword} placeholder="Use at least 6 characters" setShowPassword={setShowPassword} showPassword={showPassword} value={newPassword} />
             <PasswordField autoComplete="new-password" label="Confirm new password" minLength={6} onChange={setConfirmPassword} placeholder="Enter your new password again" setShowPassword={setShowConfirmation} showPassword={showConfirmation} value={confirmPassword} />
@@ -223,7 +231,7 @@ export function PasswordResetForm() {
               <span aria-live="polite">{busy ? "Resetting password..." : "Reset password"}</span>
             </button>
             <button className={linkClassName} onClick={() => changeStep("otp")} type="button">
-              <ArrowLeft className="size-4" />
+              <ArrowLeft className="size-4" strokeWidth={1.5} />
               Change code
             </button>
           </fieldset>
@@ -231,7 +239,7 @@ export function PasswordResetForm() {
       )}
 
       {step === "success" && (
-        <Link className={submitClassName + " mt-7"} href="/login?reason=password-reset">Sign in</Link>
+        <Link className={submitClassName + " mt-8"} href="/login?reason=password-reset">Sign in</Link>
       )}
     </div>
   );
