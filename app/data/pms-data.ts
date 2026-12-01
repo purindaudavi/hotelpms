@@ -128,6 +128,7 @@ export type ReservationOccupant = {
 };
 
 export type Reservation = {
+  websitePayment?: { mode: "online"; status: "pending" | "paid" | "expired" | "review_required"; expires_at: string; needs_review?: boolean; reference?: string };
   id: string;
   propertyId?: string;
   resNo: string;

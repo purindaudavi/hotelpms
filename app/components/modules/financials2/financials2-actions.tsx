@@ -85,7 +85,7 @@ export function NewInvoice({ propertyId, invoices, extensions, extensionError, c
   useEffect(() => {
     const controller = new AbortController();
     void getReservations(propertyId, controller.signal).then(values => {
-      if (!controller.signal.aborted) setReservations(values.filter(item => !["Cancelled", "No Show", "Blocked"].includes(item.status)));
+      if (!controller.signal.aborted) setReservations(values.filter(item => !["Cancelled", "No Show", "Blocked"].includes(item.status) && (!item.websitePayment || item.websitePayment.status === "paid")));
     }).catch(failure => {
       if (!controller.signal.aborted) setReservationsError(getApiErrorMessage(failure, "Could not load reservations."));
     }).finally(() => {

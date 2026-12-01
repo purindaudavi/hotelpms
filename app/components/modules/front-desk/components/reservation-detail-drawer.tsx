@@ -1,5 +1,7 @@
 "use client";
 
+import { OnlinePaymentNotice } from "./online-payment-notice";
+
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { BedDouble, ClipboardList, Paperclip, UserRound, X } from "lucide-react";
 import type { Reservation, ReservationRoom, ReservationStatus, Room } from "@/app/data/pms-data";
@@ -151,7 +153,8 @@ export function ReservationDetailDrawer(props: ReservationDetailDrawerProps) {
     <aside className="ml-auto flex h-full w-full max-w-[720px] flex-col bg-white shadow-2xl">
       <header className="border-b border-line px-5 py-4">
         <div className="flex items-start justify-between gap-4">
-          <div className="flex min-w-0 gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-orange-500 font-semibold text-white">{booking.guest.charAt(0).toUpperCase() || "G"}</span><div className="min-w-0"><h2 className="truncate text-xl font-semibold">{booking.guest}</h2><p className="text-sm text-slate-500">Reservation {booking.resNo}</p><span className={`mt-1 inline-flex rounded-full px-3 py-1 text-xs font-semibold text-white ${statusClass}`}>{booking.status}</span><p className="mt-1 text-sm text-slate-600">{rooms.length} room{rooms.length === 1 ? "" : "s"}: {rooms.map((room) => room.roomNumber || "Unassigned").join(", ")}</p></div></div>
+          <div className="flex min-w-0 gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-orange-500 font-semibold text-white">{booking.guest.charAt(0).toUpperCase() || "G"}</span><div className="min-w-0"><h2 className="truncate text-xl font-semibold">{booking.guest}</h2><p className="text-sm text-slate-500">Reservation {booking.resNo}</p><span className={`mt-1 inline-flex rounded-full px-3 py-1 text-xs font-semibold text-white ${statusClass}`}>{booking.status}</span>
+      <OnlinePaymentNotice booking={booking} /><p className="mt-1 text-sm text-slate-600">{rooms.length} room{rooms.length === 1 ? "" : "s"}: {rooms.map((room) => room.roomNumber || "Unassigned").join(", ")}</p></div></div>
           <IconButton label="Close reservation details" onClick={onClose}><X className="h-5 w-5" /></IconButton>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="rounded-md bg-slate-100 px-3 py-2 text-sm font-semibold">{booking.isDayRoom ? "Day room" : "Overnight reservation"}</span><div className="flex gap-2"><button type="button" className="rounded-md border border-line px-4 py-2 text-sm font-semibold" onClick={() => void copyReference()}>Copy reference</button>{booking.status === "Checked-in" ? <button type="button" className="reservation-primary-action rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white" onClick={() => setMoveOpen(true)}>Move room</button> : null}<button type="button" className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white" onClick={() => onEdit(booking)}>Edit reservation</button></div></div>

@@ -13,7 +13,8 @@ export type NotificationType =
   | "transaction"
   | "housekeeping_request"
   | "housekeeping_assignment"
-  | "money_request";
+  | "money_request"
+  | "website_payment_review";
 
 export type PmsNotification = {
   id: string;

@@ -1,3 +1,4 @@
+import { OnlinePaymentNotice } from "./online-payment-notice";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Reservation, Room } from "@/app/data/pms-data";
 import { statusDotClass, statusPillClass } from "../constants";
@@ -268,6 +269,7 @@ function RoomGroup({
                       ) : unassignedRoomCount(booking, type, roomTypeId) > 1 ? (
                         <span className="text-[10px] text-slate-500">{unassignedRoomCount(booking, type, roomTypeId)} rooms to assign</span>
                       ) : null}
+                      <OnlinePaymentNotice booking={booking} />
                     </div>
                   ))}
                 </div>

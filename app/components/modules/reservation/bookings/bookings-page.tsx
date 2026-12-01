@@ -1,5 +1,7 @@
 "use client";
 
+import { OnlinePaymentNotice } from "../../front-desk/components/online-payment-notice";
+
 import { useEffect, useMemo, useState } from "react";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import { Download, Eye, Pencil, Plus, RefreshCw, Share2 } from "lucide-react";
@@ -255,6 +257,7 @@ function BookingStatus({ booking, businessDate, alert }: { booking: Reservation;
   return <div className="flex flex-col items-start gap-1.5">
     <div className="relative inline-flex">
       <StatusPill status={booking.status} />
+      <OnlinePaymentNotice booking={booking} />
       <CheckoutAlertIndicator alert={alert} className="absolute -right-2 -top-1.5" />
     </div>
     {daysOverdue > 0 ? <span
