@@ -301,7 +301,7 @@ const activityActions: Record<HousekeepingAction, { title: string; by: string }>
   inspection_completed: { title: "Inspected", by: "Inspected by" },
   room_marked_dirty: { title: "Marked dirty", by: "Recorded by" }
 };
-const activityRoles: Record<string, string> = { owner: "Owner", administrator: "Administrator", front_desk: "Front Desk", housekeeping: "Housekeeping", member: "General member" };
+const activityRoles: Record<string, string> = { owner: "Owner", administrator: "Administrator", front_desk: "Front Desk", housekeeping: "Housekeeping", member: "Former general member" };
 
 function ActivityJobCard({ job }: { job: HousekeepingJob }) {
   const latest = job.events[job.events.length - 1];

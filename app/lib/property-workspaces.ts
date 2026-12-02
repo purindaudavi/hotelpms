@@ -1,17 +1,17 @@
 import { api } from "./api";
 import { loadCurrentSessionUser } from "./current-user";
 
-export type PropertyRole = "owner" | "administrator" | "member" | "front_desk" | "housekeeping" | "finance";
+export type PropertyRole = "owner" | "administrator" | "front_desk" | "housekeeping" | "finance";
 export type StaffRole = Exclude<PropertyRole, "owner">;
-export function propertyRoleLabel(role: PropertyRole | "demo" | null) {
-  return role === "owner" ? "Owner" : role === "administrator" ? "Administrator" : role === "front_desk" ? "Front Desk" : role === "housekeeping" ? "Housekeeping" : role === "finance" ? "Finance" : role === "member" ? "General member" : role === "demo" ? "Demo viewer" : "";
+export function propertyRoleLabel(role: PropertyRole | "demo" | "unassigned" | null) {
+  return role === "owner" ? "Owner" : role === "administrator" ? "Administrator" : role === "front_desk" ? "Front Desk" : role === "housekeeping" ? "Housekeeping" : role === "finance" ? "Finance" : role === "unassigned" ? "Role required" : role === "demo" ? "Demo viewer" : "";
 }
 
 export type PropertySummary = {
   property_id: string; hotel_name: string; city: string; country_code: string;
   home_currency: string; role: PropertyRole; permissions: string[];
 };
-export type PropertyMember = { id: string; name: string; email: string; role: PropertyRole; attendant_id?: string; run_night_audit?: boolean };
+export type PropertyMember = { id: string; name: string; email: string; role: PropertyRole | "unassigned"; attendant_id?: string; run_night_audit?: boolean };
 export type AttendantOption = { _id: string; name: string; employee_number: string; status: "active" | "inactive" };
 export async function listAttendantsForAccess(propertyId: string) {
   return (await api.get<{ attendants: AttendantOption[] }>("/housekeeping/attendants", { params: { property_id: propertyId } })).data.attendants;
@@ -39,7 +39,7 @@ export async function getPropertyMembers(propertyId: string) {
   return (await api.get<{ members: PropertyMember[] }>(`/properties/${encodeURIComponent(propertyId)}/access`)).data.members;
 }
 
-export async function addPropertyMember(propertyId: string, email: string, role: StaffRole = "member", attendantId?: string) {
+export async function addPropertyMember(propertyId: string, email: string, role: StaffRole, attendantId?: string) {
   await api.post(`/properties/${encodeURIComponent(propertyId)}/access`, { email, role, ...(attendantId ? { attendant_id: attendantId } : {}) });
 }
 

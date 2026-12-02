@@ -18,7 +18,7 @@ const minuteLabel = (minutes: number) => String(Math.floor(minutes / 60)).padSta
 
 export function EventBookingsPage({ propertyId, setToast }: ReservationModuleProps) {
   const { role } = usePropertyAccess();
-  const canWrite = ["owner", "administrator", "member", "front_desk"].includes(role || "");
+  const canWrite = ["owner", "administrator", "front_desk"].includes(role || "");
   const [events, setEvents] = useState<EventBooking[]>([]);
   const [settings, setSettings] = useState<{ propertyId: string; timezone: string; venues: string[] } | null>(null);
   const [today, setToday] = useState(() => eventToday("Asia/Colombo"));
