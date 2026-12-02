@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import { Maximize2, Minimize2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Reservation, ReservationStatus, Room } from "@/app/data/pms-data";
@@ -22,6 +22,10 @@ import { sameRoomType } from "@/app/lib/room-type-identity";
 import { getApiErrorMessage } from "@/app/lib/api";
 import { createStayExtensionDraft, type PendingStayExtension } from "@/app/lib/financial-documents-api";
 import type { ReservationSaveResult as SaveResult } from "../use-reservation-actions";
+import { reservationRoomOptions, roomCheckInError } from "../room-readiness";
+import { RoomReadinessNotice, SelectedRoomReadiness } from "./room-readiness-notice";
+import { getRoomCatalog } from "@/app/lib/rooms-api";
+import { useVisibleAutoRefresh } from "@/app/lib/use-visible-auto-refresh";
 
 type ReservationEditorProps = {
   propertyId: string;
@@ -29,6 +33,7 @@ type ReservationEditorProps = {
   initialForm?: ReservationForm | null;
   reservations: Reservation[];
   roomList: Room[];
+  onRoomsChanged: (rooms: Room[]) => void;
   roomTypes: RoomTypeRecord[];
   businessBlocks: BusinessBlock[];
   ratePlans: RatePlan[];
@@ -43,7 +48,7 @@ type ReservationEditorProps = {
 
 export function ReservationEditor(props: ReservationEditorProps) {
   const frontDesk = usePropertyAccess().role === "front_desk";
-  const { propertyId, booking, initialForm, reservations, roomList, roomTypes, businessBlocks, ratePlans, setRatePlans, homeCurrency, defaultDate, onClose, onSave, onDelete, setToast } = props;
+  const { propertyId, booking, initialForm, reservations, roomList, onRoomsChanged, roomTypes, businessBlocks, ratePlans, setRatePlans, homeCurrency, defaultDate, onClose, onSave, onDelete, setToast } = props;
   const [travelAgents, setTravelAgents] = useState<TravelAgent[]>([]);
   const [travelAgentsLoading, setTravelAgentsLoading] = useState(true);
   const [travelAgentsError, setTravelAgentsError] = useState("");
@@ -60,6 +65,22 @@ export function ReservationEditor(props: ReservationEditorProps) {
   const [extensionInvoice, setExtensionInvoice] = useState("");
   const [creatingExtension, setCreatingExtension] = useState(false);
   const extensionLock = useRef(false);
+  const [roomStatusError, setRoomStatusError] = useState("");
+  const roomRefreshPaused = useRef(false);
+  roomRefreshPaused.current = saving || creatingExtension;
+  const refreshRoomStatus = useCallback(async (_quiet: boolean, signal: AbortSignal) => {
+    try {
+      const catalog = await getRoomCatalog(propertyId, signal);
+      if (signal.aborted || submitLock.current || extensionLock.current) return false;
+      onRoomsChanged(catalog.rooms);
+      setRoomStatusError("");
+      return true;
+    } catch {
+      if (!signal.aborted) setRoomStatusError("Room status could not be refreshed. Showing the last loaded status; check-in will be checked again when you save.");
+      return false;
+    }
+  }, [propertyId, onRoomsChanged]);
+  useVisibleAutoRefresh(refreshRoomStatus, { intervalMs: 30_000, paused: roomRefreshPaused });
   const extensionNotice = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (extension || extensionInvoice) extensionNotice.current?.scrollIntoView({ block: "nearest" });
@@ -201,29 +222,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
   }
 
   function roomOptions(line: ReservationRoomDraft) {
-    const checkOut = form.isDayRoom ? addDays(form.checkIn, 1) : form.checkOut;
-    const requiresRoomNow = form.checkInNow || form.status === "Checked-in";
-    return roomList
-      .filter((room) => sameRoomType(room.roomTypeId, room.type, line.roomTypeId, line.roomType))
-      .map((room) => {
-        const currentAssignment = line.roomNumber === room.code;
-        let unavailableReason = "";
-
-        if (!currentAssignment && (room.status === "Out of Order" || room.status === "Maintenance")) {
-          unavailableReason = room.status;
-        } else if (!currentAssignment && requiresRoomNow && room.status !== "Available") {
-          unavailableReason = room.status;
-        } else if (!currentAssignment && requiresRoomNow && room.housekeeping !== "Clean") {
-          unavailableReason = `${room.housekeeping.toLowerCase()} housekeeping`;
-        } else if (!currentAssignment && roomHasOverlap(reservations, room.code, form.checkIn, checkOut, booking?.id)) {
-          unavailableReason = "reserved for these dates";
-        } else if (!currentAssignment && form.roomLines.some((other) => other.id !== line.id && other.roomNumber === room.code)) {
-          unavailableReason = "already selected";
-        }
-
-        const availableLabel = room.status === "Occupied" ? "Available after checkout" : "Available";
-        return { room, currentAssignment, unavailableReason, availableLabel };
-      });
+    return reservationRoomOptions({ line, form, booking, roomList, reservations });
   }
 
   function preservesRemovedRoomType(roomTypeName: string) {
@@ -338,8 +337,10 @@ export function ReservationEditor(props: ReservationEditorProps) {
         return `Room ${line.roomNumber} is no longer configured. Select a current physical room.`;
       }
       if (!savedOnExisting && (room.status === "Out of Order" || room.status === "Maintenance")) return `Room ${line.roomNumber} is not operationally available.`;
-      if (physicalRoomRequired && !savedOnExisting && room.status !== "Available") return `Room ${line.roomNumber} is currently ${room.status.toLowerCase()} and cannot be checked in.`;
-      if (physicalRoomRequired && !savedOnExisting && room.housekeeping !== "Clean") return `Room ${line.roomNumber} must be clean before check-in.`;
+      if (physicalRoomRequired) {
+        const readinessError = roomCheckInError(room, booking);
+        if (readinessError) return readinessError;
+      }
       if (line.isFoc && !line.focReason.trim()) return `Enter a complimentary reason for room ${line.roomNumber}.`;
       if (roomHasOverlap(reservations, line.roomNumber, form.checkIn, form.isDayRoom ? addDays(form.checkIn, 1) : form.checkOut, booking?.id)) return `Room ${line.roomNumber} overlaps another active reservation.`;
     }
@@ -470,10 +471,21 @@ export function ReservationEditor(props: ReservationEditorProps) {
             {selectedPlan?.mealAllocation ? <p className="mt-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">Included meal allocation: <b>{selectedPlan.mealAllocation.name}</b>. Adult per night: {formatAllocation(selectedPlan.mealAllocation.adultAmounts, selectedPlan.currency)}. Child per night: {formatAllocation(selectedPlan.mealAllocation.childAmounts, selectedPlan.currency)}. This is already included in the nightly room rate.</p> : selectedPlan && selectedPlan.mealPlan !== "Room Only" ? <p className="mt-2 text-xs text-amber-700">This meal-inclusive plan must be linked to a Meal Allocation before it can be used for a new reservation.</p> : null}
             {quoteLoading ? <p className="mt-2 text-xs text-blue-600">Loading the nightly quote from MongoDB...</p> : null}
             {quoteError ? <p role="alert" className="mt-2 text-xs text-rose-600">{quoteError}</p> : null}
-            <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[1120px] text-sm"><thead><tr className="text-left text-slate-500">{["Room Type", "Room No", "Occupancy", "Bed", "Adult", "Child", "Rate", "Complimentary (FOC)", "Edit", ""].map((head, index) => <th key={`${head}-${index}`} className="px-2 py-2">{head}</th>)}</tr></thead>
+            <div className="mt-4">
+              {roomStatusError ? <p role="status" className="mb-3 text-sm text-amber-700">{roomStatusError}</p> : null}
+              <RoomReadinessNotice rooms={roomList.filter(room => form.roomLines.some(line => sameRoomType(room.roomTypeId, room.type, line.roomTypeId, line.roomType)))} />
+            </div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[1120px] text-sm"><thead><tr className="text-left text-slate-500">{["Room Type", "Room No", "Occupancy", "Bed", "Adult", "Child", "Rate", "Complimentary (FOC)", "Edit", ""].map((head, index) => <th key={`${head}-${index}`} className="px-2 py-2">{head}</th>)}</tr></thead>
               <tbody>{form.roomLines.map((line) => { const editable = editingLineId === line.id; const options = roomOptions(line); const archivedType = !roomTypes.some((type) => type.name === line.roomType); const archivedRoom = Boolean(line.roomNumber && !options.some(({ room }) => room.code === line.roomNumber)); return <tr key={line.id} className="border-t border-line">
                 <td className="px-2 py-2"><select disabled={!editable} value={line.roomType} onChange={(e) => changeRoomType(line, e.target.value)} className="h-10 w-full rounded-md border border-line bg-white px-2 disabled:bg-slate-100">{archivedType ? <option value={line.roomType}>{line.roomType} (archived)</option> : null}{roomTypes.filter((type) => type.active || type.name === line.roomType).map((type) => <option key={type.id} value={type.name}>{type.name}{type.active ? "" : " (disabled)"}</option>)}</select></td>
-                <td className="px-2 py-2"><select disabled={!editable} value={line.roomNumber} onChange={(e) => { const room = roomList.find((item) => item.code === e.target.value); updateRoomLine(line.id, { roomNumber: e.target.value, roomId: room?.id ?? "" }); }} className="h-10 w-full rounded-md border border-line bg-white px-2 disabled:bg-slate-100"><option value="">Select</option>{archivedRoom ? <option value={line.roomNumber}>{line.roomNumber} — archived assignment</option> : null}{options.map(({ room, currentAssignment, unavailableReason, availableLabel }) => <option key={room.id} value={room.code} disabled={Boolean(unavailableReason)}>{room.code} — {currentAssignment ? "Current assignment" : unavailableReason || availableLabel}</option>)}</select></td>
+                <td className="px-2 py-2">
+                  <select aria-label={`Room number for ${line.roomType}`} disabled={!editable} value={line.roomNumber} onChange={(e) => { const room = roomList.find((item) => item.code === e.target.value); updateRoomLine(line.id, { roomNumber: e.target.value, roomId: room?.id ?? "" }); }} className="h-10 w-full min-w-56 max-w-sm rounded-md border border-line bg-white px-2 disabled:bg-slate-100">
+                    <option value="">Select</option>
+                    {archivedRoom ? <option value={line.roomNumber}>{line.roomNumber} — archived assignment</option> : null}
+                    {options.map(({ room, unavailableReason, label }) => <option key={room.id} value={room.code} disabled={Boolean(unavailableReason)}>{label}</option>)}
+                  </select>
+                  <SelectedRoomReadiness room={roomList.find(room => room.code === line.roomNumber)} />
+                </td>
                 <td className="px-2 py-2"><select disabled={!editable} value={line.occupancy} onChange={(e) => updateRoomLine(line.id, { occupancy: e.target.value })} className="h-10 rounded-md border border-line bg-white px-2 disabled:bg-slate-100">{["Single", "Double", "Triple", "Family"].map((v) => <option key={v}>{v}</option>)}</select></td>
                 <td className="px-2 py-2"><select disabled={!editable} value={line.bedType} onChange={(e) => updateRoomLine(line.id, { bedType: e.target.value })} className="h-10 rounded-md border border-line bg-white px-2 disabled:bg-slate-100">{["Bed Type", "King Bed", "Twin Bed", "Queen Bed"].map((v) => <option key={v}>{v}</option>)}</select></td>
                 <td className="px-2 py-2"><input disabled={!editable} type="number" min="1" max={roomTypes.find((type) => type.id === line.roomTypeId)?.maxAdults} value={line.adults} onChange={(e) => updateRoomLine(line.id, { adults: Number(e.target.value) })} className="h-10 w-16 rounded-md border border-line px-2 disabled:bg-slate-100" /></td>
