@@ -1,5 +1,7 @@
 "use client";
 
+import { OnlinePaymentNotice } from "./online-payment-notice";
+
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, LayoutGrid, List } from "lucide-react";
 import { Reservation } from "@/app/data/pms-data";
@@ -130,6 +132,7 @@ export function ReservationListView({ tab, reservations, businessDate, onBooking
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0"><p className="truncate text-base font-semibold text-ink">{booking.guest}</p><p className="mt-1 text-xs text-slate-500">{booking.resNo}</p></div>
                     <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-white ${statusPillClass[booking.status]}`}>{booking.status}</span>
+      <OnlinePaymentNotice booking={booking} />
                   </div>
                   <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                     <div><dt className="text-xs text-slate-500">Stay</dt><dd className="mt-1 font-medium text-ink">{stayLabel(booking)}</dd></div>

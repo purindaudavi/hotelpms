@@ -45,6 +45,7 @@ const operationLabels: Record<string, string> = {
   hotel_details: "Hotel details requested",
   availability: "Rooms and rates searched",
   booking_created: "Website booking received",
+  payment_update: "Website payment status received",
   booking_retrieved: "Existing booking confirmation retrieved",
   booking_failed: "Booking attempt failed",
   request_failed: "Request failed"

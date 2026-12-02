@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePropertyAccess } from "./property-access-gate";
 import {
   Bell,
+  TriangleAlert,
   BookOpenCheck,
   ClipboardList,
   UserCheck,
@@ -196,6 +197,7 @@ export function NotificationMenu({ propertyId, onReopen }: { propertyId: string;
 
 function NotificationIcon({ type }: { type: NotificationType }) {
   const className = "h-4 w-4";
+  if (type === "website_payment_review") return <TriangleAlert className={className} />;
   if (type === "booking") return <BookOpenCheck className={className} />;
   if (type === "housekeeping_request") return <ClipboardList className={className} />;
   if (type === "housekeeping_assignment") return <UserCheck className={className} />;
@@ -210,6 +212,7 @@ function NotificationIcon({ type }: { type: NotificationType }) {
 }
 
 function notificationTone(type: NotificationType) {
+  if (type === "website_payment_review") return "bg-red-100 text-red-700";
   if (type === "booking") return "bg-blue-100 text-blue-700";
   if (type === "housekeeping_request") return "bg-amber-100 text-amber-700";
   if (type === "housekeeping_assignment") return "bg-teal-100 text-teal-700";

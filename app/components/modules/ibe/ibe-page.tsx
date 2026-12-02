@@ -39,6 +39,7 @@ type IbeConfig = {
   ibeActive: boolean;
   allowPay50: boolean;
   payAtProperty: boolean;
+  payOnline: boolean;
   allowPayLater: boolean;
   payLaterDays: number;
   childFriendly: boolean;
@@ -278,8 +279,8 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
 
   async function saveSetup() {
     if (working || conflict || (!dirty && saved.version !== 0)) return;
-    if (settings.config.ibeActive && (!settings.publicRatePlanIds.length || !settings.config.payAtProperty)) {
-      setError("In IBE Config, select at least one website pricing plan and enable Pay at the Property.");
+    if (settings.config.ibeActive && (!settings.publicRatePlanIds.length || settings.config.payAtProperty === settings.config.payOnline)) {
+      setError("In IBE Config, select website pricing plans and choose Pay Online or Pay at the Property.");
       return;
     }
     setWorking(true);
@@ -350,7 +351,7 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
 
   const bookingOrigin = (process.env.NEXT_PUBLIC_GUEST_BOOKING_ORIGIN || "http://localhost:3003").replace(/\/+$/, "");
   const bookingLink = bookingOrigin + "/book/" + encodeURIComponent(propertyId);
-  const published = Boolean(saved.settings?.config.ibeActive && saved.settings.config.payAtProperty
+  const published = Boolean(saved.settings?.config.ibeActive && (saved.settings.config.payAtProperty || saved.settings.config.payOnline)
     && ratePlans?.some((plan) => websitePlanIds(saved.settings).includes(plan.id)));
   const missingPlanIds = settings.publicRatePlanIds.filter((id) => !ratePlans?.some((plan) => plan.id === id));
   function toggleWebsitePlan(id: string, checked: boolean) {
@@ -396,7 +397,12 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
         {ratePlans?.length === 0 ? <p className="text-sm text-slate-500">Create an active rate plan in Rooms &amp; Rates.</p> : null}
         {ratePlans === null ? <p className="text-sm text-slate-500">Rate plans could not load. Reopen IBE to try again.</p> : null}
         <CheckRow label="Pay at the Property" checked={settings.config.payAtProperty} onChange={(payAtProperty) =>
-          setSettings((current) => ({ ...current, config: { ...current.config, payAtProperty } }))} />
+          setSettings((current) => ({ ...current, config: { ...current.config, payAtProperty, ...(payAtProperty ? { payOnline: false } : {}) } }))} />
+        <CheckRow label="Pay Online" checked={settings.config.payOnline} onChange={(payOnline) =>
+          setSettings((current) => ({ ...current, config: { ...current.config, payOnline, ...(payOnline ? { payAtProperty: false } : {}) } }))} />
+        {settings.config.payOnline ? <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          The hotel website must connect its payment gateway to the payment status API. Rooms are held for 2 hours; only a verified payment update confirms the booking. Unconfirmed holds expire automatically.
+        </p> : null}
         <CheckRow label="Enable online booking" checked={settings.config.ibeActive} onChange={(ibeActive) =>
           setSettings((current) => ({ ...current, config: { ...current.config, ibeActive } }))} />
       </div>
@@ -2481,6 +2487,7 @@ function makeInitialSettings(): IbeSettings {
       ibeActive: true,
       allowPay50: false,
       payAtProperty: false,
+      payOnline: false,
       allowPayLater: false,
       payLaterDays: 0,
       childFriendly: false,

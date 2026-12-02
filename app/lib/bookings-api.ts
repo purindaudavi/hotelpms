@@ -98,6 +98,7 @@ type ApiFinancialSummary = {
 };
 
 type ApiReservation = {
+  website_payment?: Reservation["websitePayment"];
   _id: string;
   property_id: string;
   reservation_no: string;
@@ -719,6 +720,7 @@ function mapReservation(value: ApiReservation): Reservation {
     checkOut: dateOnly(value.check_out),
     rooms: rooms.length || Number(value.room_count || 0),
     status: reservationStatusFromApi[value.status] ?? "Confirmed",
+    websitePayment: value.website_payment,
     guestTitle: value.booker?.title || "",
     guest: value.booker?.name || "",
     phone: value.booker?.phone || "-",
