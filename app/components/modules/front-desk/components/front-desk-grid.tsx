@@ -9,6 +9,8 @@ import type { CheckoutAlert, CheckoutAlerts } from "@/app/lib/checkout-alerts";
 import { CheckoutAlertIndicator } from "./checkout-alert-indicator";
 import type { BusinessBlock } from "../../reservation/types";
 import { roomTypeAvailability } from "@/app/lib/business-block-repository";
+import { roomStatusColor, roomStatusOptions } from "@/app/lib/property-theme";
+import { roomIndicatorLabel, roomIndicatorStatus } from "@/app/lib/room-status";
 
 type FrontDeskGridProps = {
   columns: DeskColumn[];
@@ -152,7 +154,18 @@ export function FrontDeskGrid({
         </table>
       </div>
 
-      <div className="flex min-h-20 flex-wrap items-center justify-center gap-4 border-t border-line bg-slate-50 px-4 py-3 text-xs text-slate-700">
+      <div className="border-t border-line bg-slate-50 px-4 py-3 text-xs text-slate-700">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2" aria-label="Current room status colors">
+          <span className="font-semibold">Current room status</span>
+          {roomStatusOptions.map(({ key, label }) => (
+            <span key={key} className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-3 w-3 rounded-full ring-1 ring-slate-400/40" style={{ backgroundColor: roomStatusColor(key) }} />{label}
+            </span>
+          ))}
+        </div>
+        <p className="mt-2 text-center text-slate-500">Room indicators show current status and update every 30 seconds.</p>
+      </div>
+      <div aria-label="Reservation status colors" className="flex min-h-20 flex-wrap items-center justify-center gap-4 border-t border-line bg-slate-50 px-4 py-3 text-xs text-slate-700">
         {Object.entries(statusDotClass).map(([status, className]) => (
           <span key={status} className="inline-flex items-center gap-1.5">
             <span className={`h-3 w-3 rounded-full ${className}`} />
@@ -281,8 +294,11 @@ function RoomGroup({
       {rooms.map((room) => (
         <tr key={room.id}>
           <td className="sticky left-0 z-10 border-b border-r border-line bg-white px-3 py-2 font-semibold text-slate-700">
-            <span className={`mr-2 inline-block h-3.5 w-3.5 rounded-full ${room.status === "Occupied" ? "bg-yellow-400" : "bg-green-500"}`} />
-            Room {room.code}
+            <span className="inline-flex items-center gap-2" title={`Room ${room.code}: ${roomIndicatorLabel(room)} (current status)`}>
+              <span role="img" aria-label={`${room.code}: ${roomIndicatorLabel(room)}`} className="inline-block h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-slate-400/40" style={{ backgroundColor: roomStatusColor(roomIndicatorStatus(room)) }} />
+              <span>Room {room.code}</span>
+            </span>
+            <span className="mt-0.5 block pl-[22px] text-[10px] font-normal text-slate-500">{roomIndicatorLabel(room)}</span>
           </td>
           {columns.map((column) => {
             const bookings = reservations.filter((booking) => reservationRoomNumbers(booking, column.date).includes(room.code) && bookingMatchesCell(booking, column.date, tab, dayUse))

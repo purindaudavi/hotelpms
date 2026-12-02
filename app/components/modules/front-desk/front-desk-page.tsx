@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Reservation } from "@/app/data/pms-data";
 import { FrontDeskGrid } from "./components/front-desk-grid";
@@ -15,6 +15,8 @@ import { useReservationEditorResources } from "./use-reservation-editor-resource
 import { getBookingsApiErrorMessage, getBusinessBlocks } from "@/app/lib/bookings-api";
 import type { BusinessBlock } from "../reservation/types";
 import { useCheckoutAlerts } from "@/app/components/hooks/use-checkout-alerts";
+import { getRoomCatalog, getRoomsApiErrorMessage } from "@/app/lib/rooms-api";
+import { useVisibleAutoRefresh } from "@/app/lib/use-visible-auto-refresh";
 
 export function FrontDeskPage({ propertyId, reservations, setReservations, roomList, setRoomList, setToast }: FrontDeskProps) {
   const router = useRouter();
@@ -30,6 +32,20 @@ export function FrontDeskPage({ propertyId, reservations, setReservations, roomL
   const [editingBooking, setEditingBooking] = useState<Reservation | null>(null);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const roomRefreshPaused = useRef(false);
+  roomRefreshPaused.current = modalOpen || selectedBookingId !== null;
+  const refreshRoomStatus = useCallback(async (quiet: boolean, signal: AbortSignal) => {
+    try {
+      const catalog = await getRoomCatalog(propertyId, signal);
+      if (signal.aborted || roomRefreshPaused.current) return false;
+      setRoomList(catalog.rooms);
+      return true;
+    } catch (error) {
+      if (!signal.aborted && !quiet) setToast(getRoomsApiErrorMessage(error));
+      return false;
+    }
+  }, [propertyId, setRoomList, setToast]);
+  useVisibleAutoRefresh(refreshRoomStatus, { intervalMs: 30_000, enabled: tab === "Front Desk", paused: roomRefreshPaused });
 
   useEffect(() => {
     let cancelled = false;

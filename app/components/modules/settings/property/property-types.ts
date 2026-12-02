@@ -43,4 +43,5 @@ export type GatewaySettings = {
 export type CurrencyRecord = { id: string; code: string; name: string; symbol: string; hotelToCurrency: number; isDefault: boolean };
 export type TaxRecord = { id: string; name: string; rate: number; inclusive: boolean; active: boolean };
 export type ThemeMode = "light" | "dark" | "system";
-export type ThemeSettings = { mode: ThemeMode; autoDetect: boolean; accent: string; statusColors: Record<string, string> };
+export type RoomIndicatorStatus = "available" | "dirty" | "occupied" | "in_progress" | "maintenance" | "out_of_order";
+export type ThemeSettings = { mode: ThemeMode; autoDetect: boolean; accent: string; statusColors: Record<string, string>; roomStatusColors: Record<RoomIndicatorStatus, string> };

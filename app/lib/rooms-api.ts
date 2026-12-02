@@ -62,9 +62,10 @@ export type PhysicalRoomInput = {
   housekeeping?: Room["housekeeping"];
 };
 
-export async function getRoomCatalog(propertyId: string): Promise<RoomCatalog> {
+export async function getRoomCatalog(propertyId: string, signal?: AbortSignal): Promise<RoomCatalog> {
   const response = await api.get<RoomTypesResponse>("/rooms", {
-    params: { property_id: propertyId }
+    params: { property_id: propertyId },
+    signal
   });
   return mapRoomCatalog(response.data.room_types, response.data.unassigned_rooms ?? []);
 }

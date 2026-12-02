@@ -2,7 +2,7 @@
 
 import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import { Palette, RotateCcw } from "lucide-react";
-import { isHexColor } from "@/app/lib/property-theme";
+import { isHexColor, roomStatusOptions } from "@/app/lib/property-theme";
 import type { ThemeSettings } from "./property-types";
 
 const accents = [
@@ -36,15 +36,21 @@ type ThemeTabProps = {
 
 export function ThemeTab({ value, setValue, defaults, onSave }: ThemeTabProps) {
   const [draftColors, setDraftColors] = useState(value.statusColors);
+  const [draftRoomColors, setDraftRoomColors] = useState(value.roomStatusColors);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setDraftColors(value.statusColors);
   }, [value.statusColors]);
+  useEffect(() => {
+    setDraftRoomColors(value.roomStatusColors);
+  }, [value.roomStatusColors]);
 
-  function saveColors() {
-    const next = { ...value, statusColors: draftColors, mode: "light" as const, autoDetect: false };
+  async function saveColors() {
+    const next = { ...value, statusColors: draftColors, roomStatusColors: draftRoomColors, mode: "light" as const, autoDetect: false };
+    setSaving(true);
     setValue(next);
-    void onSave(next);
+    try { await onSave(next); } finally { setSaving(false); }
   }
 
   return (
@@ -83,14 +89,33 @@ export function ThemeTab({ value, setValue, defaults, onSave }: ThemeTabProps) {
           ))}
         </div>
         <div className="mt-5 flex flex-wrap gap-2 rounded-lg bg-slate-50 p-4">{Object.entries(draftColors).map(([status, color]) => <span key={status} className="rounded px-3 py-1 text-sm font-semibold text-white" style={{ background: isHexColor(color) ? color : "#6b7280" }}>{status}</span>)}</div>
-        <div className="mt-5 flex gap-3">
-          <button type="button" onClick={saveColors} disabled={Object.values(draftColors).some((color) => !isHexColor(color))} className="h-11 rounded-md px-5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50" style={{ background: value.accent }}>Save Theme Colors</button>
-          <button type="button" onClick={() => setDraftColors(value.statusColors)} className="inline-flex h-11 items-center gap-2 rounded-md border border-line px-5 font-semibold"><RotateCcw className="h-4 w-4" />Undo Changes</button>
-        </div>
       </Section>
 
-      <Section title="Reset Colors" subtitle="Restore the default accent and reservation-status colors.">
-        <button type="button" onClick={() => { setValue(defaults); setDraftColors(defaults.statusColors); void onSave(defaults); }} className="rounded-md border border-line px-5 py-3 font-semibold">Reset Colors</button>
+      <Section title="Front Desk Room Status Colors" subtitle="Customize the indicator beside each room number. It shows the room's current status, regardless of the dates displayed in the grid.">
+        <div className="space-y-3">
+          {roomStatusOptions.map(({ key, label, description }) => (
+            <div key={key} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-4">
+              <div className="flex items-center gap-3">
+                <span aria-hidden="true" className="h-5 w-5 rounded-full ring-1 ring-slate-400/40" style={{ backgroundColor: isHexColor(draftRoomColors[key]) ? draftRoomColors[key] : "transparent" }} />
+                <div><p className="font-semibold">{label}</p><p className="text-sm text-slate-500">{description}</p></div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input type="color" aria-label={`${label} room indicator color`} value={isHexColor(draftRoomColors[key]) ? draftRoomColors[key] : "#000000"} onChange={(event) => setDraftRoomColors({ ...draftRoomColors, [key]: event.target.value })} className="h-10 w-14" />
+                <input aria-label={`${label} room indicator hex color`} value={draftRoomColors[key]} onChange={(event) => setDraftRoomColors({ ...draftRoomColors, [key]: event.target.value })} className={`h-10 w-28 rounded border px-2 font-mono text-sm ${isHexColor(draftRoomColors[key]) ? "border-line" : "border-red-500"}`} aria-invalid={!isHexColor(draftRoomColors[key])} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-sm text-slate-500">Occupied, maintenance and out-of-order rooms keep their operational indicator. Vacant rooms show Dirty, Cleaning or Clean / Available.</p>
+      </Section>
+
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={() => void saveColors()} disabled={saving || [...Object.values(draftColors), ...Object.values(draftRoomColors)].some((color) => !isHexColor(color))} className="h-11 rounded-md px-5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50" style={{ background: value.accent }}>{saving ? "Saving..." : "Save Theme Colors"}</button>
+        <button type="button" disabled={saving} onClick={() => { setDraftColors(value.statusColors); setDraftRoomColors(value.roomStatusColors); }} className="inline-flex h-11 items-center gap-2 rounded-md border border-line px-5 font-semibold disabled:opacity-50"><RotateCcw className="h-4 w-4" />Undo Changes</button>
+      </div>
+
+      <Section title="Reset Colors" subtitle="Restore the default accent, reservation and room indicator colors.">
+        <button type="button" disabled={saving} onClick={async () => { setSaving(true); setValue(defaults); setDraftColors(defaults.statusColors); setDraftRoomColors(defaults.roomStatusColors); try { await onSave(defaults); } finally { setSaving(false); } }} className="rounded-md border border-line px-5 py-3 font-semibold disabled:opacity-50">Reset Colors</button>
       </Section>
     </div>
   );

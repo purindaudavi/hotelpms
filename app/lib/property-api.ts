@@ -70,6 +70,7 @@ type ApiProperty = {
 
 type ApiPropertyTheme = {
   accent_color: string;
+  room_status_colors?: ThemeSettings["roomStatusColors"];
   reservation_status_colors: {
     confirmed: string;
     tentative: string;
@@ -378,6 +379,7 @@ function propertyThemePayload(theme: ThemeSettings): ApiPropertyTheme {
   const normalized = normalizePropertyTheme(theme);
   return {
     accent_color: normalized.accent,
+    room_status_colors: normalized.roomStatusColors,
     reservation_status_colors: {
       confirmed: normalized.statusColors["Confirmed Reservation"],
       tentative: normalized.statusColors.Tentative,
@@ -398,6 +400,7 @@ function mapPropertyTheme(theme: ApiPropertyTheme): ThemeSettings {
     mode: "light",
     autoDetect: false,
     accent: theme.accent_color,
+    roomStatusColors: theme.room_status_colors,
     statusColors: {
       "Confirmed Reservation": theme.reservation_status_colors.confirmed,
       Tentative: theme.reservation_status_colors.tentative,
