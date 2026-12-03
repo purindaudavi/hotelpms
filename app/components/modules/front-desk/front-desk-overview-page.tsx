@@ -6,6 +6,7 @@ import { getFrontDeskOverview, type FrontDeskOverview } from "@/app/lib/front-de
 import { getApiErrorMessage } from "@/app/lib/api";
 import { useVisibleAutoRefresh } from "@/app/lib/use-visible-auto-refresh";
 import { FrontDeskOverviewCards } from "./components/front-desk-overview-cards";
+import { RoomsNowPanel } from "./components/rooms-now-panel";
 
 export function FrontDeskOverviewPage({ propertyId }: { propertyId: string }) {
   const [data, setData] = useState<FrontDeskOverview | null>(null);
@@ -31,6 +32,7 @@ export function FrontDeskOverviewPage({ propertyId }: { propertyId: string }) {
     </header>
     {error ? <div role="status" className="flex flex-wrap items-center gap-3 text-sm text-amber-700"><span>{error}{overview ? " Showing the last successful update." : ""}</span><button type="button" className="font-semibold underline" onClick={() => void refresh()}>Retry</button></div> : null}
     <FrontDeskOverviewCards overview={overview} />
-    <div className="flex flex-wrap gap-3">{[["front-desk", "Open Front Desk"], ["reservation/arrivals", "View arrivals"], ["reservation/departures", "View departures"], ["financials/invoices", "Guest invoices & payments"]].map(([path, title]) => <Link key={path} href={`/properties/${propertyId}/${path}`} className="rounded-lg border border-line bg-white px-4 py-3 text-sm font-semibold text-blue-600">{title}</Link>)}</div>
+    <RoomsNowPanel rooms={overview?.rooms_now ?? null} propertyId={propertyId} />
+    <div className="flex flex-wrap gap-3">{[["front-desk", "Open Front Desk"], ["reservation/arrivals", "View arrivals"], ["reservation/departures", "View departures"], ["financials/invoices", "Guest invoices & payments"]].map(([path, title]) => <Link key={path} href={`/properties/${propertyId}/${path}`} className="rounded-lg border border-line bg-white px-24 py-3 text-sm font- text-black">{title}</Link>)}</div>
   </main>;
 }

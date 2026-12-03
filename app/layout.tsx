@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SourceInspector } from "./source-inspector";
 import { PRODUCT_DESCRIPTION, PRODUCT_ICON_URL, PRODUCT_NAME } from "./lib/product-brand";
+import { inter } from "./fonts/inter";
 import "./globals.css";
 
 const colorSchemeBootstrap = `
@@ -35,7 +36,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: colorSchemeBootstrap }} />
       </head>
-      <body>
+      <body className={inter.variable}>
         {children}
         {process.env.NODE_ENV === "development" &&
           process.env.NEXT_PUBLIC_SOURCE_INSPECTOR === "1" && (

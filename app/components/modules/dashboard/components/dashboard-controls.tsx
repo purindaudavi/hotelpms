@@ -173,8 +173,8 @@ export function DashboardMetricCard({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-xl border border-line bg-white p-3 shadow-sm sm:p-4">
-      <dt className="flex min-h-7 items-center justify-between gap-2 text-xs font-medium text-slate-600 sm:min-h-8 sm:gap-3 sm:text-sm">
+    <div className="flex min-w-0 flex-col rounded-xl space-y-4 p-3 sm:p-4">
+      <dt className="flex min-h-7 bg-white items-center justify-between gap-2 p-4 sm:p-4 shadow rounded-md text-xs font-medium text-slate-600 sm:min-h-8 sm:gap-3 sm:text-sm">
         {title}
         <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg property-accent-soft property-accent-text [&>svg]:h-3.5 [&>svg]:w-3.5 sm:h-8 sm:w-8 sm:[&>svg]:h-4 sm:[&>svg]:w-4">
           {icon}
