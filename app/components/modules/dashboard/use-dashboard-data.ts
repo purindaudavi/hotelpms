@@ -58,7 +58,7 @@ export function useDashboardData({ propertyId, setToast, demoMode }: DashboardPr
       setLiveData(summary);
       const warning = someChartsFailed ? "Some charts could not refresh. They show their last available data." : "";
       setError(warning);
-      if (!quiet) setToast(warning || "Dashboard loaded from MongoDB");
+      if (!quiet) setToast(warning || "Dashboard loaded from Cloud");
       return !someChartsFailed;
     } catch (requestError) {
       if (signal.aborted) return false;

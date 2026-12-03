@@ -92,7 +92,7 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
       const result = await generateReport(propertyId, report.report_type, filters);
       setSelectedReport(result.report);
       setZoom(100);
-      setToast(`${report.title} generated from MongoDB`);
+      setToast(`${report.title} generated from Cloud`);
     } catch (error) {
       setToast(getReportsApiErrorMessage(error));
     } finally {
@@ -133,7 +133,7 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-3xl font-semibold">View and Download your Reports</h2>
-            <p className="mt-2 text-sm text-slate-500">Reports are generated from MongoDB for the selected property and period.</p>
+            <p className="mt-2 text-sm text-slate-500">Reports are generated from Cloud for the selected property and period.</p>
           </div>
           <button
             type="button"

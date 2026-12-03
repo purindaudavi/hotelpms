@@ -94,7 +94,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
         if (cancelled) return;
         if (isPropertyNotFound(error)) {
           setPropertyExists(false);
-          setPropertyError("This property has not been created in MongoDB yet. Edit and save to create it.");
+          setPropertyError("This property has not been created in Cloud yet. Edit and save to create it.");
           return;
         }
         setPropertyError(getPropertyApiErrorMessage(error));
@@ -173,7 +173,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
       setPropertyExists(true);
       setEditing(false);
       writeLocalStorageValue(key("details"), record.details);
-      setToast(`Property information ${propertyExists ? "updated" : "created"} in MongoDB`);
+      setToast(`Property information ${propertyExists ? "updated" : "created"} in Cloud`);
     } catch (error) {
       setPropertyError(getPropertyApiErrorMessage(error));
     } finally {
@@ -185,7 +185,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
     setTheme(nextTheme);
     setPropertyError("");
     if (!propertyExists) {
-      setPropertyError("Create the property in MongoDB from Property Info before saving theme colors.");
+      setPropertyError("Create the property in Cloud from Property Info before saving theme colors.");
       return;
     }
 
@@ -193,7 +193,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
       const record = await updatePropertyThemeRecord(propertyId, nextTheme, propertyVersion);
       setTheme(record.theme);
       setPropertyVersion(record.version);
-      setToast("Theme colors saved to MongoDB and applied across the PMS");
+      setToast("Theme colors saved to Cloud and applied across the PMS");
     } catch (error) {
       setPropertyError(getPropertyApiErrorMessage(error));
     }
@@ -208,7 +208,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
             {editing ? <Save className="h-4 w-4" /> : <Edit3 className="h-4 w-4" />}{propertySaving ? "Saving..." : editing ? "Save" : "Edit"}
           </button>
         </header>
-        {propertyLoading ? <div className="mb-5 rounded-md border border-line bg-slate-50 px-4 py-3 text-sm text-slate-600">Loading property information from MongoDB...</div> : null}
+        {propertyLoading ? <div className="mb-5 rounded-md border border-line bg-slate-50 px-4 py-3 text-sm text-slate-600">Loading property information from Cloud...</div> : null}
         {propertyError ? <div className="mb-5 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">{propertyError}</div> : null}
         <nav className="table-scroll mb-6 overflow-x-auto rounded-lg bg-slate-100 p-1" aria-label="Property settings tabs">
           <div className="flex min-w-max">

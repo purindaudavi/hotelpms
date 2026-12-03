@@ -56,7 +56,7 @@ export function PropertyImages({
       });
       setLogoFile(null);
       setDescription("");
-      setToast("Official hotel logo saved in MongoDB");
+      setToast("Official hotel logo saved in Cloud");
     });
   }
 
@@ -73,7 +73,7 @@ export function PropertyImages({
       }
       setGalleryFiles([]);
       setDescription("");
-      setToast(`${uploadCount} property image${uploadCount === 1 ? "" : "s"} saved in MongoDB`);
+      setToast(`${uploadCount} property image${uploadCount === 1 ? "" : "s"} saved in Cloud`);
     });
   }
 
@@ -115,7 +115,7 @@ export function PropertyImages({
     <div className="space-y-8">
       {!propertyExists ? (
         <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Save Property Info first. Images require an existing MongoDB property.
+          Save Property Info first. Images require a property saved in Cloud.
         </div>
       ) : null}
       {error ? (
@@ -195,7 +195,7 @@ export function PropertyImages({
 
         <div>
           <h2 className="mb-4 text-2xl font-semibold">Uploaded Images</h2>
-          {loading ? <div className="rounded-md border border-line px-4 py-3 text-sm text-slate-500">Loading images from MongoDB...</div> : null}
+          {loading ? <div className="rounded-md border border-line px-4 py-3 text-sm text-slate-500">Loading images from Cloud...</div> : null}
           {!loading && gallery.length ? (
             <div className="grid gap-4 sm:grid-cols-2">
               {gallery.map((image) => (

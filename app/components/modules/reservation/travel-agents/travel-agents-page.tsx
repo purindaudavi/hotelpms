@@ -89,7 +89,7 @@ export function TravelAgentsPage({ propertyId, setToast }: ReservationModuleProp
       : [performance, ...current]);
     setEditingAgent(null);
     setAddOpen(false);
-    setToast(`${saved.name} saved to MongoDB`);
+    setToast(`${saved.name} saved to Cloud`);
   }
 
   return (
@@ -192,7 +192,7 @@ export function TravelAgentsPage({ propertyId, setToast }: ReservationModuleProp
             <SearchBox value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search..." />
           </div>
           <div className="divide-y divide-line">
-            {loading ? <p className="py-8 text-center text-sm text-slate-500">Loading travel agents from MongoDB...</p> : null}
+            {loading ? <p className="py-8 text-center text-sm text-slate-500">Loading travel agents from Cloud...</p> : null}
             {visibleAgents.map((agent) => (
               <div key={agent.id} className="flex min-w-0 items-center justify-between gap-4 py-4">
                 <button type="button" onClick={() => setDetailsAgent(agent)} className="min-w-0 flex-1 text-left">
@@ -300,7 +300,7 @@ function AgentFormDrawer({
         {method === "excel" ? (
           <div className="rounded-lg border border-dashed border-line p-6 text-center">
             <Search className="mx-auto h-6 w-6 text-slate-400" />
-            <p className="mt-3 text-sm text-slate-500">Excel import is not connected yet. Add agents manually to save them in MongoDB.</p>
+            <p className="mt-3 text-sm text-slate-500">Excel import is not connected yet. Add agents manually to save them in Cloud.</p>
             <TextInput
               type="file"
               accept=".xlsx,.xls,.csv"

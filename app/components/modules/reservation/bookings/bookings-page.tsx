@@ -184,7 +184,7 @@ export function BookingsPage(props: ReservationModuleProps & { initialReference?
       setBlockFormOpen(false);
       setEditingBlockId(null);
       setSelectedBlockId(savedBlock.id);
-      setToast(`Business block ${existing ? "updated" : "created"} in MongoDB`);
+      setToast(`Business block ${existing ? "updated" : "created"} in Cloud`);
     } catch (error) {
       return getBookingsApiErrorMessage(error);
     }

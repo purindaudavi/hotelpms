@@ -61,7 +61,7 @@ export function RatesPage({ propertyId, roomTypes, ratePlans, setRatePlans, load
         : [saved, ...current]);
       setEditingRate(null);
       setCreateOpen(false);
-      setToast(`${saved.name} saved in MongoDB and available to Reservations`);
+      setToast(`${saved.name} saved in Cloud and available to Reservations`);
     } catch (saveError) {
       throw new Error(getRatesApiErrorMessage(saveError));
     }
@@ -114,7 +114,7 @@ export function RatesPage({ propertyId, roomTypes, ratePlans, setRatePlans, load
       </div>
 
       {error ? <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div> : null}
-      {loading ? <div className="rounded-md border border-line bg-white px-4 py-3 text-sm text-slate-500">Loading rate plans from MongoDB...</div> : null}
+      {loading ? <div className="rounded-md border border-line bg-white px-4 py-3 text-sm text-slate-500">Loading rate plans from Cloud...</div> : null}
 
       <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
         <SearchInput value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search plan, code, meal plan or currency..." />

@@ -78,7 +78,7 @@ export function ChannelManagerPullFutureReservationsPage({ propertyId, setToast 
           </div>
 
           <div className="mt-6 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-            No provider API is connected. This simulator does not download reservations from a live OTA or save them to MongoDB.
+            No provider API is connected. This simulator does not download reservations from a live OTA or save them to Cloud.
           </div>
 
           <button type="button" onClick={pullReservations} disabled={pulling} className="mt-8 inline-flex h-12 items-center gap-2 rounded-md bg-slate-950 px-6 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400">

@@ -173,7 +173,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
         setRoomList(catalog.rooms);
         setReservations(savedReservations);
         writeLocalStorageValue(roomTypeStorageKey(propertyId), catalog.roomTypes);
-        setDataSource("MongoDB");
+        setDataSource("Cloud");
       })
       .catch(() => {
         if (cancelled) return;

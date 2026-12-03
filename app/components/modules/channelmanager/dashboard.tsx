@@ -151,7 +151,7 @@ export function ChannelManagerDashboardPage({ propertyId, reservations, roomList
             <Database className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
             <div>
               <p className="font-semibold text-amber-900">Demo data is ON</p>
-              <p className="mt-1 text-sm text-amber-800">These channel connections, reservations, revenues and events are examples. They are not from MongoDB and nothing is sent to an OTA.</p>
+              <p className="mt-1 text-sm text-amber-800">These channel connections, reservations, revenues and events are examples. They are not from Cloud and nothing is sent to an OTA.</p>
             </div>
           </div>
           <span className="rounded-full border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800">Example data</span>
@@ -263,7 +263,7 @@ function ChannelsReport({
         </button>
       </div>
 
-      {demoMode ? <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Demo data is ON. This report contains examples and is not from MongoDB.</div> : null}
+      {demoMode ? <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Demo data is ON. This report contains examples and is not from Cloud.</div> : null}
 
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-slate-50 p-4">
         <div className="inline-flex rounded border border-line bg-white">

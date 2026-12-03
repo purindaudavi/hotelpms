@@ -81,7 +81,7 @@ export function useReservationEmailDelivery({ setReservations, setToast, log }: 
       );
       setToast(
         trackingFailed
-          ? `${toastMessage(context, result, label)} The MongoDB email status could not be updated.`
+          ? `${toastMessage(context, result, label)} The Cloud email status could not be updated.`
           : toastMessage(context, result, label)
       );
       return { booking: updated, result };

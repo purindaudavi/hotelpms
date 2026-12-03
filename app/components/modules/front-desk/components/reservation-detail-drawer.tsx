@@ -116,7 +116,7 @@ export function ReservationDetailDrawer(props: ReservationDetailDrawerProps) {
       setAttachmentDescription("");
       const details = await getReservationDetails(propertyId, booking.id);
       setLogs(details.logs);
-      setToast(`${files.length} attachment${files.length === 1 ? "" : "s"} uploaded to MongoDB storage`);
+      setToast(`${files.length} attachment${files.length === 1 ? "" : "s"} uploaded to Cloud storage`);
     } catch (error) {
       setToast(getBookingsApiErrorMessage(error));
     } finally {
@@ -131,7 +131,7 @@ export function ReservationDetailDrawer(props: ReservationDetailDrawerProps) {
       setAttachments((current) => current.filter((item) => item.id !== attachment.id));
       const details = await getReservationDetails(propertyId, booking.id);
       setLogs(details.logs);
-      setToast("Attachment removed from MongoDB storage");
+      setToast("Attachment removed from Cloud storage");
     } catch (error) {
       setToast(getBookingsApiErrorMessage(error));
     }
@@ -143,7 +143,7 @@ export function ReservationDetailDrawer(props: ReservationDetailDrawerProps) {
       onUpdateReservation(saved);
       const details = await getReservationDetails(propertyId, booking.id);
       setLogs(details.logs);
-      setToast("Rooming list saved to MongoDB");
+      setToast("Rooming list saved to Cloud");
     } catch (error) {
       setToast(getBookingsApiErrorMessage(error));
     }
@@ -182,7 +182,7 @@ export function ReservationDetailDrawer(props: ReservationDetailDrawerProps) {
           <label className="mb-3 grid gap-1 text-sm font-semibold">Document category<select value={documentCategory} onChange={(event) => setDocumentCategory(event.target.value)} className="h-10 rounded-md border border-line bg-white px-3 font-normal"><option>Voucher</option><option>Payment receipt</option><option>Authorization letter</option><option>Rooming list</option><option>Signed form</option><option>Other</option></select></label>
           <label className="mb-3 grid gap-1 text-sm font-semibold">Description<textarea value={attachmentDescription} onChange={(event) => setAttachmentDescription(event.target.value)} rows={3} placeholder="Describe the document and why it belongs to this reservation" className="rounded-md border border-line bg-white px-3 py-2 font-normal" /></label>
           <input ref={fileInputRef} type="file" multiple onChange={(event) => void handleAttachmentSelected(event)} className="hidden" /><button type="button" disabled={uploading} onClick={() => fileInputRef.current?.click()} className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{uploading ? "Uploading..." : "Choose files"}</button>
-          <p className="mt-2 text-xs text-slate-500">Files are stored by the booking backend in MongoDB GridFS with their reservation metadata.</p>
+          <p className="mt-2 text-xs text-slate-500">Files are stored by the booking backend in Cloud storage with their reservation metadata.</p>
           <div className="mt-4 space-y-2">{reservationAttachments.map((attachment) => <div key={attachment.id} className="flex items-start justify-between gap-4 rounded-md border border-line p-3 text-sm"><div>{attachment.fileUrl ? <a onClick={(event) => void downloadAttachment(event, attachment)} href={attachment.fileUrl} target="_blank" rel="noreferrer" className="font-semibold text-blue-700 underline">{attachment.fileName}</a> : <p className="font-semibold">{attachment.fileName}</p>}<p className="text-xs text-slate-500">{attachment.documentCategory} · {attachment.fileType} · {formatFileSize(attachment.fileSize)} · {formatTimestamp(attachment.uploadedAt)} · {attachment.uploadedBy}</p><p className="mt-2 whitespace-pre-wrap text-slate-600">{attachment.description?.trim() || "No attachment description"}</p></div><button type="button" className="shrink-0 text-xs font-semibold text-red-600" onClick={() => void deleteAttachment(attachment)}>Remove</button></div>)}{!reservationAttachments.length ? <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-500">No attachments</p> : null}</div>
         </DetailSection> : null}
 

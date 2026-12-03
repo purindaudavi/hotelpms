@@ -81,5 +81,5 @@ export async function getDashboardSummary(
 }
 
 export function getDashboardApiErrorMessage(error: unknown) {
-  return getApiErrorMessage(error, "Dashboard data could not be loaded from MongoDB.");
+  return getApiErrorMessage(error, "Dashboard data could not be loaded from Cloud.");
 }

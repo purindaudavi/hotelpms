@@ -109,7 +109,7 @@ export function HousekeepingPage(props: HousekeepingModuleProps) {
     assignAttendant: (roomId: string, roomCode: string, attendantId: string) =>
       runAction(() => assignHousekeepingAttendant(props.propertyId, roomId, attendantId), `Room ${roomCode} assigned successfully`),
     createAttendant: async (attendant: Omit<HousekeepingAttendant, "id">) => {
-      if (!await runAction(() => createHousekeepingAttendant(props.propertyId, attendant).then(() => {}), `${attendant.name} saved to MongoDB`, true)) throw new Error("Another housekeeping action is being saved. Try again shortly.");
+      if (!await runAction(() => createHousekeepingAttendant(props.propertyId, attendant).then(() => {}), `${attendant.name} saved to Cloud`, true)) throw new Error("Another housekeeping action is being saved. Try again shortly.");
     }
   };
 

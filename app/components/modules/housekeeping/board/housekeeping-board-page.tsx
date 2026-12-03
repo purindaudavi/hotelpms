@@ -172,7 +172,7 @@ export function HousekeepingBoardPage({
         <DayEndModal
           onClose={() => setShowDayEnd(false)}
           onRemind={remindDayEndLater}
-          onRun={() => { setShowDayEnd(false); void refreshHousekeeping(); setToast("Housekeeping Day End reviewed from MongoDB"); }}
+          onRun={() => { setShowDayEnd(false); void refreshHousekeeping(); setToast("Housekeeping Day End reviewed from Cloud"); }}
         />
       ) : null}
 
@@ -488,7 +488,7 @@ function DayEndModal({ onClose, onRun, onRemind }: { onClose: () => void; onRun:
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-ink">Day End Process Required</h2>
-            <p className="mt-2 text-slate-500">The hotel&apos;s system date {systemDate} does not match today&apos;s date {today}. Review the MongoDB housekeeping board. Dirty and WIP rooms will remain unfinished.</p>
+            <p className="mt-2 text-slate-500">The hotel&apos;s system date {systemDate} does not match today&apos;s date {today}. Review the Cloud housekeeping board. Dirty and WIP rooms will remain unfinished.</p>
           </div>
           <button onClick={onClose} className="text-slate-500">x</button>
         </div>

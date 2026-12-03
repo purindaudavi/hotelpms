@@ -106,7 +106,7 @@ export function SettingsTemplatesPage({ propertyId, setToast }: { propertyId: st
         : [...items, next]);
       setCategory(next.category);
       setEditing(null);
-      setToast("Email template saved in MongoDB");
+      setToast("Email template saved in Cloud");
     } catch (saveError) {
       setError(getEmailTemplatesApiErrorMessage(saveError));
     } finally {

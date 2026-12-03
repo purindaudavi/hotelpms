@@ -112,7 +112,7 @@ export function useReservationActions(options: UseReservationActionsOptions) {
           existing ? "status" : "creation"
         )).booking;
       } else {
-        setToast(`Reservation ${existing ? "updated" : "created"} in MongoDB`);
+        setToast(`Reservation ${existing ? "updated" : "created"} in Cloud`);
       }
       return {
         ok: true,
@@ -137,7 +137,7 @@ export function useReservationActions(options: UseReservationActionsOptions) {
           : room));
       }
       setReservations((current) => current.filter((booking) => booking.id !== bookingId));
-      setToast("Reservation archived in MongoDB");
+      setToast("Reservation archived in Cloud");
     } catch (error) {
       setToast(getBookingsApiErrorMessage(error));
       throw error;

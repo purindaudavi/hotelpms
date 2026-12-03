@@ -71,7 +71,7 @@ type FrontOfficeTransaction = {
 
 type DisplayFinancialTransaction = FinancialTransaction & {
   direction: "Money In" | "Money Out" | "Non-cash" | "Transfer" | "Unspecified";
-  dataSource: "MongoDB" | "Local cache";
+  dataSource: "Cloud" | "Local cache";
   description?: string;
   sourceNumber?: string;
 };
@@ -94,7 +94,7 @@ function toDisplayBackendTransaction(transaction: BackendFinancialTransaction): 
     createdBy: transaction.created_by?.name || transaction.created_by?.email || "System",
     status: transaction.status === "posted" ? "Active" : "Voided",
     direction: directions[transaction.direction],
-    dataSource: "MongoDB",
+    dataSource: "Cloud",
     description: transaction.description,
     sourceNumber: transaction.source_number
   };
@@ -471,7 +471,7 @@ function TransactionsPage({
                     <td className="px-4 py-4">{tran.roomNo}</td>
                     <td className="max-w-[190px] truncate px-4 py-4">{tran.createdBy}</td>
                     <td className="px-4 py-4">
-                      <StatusPill tone={tran.dataSource === "MongoDB" ? "green" : "slate"}>{tran.dataSource}</StatusPill>
+                      <StatusPill tone={tran.dataSource === "Cloud" ? "green" : "slate"}>{tran.dataSource}</StatusPill>
                     </td>
                     <td className="px-4 py-4">
                       <StatusPill tone={tran.status === "Active" ? "green" : tran.status === "Pending" ? "amber" : "slate"}>{tran.status}</StatusPill>
@@ -577,7 +577,7 @@ function PurchasesPage({ propertyId, purchases, setPurchases, suppliers, setSupp
         glLines: purchase.glLines.filter((line) => line.account && line.amount > 0).map(({ account, amount, memo }) => ({ account, amount, memo }))
       });
       setDrawerOpen(false);
-      setToast(`Purchase ${saved.purchase_no} saved to MongoDB`);
+      setToast(`Purchase ${saved.purchase_no} saved to Cloud`);
       await loadPurchases();
     } catch (error) {
       setToast(getPurchasesExpensesApiErrorMessage(error));
@@ -587,7 +587,7 @@ function PurchasesPage({ propertyId, purchases, setPurchases, suppliers, setSupp
   async function markPurchasePaid(purchase: Purchase) {
     try {
       const saved = await payBackendPurchase(propertyId, purchase.id, property.systemDate);
-      setToast(`${purchase.invoiceNumber} marked paid in MongoDB`);
+      setToast(`${purchase.invoiceNumber} marked paid in Cloud`);
       await loadPurchases();
     } catch (error) {
       setToast(getPurchasesExpensesApiErrorMessage(error));
@@ -718,7 +718,7 @@ function ExpensesPage({ propertyId, expenses, setExpenses, setToast, initialRefe
     try {
       const saved = await createExpense(propertyId, expense);
       setDrawerOpen(false);
-      setToast(`Expense ${saved.expense_no} saved to MongoDB`);
+      setToast(`Expense ${saved.expense_no} saved to Cloud`);
       await loadExpenses();
     } catch (error) {
       setToast(getPurchasesExpensesApiErrorMessage(error));
@@ -846,7 +846,7 @@ function PayablesPage({ propertyId, purchases, setPurchases, suppliers, setSuppl
   async function payPurchase(purchase: Purchase) {
     try {
       await payBackendPurchase(propertyId, purchase.id, property.systemDate);
-      setToast(`${purchase.invoiceNumber} marked paid in MongoDB`);
+      setToast(`${purchase.invoiceNumber} marked paid in Cloud`);
       await loadPayables();
     } catch (error) {
       setToast(getPurchasesExpensesApiErrorMessage(error));
@@ -990,7 +990,7 @@ function ReceivablesPage({ propertyId, receivables, setReceivables, agents, setA
         paymentMethod: "other",
         paymentReference: "Receivables workspace"
       });
-      setToast(`${row.docNo} received in MongoDB`);
+      setToast(`${row.docNo} received in Cloud`);
       await loadReceivables();
     } catch (error) {
       setToast(getReceivablesApiErrorMessage(error));

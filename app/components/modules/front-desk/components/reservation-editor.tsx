@@ -287,7 +287,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
   }
 
   function validate() {
-    if (quoteLoading) return "Wait for the MongoDB rate quote to finish loading.";
+    if (quoteLoading) return "Wait for the Cloud rate quote to finish loading.";
     if (quoteError) return quoteError;
     if (!booking && selectedPlan?.mealPlan !== "Room Only" && !selectedPlan?.mealAllocationId) return "Link this rate plan to a Meal Allocation before creating the reservation.";
     if (!form.guest.trim()) return "Guest name is required.";
@@ -469,7 +469,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
               <SelectField disabled label="Meal Plan" value={form.mealPlan} onChange={(value) => update("mealPlan", value)} options={[form.mealPlan]} /></div>
             <p className="mt-2 text-xs text-slate-500">Currency, meal plan, cancellation terms and room prices come from the selected rate plan.</p>
             {selectedPlan?.mealAllocation ? <p className="mt-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">Included meal allocation: <b>{selectedPlan.mealAllocation.name}</b>. Adult per night: {formatAllocation(selectedPlan.mealAllocation.adultAmounts, selectedPlan.currency)}. Child per night: {formatAllocation(selectedPlan.mealAllocation.childAmounts, selectedPlan.currency)}. This is already included in the nightly room rate.</p> : selectedPlan && selectedPlan.mealPlan !== "Room Only" ? <p className="mt-2 text-xs text-amber-700">This meal-inclusive plan must be linked to a Meal Allocation before it can be used for a new reservation.</p> : null}
-            {quoteLoading ? <p className="mt-2 text-xs text-blue-600">Loading the nightly quote from MongoDB...</p> : null}
+            {quoteLoading ? <p className="mt-2 text-xs text-blue-600">Loading the nightly quote from Cloud...</p> : null}
             {quoteError ? <p role="alert" className="mt-2 text-xs text-rose-600">{quoteError}</p> : null}
             <div className="mt-4">
               {roomStatusError ? <p role="status" className="mb-3 text-sm text-amber-700">{roomStatusError}</p> : null}

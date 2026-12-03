@@ -126,7 +126,7 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
       const saved = await createRatePlanRecord(propertyId, plan);
       setRatePlans((current) => [saved, ...current]);
       setCreateOpen(false);
-      setToast("Rate plan created in MongoDB");
+      setToast("Rate plan created in Cloud");
     } catch (saveError) {
       throw new Error(getRatesApiErrorMessage(saveError));
     }
@@ -157,7 +157,7 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
       });
       await Promise.all(Array.from(grouped, ([ratePlanId, updates]) => saveDailyRates(propertyId, ratePlanId, updates)));
       await loadDailyRates();
-      setToast("Daily rates saved in MongoDB");
+      setToast("Daily rates saved in Cloud");
     } catch (saveError) {
       setDailyError(getRatesApiErrorMessage(saveError));
     } finally {
@@ -232,7 +232,7 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
       </div>
 
       {ratesError || dailyError ? <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{ratesError || dailyError}</div> : null}
-      {ratesLoading || loadingDaily ? <div className="rounded-md border border-line bg-white px-4 py-3 text-sm text-slate-500">Loading rate plans and daily prices from MongoDB...</div> : null}
+      {ratesLoading || loadingDaily ? <div className="rounded-md border border-line bg-white px-4 py-3 text-sm text-slate-500">Loading rate plans and daily prices from Cloud...</div> : null}
 
       <div className="flex flex-wrap justify-center gap-3">
         <SelectInput disabled={readOnly} value={activeAction} onChange={(event) => setActiveAction(event.target.value as InventoryAction)} className="w-44">

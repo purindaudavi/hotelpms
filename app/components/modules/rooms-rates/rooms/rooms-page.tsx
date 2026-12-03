@@ -70,7 +70,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
     setRoomTypes(catalog.roomTypes);
     setRoomList(catalog.rooms);
     setUnassignedRooms(catalog.unassignedRooms);
-    if (showToast) setToast("Rooms refreshed from MongoDB");
+    if (showToast) setToast("Rooms refreshed from Cloud");
     return catalog;
   }
 
@@ -140,7 +140,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
       await refreshCatalog();
       setAddOpen(false);
       setEditingRoomType(null);
-      setToast(`${name} saved to MongoDB`);
+      setToast(`${name} saved to Cloud`);
       return "";
     } catch (error) {
       return getRoomsApiErrorMessage(error);
@@ -192,7 +192,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
       }
 
       await refreshCatalog();
-      setToast(`Room ${code} ${existing ? "updated" : "added"} in MongoDB`);
+      setToast(`Room ${code} ${existing ? "updated" : "added"} in Cloud`);
       return "";
     } catch (error) {
       return getRoomsApiErrorMessage(error);
@@ -217,7 +217,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
     try {
       await deletePhysicalRoom(propertyId, roomType?.id ?? "", room.id);
       await refreshCatalog();
-      setToast(`Room ${room.code} removed from MongoDB`);
+      setToast(`Room ${room.code} removed from Cloud`);
     } catch (error) {
       setToast(getRoomsApiErrorMessage(error));
     } finally {
@@ -234,7 +234,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
     try {
       await setRoomTypeActive(propertyId, roomType.id, false);
       await refreshCatalog();
-      setToast("Room type disabled in MongoDB");
+      setToast("Room type disabled in Cloud");
     } catch (error) {
       setToast(getRoomsApiErrorMessage(error));
     } finally {

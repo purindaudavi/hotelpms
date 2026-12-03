@@ -35,13 +35,13 @@ export function DashboardPage({ propertyId, setToast }: DashboardProps) {
         </div>
       </div>
 
-      {demoMode ? <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Demo data is ON. These figures are examples and are not from MongoDB.</div> : null}
-      {!demoMode && loading && !data ? <DashboardState message="Loading dashboard from MongoDB..." /> : null}
+      {demoMode ? <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Demo data is ON. These figures are examples and are not from Cloud.</div> : null}
+      {!demoMode && loading && !data ? <DashboardState message="Loading dashboard from Cloud..." /> : null}
       {!demoMode && !loading && error && !data ? <DashboardState message={error} action={<button type="button" onClick={() => void refresh()} className="mt-3 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white">Try again</button>} /> : null}
 
       {!demoMode && data && error ? <p role="status" className="text-sm text-amber-700">{error}</p> : null}
       {data ? <>
-        <p className="text-xs text-slate-500">{demoMode ? "Source: Demo data" : `Source: MongoDB · Last updated ${new Date(data.generated_at).toLocaleString()}`}</p>
+        <p className="text-xs text-slate-500">{demoMode ? "Source: Demo data" : `Source: Cloud · Last updated ${new Date(data.generated_at).toLocaleString()}`}</p>
         {activeTab === "Overview" ? <DashboardOverview key={data.property_id} data={data} ranges={ranges} loadRangeData={loadRangeData} /> : null}
         {activeTab === "Analytics" ? <DashboardAnalytics data={data} /> : null}
         {activeTab === "Travel Agents" && agentData ? <DashboardTravelAgents data={agentData.travel_agents} period={agentData.period} onApplyPeriod={(period) => loadRangeData("travelAgents", period)} /> : null}

@@ -37,7 +37,7 @@ export function TaxesTab({ taxes, setTaxes, setToast }: TaxesTabProps) {
     <div>
       <h2 className="text-2xl font-semibold">Taxes</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Create and manage property tax rules for future MongoDB backend integration.
+        Create and manage property tax rules for future Cloud integration.
       </p>
       <div className="mt-6 grid gap-6 lg:grid-cols-[420px_1fr]">
         <form onSubmit={submit} className="space-y-4 rounded-lg border border-line p-5">

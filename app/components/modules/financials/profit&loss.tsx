@@ -188,7 +188,7 @@ export function ProfitLossPage({ propertyId, setToast }: ProfitLossPageProps) {
 
       {filterOpen ? (
         <form className="rounded-lg border border-line bg-white p-4 text-sm text-slate-500 shadow-sm" onSubmit={(event: FormEvent) => event.preventDefault()}>
-          Profit &amp; Loss uses posted MongoDB ledger entries. Voided entries and cash-settlement entries are excluded.
+          Profit &amp; Loss uses posted Cloud ledger entries. Voided entries and cash-settlement entries are excluded.
         </form>
       ) : null}
 
