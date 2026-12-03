@@ -23,7 +23,7 @@ import { getApiErrorMessage } from "@/app/lib/api";
 import { createStayExtensionDraft, type PendingStayExtension } from "@/app/lib/financial-documents-api";
 import type { ReservationSaveResult as SaveResult } from "../use-reservation-actions";
 import { reservationRoomOptions, roomCheckInError } from "../room-readiness";
-import { RoomReadinessNotice, SelectedRoomReadiness } from "./room-readiness-notice";
+import { RoomReadinessNotice } from "./room-readiness-notice";
 import { getRoomCatalog } from "@/app/lib/rooms-api";
 import { useVisibleAutoRefresh } from "@/app/lib/use-visible-auto-refresh";
 
@@ -404,7 +404,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
         <header className="flex items-center justify-between border-b border-line px-6 py-4">
           <div className="flex items-center gap-8"><h2 className="text-xl font-semibold">Reservation</h2></div>
           <div className="flex gap-4"><IconButton label={expanded ? "Restore reservation panel" : "Expand reservation panel"} onClick={() => setExpanded((value) => !value)}>{expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</IconButton>
-            
+
             <IconButton label="Close" onClick={onClose}><X className="h-5 w-5" /></IconButton></div>
         </header>
 
@@ -484,7 +484,7 @@ export function ReservationEditor(props: ReservationEditorProps) {
                     {archivedRoom ? <option value={line.roomNumber}>{line.roomNumber} — archived assignment</option> : null}
                     {options.map(({ room, unavailableReason, label }) => <option key={room.id} value={room.code} disabled={Boolean(unavailableReason)}>{label}</option>)}
                   </select>
-                  <SelectedRoomReadiness room={roomList.find(room => room.code === line.roomNumber)} />
+
                 </td>
                 <td className="px-2 py-2"><select disabled={!editable} value={line.occupancy} onChange={(e) => updateRoomLine(line.id, { occupancy: e.target.value })} className="h-10 rounded-md border border-line bg-white px-2 disabled:bg-slate-100">{["Single", "Double", "Triple", "Family"].map((v) => <option key={v}>{v}</option>)}</select></td>
                 <td className="px-2 py-2"><select disabled={!editable} value={line.bedType} onChange={(e) => updateRoomLine(line.id, { bedType: e.target.value })} className="h-10 rounded-md border border-line bg-white px-2 disabled:bg-slate-100">{["Bed Type", "King Bed", "Twin Bed", "Queen Bed"].map((v) => <option key={v}>{v}</option>)}</select></td>

@@ -109,6 +109,6 @@ test("reservation editor displays the warning and includes readiness in a saved 
     onClose() {}, onSave: async () => ({ ok: false, error: "not submitted" }), onDelete: async () => {}, setToast() {}
   }));
   assert.match(html, /aria-label="Room housekeeping readiness"/);
-  assert.match(html, /aria-label="Room T102 housekeeping status"/);
+  assert.doesNotMatch(html, /aria-label="Room T102 housekeeping status"/);
   assert.match(html, /T102.*Selected.*Dirty.*cleaning required before check-in/);
 });

@@ -1,7 +1,7 @@
 import type { Room } from "@/app/data/pms-data";
 import { roomIndicatorStatus } from "@/app/lib/room-status";
 import { roomStatusColor } from "@/app/lib/property-theme";
-import { roomReadinessDescription } from "../room-readiness";
+
 
 export function RoomReadinessNotice({ rooms }: { rooms: Room[] }) {
   const pending = rooms.filter(room => room.status === "Available" && ["Dirty", "WIP"].includes(room.housekeeping));
@@ -16,14 +16,6 @@ export function RoomReadinessNotice({ rooms }: { rooms: Room[] }) {
     </div>
     <p>Reservations can be saved for these rooms. Check-in stays blocked until housekeeping marks them clean. Status reflects the room now, regardless of the reservation dates.</p>
   </div>;
-}
-
-export function SelectedRoomReadiness({ room }: { room?: Room }) {
-  if (!room) return null;
-  return <p className="mt-1.5 flex items-start gap-1.5 text-xs text-slate-600" aria-label={`Room ${room.code} housekeeping status`}>
-    <RoomReadinessDot room={room} />
-    <span>{roomReadinessDescription(room)}</span>
-  </p>;
 }
 
 function RoomReadinessDot({ room }: { room: Room }) {
