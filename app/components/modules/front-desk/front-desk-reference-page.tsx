@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { property, type Reservation, type Room } from "@/app/data/pms-data";
+import { type Reservation, type Room } from "@/app/data/pms-data";
 import { getRatePlans } from "@/app/lib/rates-api";
 import { getRoomCatalog } from "@/app/lib/rooms-api";
 import { getTravelAgents } from "@/app/lib/travel-agent-api";
 import { getApiErrorMessage } from "@/app/lib/api";
 import type { RatePlan } from "./types";
 import type { TravelAgent } from "../reservation/types";
+import { FrontDeskOverviewPage } from "./front-desk-overview-page";
 
 export function FrontDeskReferencePage({ propertyId, activePath, reservations, roomList }: {
   propertyId: string; activePath: string; reservations: Reservation[]; roomList: Room[];
@@ -36,22 +37,7 @@ export function FrontDeskReferencePage({ propertyId, activePath, reservations, r
     return () => { active = false; };
   }, [propertyId, activePath, attempt]);
 
-  if (activePath === "dashboard") {
-    const date = property.systemDate;
-    const operational = reservations.filter((booking) => !["Cancelled", "No Show", "Blocked"].includes(booking.status));
-    const arrivals = operational.filter((booking) => booking.checkIn === date);
-    const departures = operational.filter((booking) => booking.checkOut === date);
-    const sellable = roomList.filter((room) => !["Out of Order", "Maintenance"].includes(room.status));
-    const occupied = sellable.filter((room) => room.status === "Occupied").length;
-    return <main className="space-y-5 p-4 lg:p-6"><header><h1 className="text-3xl font-bold">Front Desk overview</h1><p className="mt-2 text-sm text-slate-500">Daily operations · {date}</p></header>
-      <div className="grid gap-4 md:grid-cols-3">{[
-        ["Arrivals", String(arrivals.length), `${arrivals.reduce((sum, booking) => sum + booking.adults + booking.children, 0)} guests`],
-        ["Departures", String(departures.length), "Reservations departing on this date"],
-        ["Occupancy", `${sellable.length ? (occupied / sellable.length * 100).toFixed(1) : "0.0"}%`, `${occupied} / ${sellable.length} sellable rooms`]
-      ].map(([label, value, detail]) => <section key={label} className="rounded-xl border border-line bg-white p-6"><h2 className="text-sm font-semibold text-slate-500">{label}</h2><p className="mt-3 text-3xl font-bold">{value}</p><p className="mt-2 text-sm text-slate-500">{detail}</p></section>)}</div>
-      <div className="flex flex-wrap gap-3">{[["front-desk", "Open Front Desk"], ["reservation/arrivals", "View arrivals"], ["reservation/departures", "View departures"], ["financials/invoices", "Guest invoices & payments"]].map(([path, title]) => <Link key={path} href={`/properties/${propertyId}/${path}`} className="rounded-lg border border-line bg-white px-4 py-3 text-sm font-semibold text-blue-600">{title}</Link>)}</div>
-    </main>;
-  }
+  if (activePath === "dashboard") return <FrontDeskOverviewPage key={propertyId} propertyId={propertyId} />;
   const ratesView = activePath === "rooms-rates/rates";
   const agentsView = activePath === "reservation/travel-agents";
   const housekeeping = activePath.startsWith("housekeeping");
