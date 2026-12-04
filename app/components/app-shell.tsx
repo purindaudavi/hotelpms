@@ -78,6 +78,8 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
   const financeOnly = propertyAccess.role === "finance";
   const [notificationReopen, setNotificationReopen] = useState(0);
   const visibleNavigation = navigation.flatMap((group) => {
+    // Temporarily hide the legacy Financials menu while retaining its billing routes.
+    if (group.path === "financials/transactions") return [];
     const children = group.children?.filter((item) =>
       canOpenPropertyPage(propertyAccess.role, propertyAccess.permissions, item.path) &&
       (item.path !== "settings/users" || propertyAccess.role === "demo" || propertyAccess.permissions.includes("staff.manage"))
