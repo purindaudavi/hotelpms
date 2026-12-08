@@ -72,6 +72,22 @@ export function Workspace({ propertyId }: WorkspaceProps) {
   return <PropertyAccessGate key={propertyId} propertyId={propertyId}><WorkspaceContent key={propertyId} propertyId={propertyId} activePath={activePath} /></PropertyAccessGate>;
 }
 
+const navSections = ["", "Hotel", "Finance", "Online bookings", "Settings"];
+
+const navHeadings: Record<string, string> = {
+  Reservation: "Hotel",
+  "Room & Rates": "Hotel",
+  Housekeeping: "Hotel",
+  "Night Audit": "Hotel",
+  Financials: "Finance",
+  "Money requests": "Finance",
+  Reports: "Finance",
+  "Channel Manager": "Online bookings",
+  IBE: "Online bookings",
+  Settings: "Settings"
+};
+
+
 function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activePath: string }) {
   const propertyAccess = usePropertyAccess();
   const housekeepingOnly = propertyAccess.role === "housekeeping";
@@ -113,7 +129,8 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
   const [profileOpen, setProfileOpen] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
   const [currentUser, setCurrentUser] = useState(() => ({ ...currentSessionUser }));
-  const [expanded, setExpanded] = useState(() => new Set(navigation.map((item) => item.title)));
+  const [expanded, setExpanded] = useState(() => new Set(navigation.filter((item) => 
+  isGroupActive(item, activePath)).map((item) => item.title)));
   const [collapsedExpanded, setCollapsedExpanded] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
@@ -282,7 +299,16 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
         </div>
 
         <nav ref={sidebarScrollRef} onScroll={rememberSidebarScroll} className="table-scroll flex-1 overflow-y-auto px-2 py-3">
-          {visibleNavigation.map((group) => {
+                    {navSections.map((section) => {
+            const groups = visibleNavigation.filter((group) => (navHeadings[group.title] ?? "") === section);
+            if (!groups.length) return null;
+            const lineOnly = section === "Settings";
+
+            return (
+              <div key={section}>
+                {section ? <div className={`mx-3 my-3 border-t border-slate-200 ${lineOnly ? "" : sidebarCollapsed ? "hidden lg:block" : "hidden"}`} /> : null}
+                {section && !lineOnly ? <p className={`mb-1.5 mt-5 px-3 text-[11px] font-semibold uppercase leading-4 tracking-wider text-slate-500 ${sidebarCollapsed ? "lg:hidden" : ""}`}>{section}</p> : null}
+                {groups.map((group) => {
             const Icon = group.icon;
             const active = isGroupActive(group, activePath);
             const isExpanded = sidebarCollapsed ? collapsedExpanded.has(group.title) : expanded.has(group.title);
@@ -295,7 +321,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                   onClick={closeSidebarForNavigation}
                   title={sidebarCollapsed ? group.title : undefined}
                   className={`mb-1 flex h-10 items-center gap-3 rounded-md px-3 text-sm transition ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${
-                    active ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item text-slate-600 hover:bg-white"
+                    active ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item font-medium text-slate-600 hover:bg-white"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -318,7 +344,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                   title={sidebarCollapsed ? group.title : undefined}
                   aria-label={sidebarCollapsed ? `${isExpanded ? "Close" : "Open"} ${group.title} submenu` : undefined}
                   className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm transition ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${
-                    active ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item text-slate-600 hover:bg-white"
+                    active ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item font-medium text-slate-600 hover:bg-white"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -350,6 +376,10 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
               </div>
             );
           })}
+          </div>
+          );
+       })}
+
         </nav>
 
         <div className={`border-t border-line bg-white/70 p-3 ${sidebarCollapsed ? "lg:p-2" : ""}`}>
