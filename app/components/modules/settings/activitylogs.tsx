@@ -87,11 +87,11 @@ export function ActivityLogsPage({ propertyId }: { propertyId: string }) {
     } finally { if (!controller.signal.aborted) setExporting(false); }
   };
 
-  if (!allowed) return <main className="p-6"><h1 className="text-2xl font-bold">Activity Logs</h1><p className="mt-3 text-slate-500">Only the property Owner or Administrator can view this activity history.</p></main>;
+  if (!allowed) return <main className="pms-page"><h1 className="text-2xl font-bold">Activity Logs</h1><p className="mt-3 text-slate-500">Only the property Owner or Administrator can view this activity history.</p></main>;
   const changeFilter = (name: keyof Filters, value: string) => setDraft(f => ({ ...f, [name]: value }));
   const filtersPending = JSON.stringify(draft) !== JSON.stringify(query.filters);
 
-  return <main className="settings-appearance min-w-0 space-y-5 p-4 lg:p-6">
+  return <main className="pms-page settings-appearance min-w-0 pms-card-stack">
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div><h1 className="text-3xl font-bold">Activity Logs</h1><p className="mt-2 max-w-2xl text-sm text-slate-500">See who changed reservations, financial records, housekeeping and property settings.</p></div>
       <div className="flex flex-wrap gap-2"><Link href={`/properties/${propertyId}/night-audit`} className={buttonClass}>Open Night Audit</Link><button disabled={loading || filtersPending} onClick={() => setRevision(v => v + 1)} className={buttonClass}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</button><button disabled={exporting || !data || filtersPending || !!error} onClick={() => void download()} className={`${buttonClass.replace("bg-white", "bg-ink")} settings-primary-action text-white`}><Download className="h-4 w-4" />{exporting ? "Exporting…" : "Export CSV"}</button></div>

@@ -22,7 +22,7 @@ const metrics = [
 ] as const;
 
 export function FinanceOverviewCards({ row }: { row: FinanceOverviewRow }) {
-  return <dl aria-label={`${row.currency} finance overview`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+  return <dl aria-label={`${row.currency} finance overview`} className="grid pms-metric-row grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
     {metrics.map(({ key, title, icon: Icon, detail }) => <DashboardMetricCard
       key={key}
       title={title}

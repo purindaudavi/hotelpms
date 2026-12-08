@@ -5,8 +5,8 @@ import { Search, X } from "lucide-react";
 import type { ReservationStatus } from "@/app/data/pms-data";
 import { statusLabel, statusTone } from "../utils";
 
-export function ReservationPageFrame({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
-  return <main className={`space-y-4 ${compact ? "p-4 lg:p-5" : "p-4 lg:p-6"}`}>{children}</main>;
+export function ReservationPageFrame({ children }: { children: ReactNode; compact?: boolean }) {
+  return <main className="pms-page pms-card-stack">{children}</main>;
 }
 
 export function Panel({

@@ -167,7 +167,7 @@ export function ProfitLossPage({ propertyId, setToast }: ProfitLossPageProps) {
   }
 
   return (
-    <main className="space-y-4 p-4 lg:p-6">
+    <main className="pms-page pms-card-stack">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-semibold">Profit & Loss</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -192,7 +192,7 @@ export function ProfitLossPage({ propertyId, setToast }: ProfitLossPageProps) {
         </form>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid pms-card-grid md:grid-cols-2 xl:grid-cols-4">
         <SummaryCard title="Revenue" value={totals.revenue} />
         <SummaryCard title="Expenses" value={totals.expenses} />
         <SummaryCard title="Profit" value={totals.profit} />

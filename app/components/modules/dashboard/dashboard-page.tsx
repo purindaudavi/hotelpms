@@ -15,7 +15,7 @@ export function DashboardPage({ propertyId, setToast }: DashboardProps) {
   const agentData = ranges.travelAgents ?? data;
 
   return (
-    <main className="min-w-0 space-y-4 p-4 lg:p-6">
+    <main className="pms-page min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div aria-label="Dashboard views" className="grid w-full min-w-0 grid-cols-3 rounded-lg bg-slate-100 p-1 sm:inline-flex sm:w-auto">
           {dashboardTabs.map((tab) => (

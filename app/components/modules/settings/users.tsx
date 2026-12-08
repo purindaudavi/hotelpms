@@ -50,7 +50,7 @@ export function UsersSettingsPage({ propertyId }: { propertyId: string }) {
     return () => { active = false; };
   }, [propertyId, permitted, role, attempt]);
   if (role === "demo") return <><p className="px-6 pt-4 text-sm text-slate-500">Demo preview only. No staff invitations or access changes are sent.</p><DemoUsersSettingsPage /></>;
-  return <main className="settings-appearance space-y-5 p-4 lg:p-6"><h1 className="text-3xl font-bold">Users &amp; access</h1>
+  return <main className="pms-page settings-appearance pms-card-stack"><h1 className="text-3xl font-bold">Users &amp; access</h1>
     {!permitted ? <p role="alert" className="text-sm text-slate-500">Only the property owner or an administrator can manage staff access.</p>
       : error ? <div><p role="alert" className="text-sm text-rose-600">{error}</p><button onClick={() => setAttempt((value) => value + 1)} className="mt-3 text-sm font-semibold text-blue-600">Retry</button></div>
       : property ? <PropertyStaffAccess property={property} /> : <p role="status" className="text-sm text-slate-500">Loading property access…</p>}
@@ -88,7 +88,7 @@ function DemoUsersSettingsPage() {
   const filtersActive = permissionFilter !== "All" || statusFilter !== "All";
 
   return (
-    <main className="settings-appearance space-y-4 p-4 lg:p-6">
+    <main className="pms-page settings-appearance pms-card-stack">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-ink">Users</h1>

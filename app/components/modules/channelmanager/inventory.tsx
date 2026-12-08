@@ -208,7 +208,7 @@ export function ChannelManagerInventoryPage({ propertyId, setToast }: ChannelMan
   }
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-white px-4 py-4">
+    <main className="pms-page min-h-[calc(100vh-72px)] bg-white">
       <div className="flex flex-wrap items-center gap-2 border-b border-line pb-4">
         <SelectControl value={restrictionView} onChange={setRestrictionView} className="w-56">
           {restrictionOptions.map((option) => (

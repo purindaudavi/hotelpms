@@ -25,62 +25,64 @@ export function DashboardOverview({
   const monthlyPeriod = ranges.monthlyRoomNights?.period ?? periodForMonths(data);
 
   return (
-    <>
+    <div className="pms-metric-section">
       <OverviewMetrics overview={data.overview} currency={data.currency} />
 
-      <div className="grid gap-4 xl:grid-cols-[1.6fr_0.9fr]">
-        <DashboardPanel
-          className="flex min-w-0 flex-col [&>div:first-child]:border-transparent"
-          bodyClassName="flex flex-1 flex-col"
-          title="Occupancy Trends"
-          subtitle="Daily room demand for the selected date range"
-          action={<DateRangePill label={formatPeriod(trendPeriod)} value={trendPeriod} onApply={(period) => loadRangeData("trend", period)} ariaLabel="Select Occupancy Trends date range" />}
-        >
-          <div className="relative min-h-72 flex-1">
-            <div className="absolute inset-0">
-              <OccupancyAreaChart data={trend.occupancy_trend} asOf={data.as_of} />
+      <div className="pms-card-stack">
+        <div className="grid pms-card-grid xl:grid-cols-3">
+          <DashboardPanel
+            className="flex min-w-0 flex-col xl:col-span-2 [&>div:first-child]:border-transparent"
+            bodyClassName="flex flex-1 flex-col"
+            title="Occupancy Trends"
+            subtitle="Daily room demand for the selected date range"
+            action={<DateRangePill label={formatPeriod(trendPeriod)} value={trendPeriod} onApply={(period) => loadRangeData("trend", period)} ariaLabel="Select Occupancy Trends date range" />}
+          >
+            <div className="relative min-h-72 flex-1">
+              <div className="absolute inset-0">
+                <OccupancyAreaChart data={trend.occupancy_trend} asOf={data.as_of} />
+              </div>
             </div>
-          </div>
-        </DashboardPanel>
+          </DashboardPanel>
+          <DashboardPanel
+            title="Monthly Occupancy"
+            subtitle="Based on existing bookings for this month and next"
+            bodyClassName="max-sm:!p-3"
+          >
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-1">
+              {data.monthly_occupancy.map((item) => (
+                <Gauge
+                  key={item.month}
+                  label={formatMonth(item.month)}
+                  value={item.occupancy}
+                  bookedRoomNights={item.occupied_room_nights}
+                  totalRoomNights={item.available_room_nights}
+                />
+              ))}
+            </div>
+          </DashboardPanel>
+        </div>
+
+        <div className="grid pms-card-grid xl:grid-cols-3">
+          <DashboardPanel title="Bookings by Source" subtitle="Room-night distribution by booking source" className="min-w-0" headerClassName="relative" bodyClassName="max-xl:!p-3" action={<DateRangePill anchorToPanel label={formatPeriod(sources.period)} value={sources.period} onApply={(period) => loadRangeData("bookingSources", period)} ariaLabel="Select Bookings by Source date range" align="left" />}>
+            <PlatformBookingsDonut data={sources.booking_sources} />
+          </DashboardPanel>
+          <DashboardPanel title="Monthly Room Night Summary" subtitle="Room nights and reservation counts by stay month" className="min-w-0 max-xl:order-last" headerClassName="relative" action={<DateRangePill anchorToPanel monthOnly align="left" label={`${formatMonth(monthlyPeriod.date_from.slice(0, 7))} - ${formatMonth(monthlyPeriod.date_to.slice(0, 7))}`} value={monthlyPeriod} ariaLabel="Select summary month range" onApply={(period) => loadRangeData("monthlyRoomNights", period)} />}>
+            <MonthlyRoomNightChart data={monthly.monthly_room_nights} />
+          </DashboardPanel>
+          <DashboardPanel title="Room Status Breakdown" subtitle="Current operational status of active rooms" className="min-w-0" bodyClassName="max-xl:!p-3">
+            <RoomStatusChart data={data.room_statuses} />
+          </DashboardPanel>
+        </div>
+
         <DashboardPanel
-          title="Monthly Occupancy"
-          subtitle="Based on existing bookings for this month and next"
-          bodyClassName="max-sm:!p-3"
+          title="Room Nights by Country"
+          subtitle="Geographic distribution - marker size and color intensity represent volume"
+          action={<DateRangePill label={formatPeriod(countries.period)} value={countries.period} onApply={(period) => loadRangeData("guestCountries", period)} ariaLabel="Select Room Nights by Country date range" />}
         >
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-1">
-            {data.monthly_occupancy.map((item) => (
-              <Gauge
-                key={item.month}
-                label={formatMonth(item.month)}
-                value={item.occupancy}
-                bookedRoomNights={item.occupied_room_nights}
-                totalRoomNights={item.available_room_nights}
-              />
-            ))}
-          </div>
+          <RoomNightsByCountryMap data={countries.countries} />
         </DashboardPanel>
       </div>
-
-      <div className="grid gap-4 xl:grid-cols-3">
-        <DashboardPanel title="Bookings by Source" subtitle="Room-night distribution by booking source" className="min-w-0" headerClassName="relative" bodyClassName="max-xl:!p-3" action={<DateRangePill anchorToPanel label={formatPeriod(sources.period)} value={sources.period} onApply={(period) => loadRangeData("bookingSources", period)} ariaLabel="Select Bookings by Source date range" align="left" />}>
-          <PlatformBookingsDonut data={sources.booking_sources} />
-        </DashboardPanel>
-        <DashboardPanel title="Monthly Room Night Summary" subtitle="Room nights and reservation counts by stay month" className="min-w-0 max-xl:order-last" headerClassName="relative" action={<DateRangePill anchorToPanel monthOnly align="left" label={`${formatMonth(monthlyPeriod.date_from.slice(0, 7))} - ${formatMonth(monthlyPeriod.date_to.slice(0, 7))}`} value={monthlyPeriod} ariaLabel="Select summary month range" onApply={(period) => loadRangeData("monthlyRoomNights", period)} />}>
-          <MonthlyRoomNightChart data={monthly.monthly_room_nights} />
-        </DashboardPanel>
-        <DashboardPanel title="Room Status Breakdown" subtitle="Current operational status of active rooms" className="min-w-0" bodyClassName="max-xl:!p-3">
-          <RoomStatusChart data={data.room_statuses} />
-        </DashboardPanel>
-      </div>
-
-      <DashboardPanel
-        title="Room Nights by Country"
-        subtitle="Geographic distribution - marker size and color intensity represent volume"
-        action={<DateRangePill label={formatPeriod(countries.period)} value={countries.period} onApply={(period) => loadRangeData("guestCountries", period)} ariaLabel="Select Room Nights by Country date range" />}
-      >
-        <RoomNightsByCountryMap data={countries.countries} />
-      </DashboardPanel>
-    </>
+    </div>
   );
 }
 

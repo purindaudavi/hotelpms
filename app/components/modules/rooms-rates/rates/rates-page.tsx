@@ -135,7 +135,7 @@ export function RatesPage({ propertyId, roomTypes, ratePlans, setRatePlans, load
           <p className="text-sm text-slate-500">{filteredPlans.length} {filteredPlans.length === 1 ? "rate plan" : "rate plans"} · {activeRoomTypes.length} active room {activeRoomTypes.length === 1 ? "type" : "types"}{filteredPlans.length !== ratePlans.length ? " · filtered results" : ""}</p>
         </div>
         <p className="text-sm text-slate-500">Use a price pencil to change one room. Edit the plan to change shared terms.</p>
-        <div className={`grid items-start gap-5 ${filteredPlans.length > 1 ? "xl:grid-cols-2" : ""}`}>
+        <div className={`grid pms-card-grid items-start ${filteredPlans.length > 1 ? "xl:grid-cols-2" : ""}`}>
           {filteredPlans.map((plan) => (
             <RatePlanCard key={plan.id} plan={plan} roomTypes={activeRoomTypes} busy={loading || Boolean(togglingId)}
               onEdit={() => setEditingRate(plan)} onToggle={() => void toggleRateStatus(plan)}

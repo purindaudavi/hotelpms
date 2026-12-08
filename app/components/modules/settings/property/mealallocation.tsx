@@ -140,7 +140,7 @@ export function MealAllocationTab({
       <button type="button" onClick={() => void refresh()} disabled={!propertyExists || loading} className="h-10 rounded-md border border-line px-4 font-semibold disabled:opacity-50">{loading ? "Refreshing..." : "Refresh"}</button>
     </div>
     {error ? <div className="mt-4 rounded-md border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">{error}</div> : null}
-    <div className="mt-6 grid gap-6 xl:grid-cols-[560px_1fr]">
+    <div className="mt-6 grid pms-card-grid xl:grid-cols-[560px_1fr]">
       <form onSubmit={submit} className="rounded-lg border border-line p-6">
         <h3 className="text-lg font-semibold">{form.id ? "Edit Allocation" : "Create Allocation"}</h3>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -158,7 +158,7 @@ export function MealAllocationTab({
       </form>
       <section className="rounded-lg border border-line p-6">
         <h3 className="mb-4 text-lg font-semibold">Existing Allocations</h3>
-        {loading ? <p className="text-slate-500">Loading allocations from Cloud...</p> : allocations.length ? <div className="space-y-3">{allocations.map((item) => <article key={item.id} className={`rounded-lg border border-line p-4 ${item.active ? "" : "opacity-60"}`}>
+        {loading ? <p className="text-slate-500">Loading allocations from Cloud...</p> : allocations.length ? <div className="pms-card-stack">{allocations.map((item) => <article key={item.id} className={`rounded-lg border border-line p-4 ${item.active ? "" : "opacity-60"}`}>
           <div className="flex flex-wrap justify-between gap-3"><div><h4 className="font-semibold">{item.name}</h4><p className="text-sm text-slate-500">{item.mealPlan} · {item.currency} · {item.validFrom} to {item.validTo}</p></div><span className={`h-fit rounded-full px-3 py-1 text-xs font-semibold ${item.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{item.active ? "Active" : "Retired"}</span></div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-sm"><MealSummary label="Breakfast" adult={item.adultAmounts.breakfast} child={item.childAmounts.breakfast} /><MealSummary label="Lunch" adult={item.adultAmounts.lunch} child={item.childAmounts.lunch} /><MealSummary label="Dinner" adult={item.adultAmounts.dinner} child={item.childAmounts.dinner} /></div>
           <div className="mt-4 flex gap-2"><button type="button" onClick={() => edit(item)} className="rounded-md border border-line px-3 py-2 font-semibold">Edit</button>{item.active ? <button type="button" disabled={saving} onClick={() => void retire(item)} className="rounded-md border border-rose-300 px-3 py-2 font-semibold text-rose-700">Retire</button> : null}</div>

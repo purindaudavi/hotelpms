@@ -1723,7 +1723,7 @@ function ExpenseViewDrawer({ expense, onClose }: { expense: Expense; onClose: ()
 }
 
 function FinancialFrame({ children }: { children: React.ReactNode }) {
-  return <main className="space-y-4 p-4 lg:p-6">{children}</main>;
+  return <main className="pms-page pms-card-stack">{children}</main>;
 }
 
 function PageActionBar({ title, children }: { title: string; children?: React.ReactNode }) {

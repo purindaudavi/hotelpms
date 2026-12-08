@@ -207,7 +207,7 @@ export function ChannelManagerRequestPage({ propertyId, setToast }: ChannelManag
   }
 
   return (
-    <main className="space-y-8 p-4 lg:p-6">
+    <main className="pms-page pms-card-stack">
       <TestChannelConnection propertyId={propertyId} setToast={setToast} />
       <section className="mx-auto max-w-7xl rounded-xl border border-line bg-white shadow-sm">
         <div className="flex flex-wrap items-center border-b border-line">

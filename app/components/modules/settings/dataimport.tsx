@@ -36,7 +36,7 @@ export function DataImportPage({ setToast }: { setToast: (message: string) => vo
   }
 
   return (
-    <main className="settings-appearance space-y-6 p-4 lg:p-6">
+    <main className="pms-page settings-appearance pms-card-stack">
       <header>
         <h1 className="text-3xl font-bold">Data Import</h1>
         <p className="mt-1 text-slate-500">Import reservations from an Excel or CSV file and prepare booking payloads.</p>

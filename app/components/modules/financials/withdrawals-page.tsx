@@ -115,7 +115,7 @@ export function WithdrawalsPage({ propertyId, setToast, initialReference = "" }:
       </div>
     </header>
 
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid pms-card-grid sm:grid-cols-3">
       <SummaryCard label="Completed withdrawals" value={String(totals.reduce((sum, item) => sum + item.count, 0))} />
       <SummaryCard label="Total money withdrawn" value={totals.length ? totals.map((item) => money(item.amount, item.currency)).join(" · ") : "LKR 0.00"} />
       <SummaryCard label="Records shown" value={String(withdrawals.length)} />
@@ -246,7 +246,7 @@ function WithdrawalDetails({ details, onClose, onVoid, onComplete, canApprove }:
   const [note, setNote] = useState(""), [date, setDate] = useState(localDateTimeValue), [saving, setSaving] = useState(false);
   const item = details.withdrawal;
   return <Modal title={item.withdrawal_no} onClose={onClose}>
-    <div className="space-y-5">
+    <div className="pms-card-stack">
       <div className="flex items-center justify-between"><StatusBadge status={item.status} />{canApprove && item.status !== "voided" && <button type="button" onClick={onVoid} className="rounded-md border border-red-500 px-4 py-2 font-semibold text-red-600">{item.status === "pending" ? "Reject Request" : "Void Withdrawal"}</button>}</div>
       {item.status === "pending" ? !item.recipient_user_id ? <p className="rounded-lg border border-amber-300 p-3 text-sm text-amber-700">This older request has no verified recipient. Owner must reject it and a new request must select an Owner or Administrator.</p> : !canApprove ? <p className="rounded-lg border border-line p-3 text-sm text-slate-500">Awaiting Owner approval. This request has not posted a withdrawal.</p> : <form className="space-y-3 rounded-lg border border-line p-4" onSubmit={event => { event.preventDefault(); if (saving) return; setSaving(true); void onComplete(item, note.trim(), date).catch(() => undefined).finally(() => setSaving(false)); }}><p className="text-sm text-slate-500">Approve only after the recipient has actually received this money.</p><Field label="Actual money received"><input type="datetime-local" required value={date} onChange={event => setDate(event.target.value)} className={inputClass} /></Field><Field label="Approval note"><textarea required minLength={5} maxLength={1000} value={note} onChange={event => setNote(event.target.value)} className={inputClass} /></Field><button disabled={saving} className="rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : "Approve and Record"}</button></form> : null}
       {item.approved_by?.name ? <p className="text-sm text-slate-500">Approved by {item.approved_by.name} · {item.approval_note}</p> : null}

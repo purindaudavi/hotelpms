@@ -41,7 +41,7 @@ export function ChannelManagerLogsPage({ propertyId, setToast }: ChannelManagerL
   }
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-white px-4 py-4">
+    <main className="pms-page min-h-[calc(100vh-72px)] bg-white">
       {logs.length === 0 ? (
         <section className="grid min-h-[calc(100vh-130px)] place-items-center text-center text-slate-400">
           <div>

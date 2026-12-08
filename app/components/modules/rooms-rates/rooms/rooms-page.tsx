@@ -269,7 +269,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
         }
       >
         {view === "grid" ? (
-          <div className="grid gap-6 xl:grid-cols-3">
+          <div className="grid pms-card-grid xl:grid-cols-3">
             {filtered.map((type) => (
               <RoomTypeCard key={type.id} roomType={type} onEdit={() => { void refreshCatalog().then(catalog => setEditingRoomType(catalog.roomTypes.find(item => item.id === type.id) ?? type)).catch(error => setToast(getRoomsApiErrorMessage(error))); }} onDisable={() => void disableRoomType(type)} />
             ))}

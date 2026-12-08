@@ -200,7 +200,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
   }
 
   return (
-    <main className="settings-appearance p-4 lg:p-6">
+    <main className="pms-page settings-appearance">
       <section className="rounded-xl border border-line bg-white p-5 shadow-sm lg:p-7">
         <header className="mb-6 flex items-center justify-between gap-4">
           <h1 className="text-3xl font-bold">Property Details</h1>

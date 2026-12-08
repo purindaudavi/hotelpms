@@ -34,9 +34,9 @@ export function DashboardTravelAgents({ data, period, onApplyPeriod }: {
     align="left"
     anchorToPanel
   />;
-  return <div className="space-y-4">
+  return <div className="pms-metric-section">
     <div className="relative flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Travel Agent Reservation Summary</h2><p className="mt-1 text-sm text-slate-500">Room nights, cancellations, no-shows and bookings. Date selection applies to all charts.</p></div>{calendar("Select Travel Agent Summary dates")}</div>
-    <dl aria-label="Travel agent summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+    <dl aria-label="Travel agent summary" className="grid pms-metric-row grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
       <DashboardMetricCard title="Room Nights" value={nights} icon={<BedDouble />}>
         {nights > 0 ? agentCountLabel(agentsWithRoomNights) : "No booked room nights"}
       </DashboardMetricCard>
@@ -50,7 +50,7 @@ export function DashboardTravelAgents({ data, period, onApplyPeriod }: {
         {bookings > 0 ? agentCountLabel(data.agents.length) : "No agent bookings in range"}
       </DashboardMetricCard>
     </dl>
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid pms-card-grid xl:grid-cols-2">
       <DashboardPanel
         title="Agent Booking Status"
         subtitle="Room nights, cancellations and no-shows by agent"

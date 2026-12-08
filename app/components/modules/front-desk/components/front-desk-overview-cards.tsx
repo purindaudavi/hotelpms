@@ -12,7 +12,7 @@ const unit = (count: number, singular: string, plural = singular + "s") => `${co
 
 export function FrontDeskOverviewCards({ overview }: { overview: FrontDeskOverview | null }) {
   const arrivals = overview?.arrivals, checkouts = overview?.checkouts, inHouse = overview?.in_house, rooms = overview?.rooms_ready;
-  return <dl aria-label="Front Desk daily overview" aria-busy={!overview} className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+  return <dl aria-label="Front Desk daily overview" aria-busy={!overview} className="grid pms-metric-row grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
     <DashboardMetricCard title="Arrivals" icon={<LogIn />} value={arrivals ? <>{arrivals.completed}<Suffix>of {arrivals.total} checked in</Suffix></> : "—"}>
       {arrivals ? <><MetricProgress value={arrivals.completed} total={Math.max(arrivals.total, 1)} />{unit(arrivals.guests, "guest")}</> : "Loading arrivals…"}
     </DashboardMetricCard>

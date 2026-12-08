@@ -242,7 +242,7 @@ function ConnectedIbePage({ propertyId, setToast }: IbePageProps) {
 
   if (!workspace) {
     return (
-      <main className="space-y-3 p-6">
+      <main className="pms-page pms-card-stack">
         <h1 className="text-2xl font-semibold">IBE Settings</h1>
         {error ? (
           <>
@@ -832,7 +832,7 @@ function IbeEditor({ propertyId, setToast, settings, setSettings, roomsForRules,
   }
 
   return (
-    <main className="p-4 lg:p-6">
+    <main className="pms-page">
       <fieldset disabled={working || isCompressingBanner || isCompressingLogo} className="min-w-0 space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1062,7 +1062,7 @@ function IbeConfigTab({
             <p className="mt-1 text-sm text-slate-500">{connected
               ? "Choose whether guests can include children when booking online."
               : "Set payment options and child policies for future online bookings."}</p>
-            <div className={connected ? "mt-5 max-w-lg" : "mt-5 grid gap-4 lg:grid-cols-2"}>
+            <div className={connected ? "mt-5 max-w-lg" : "mt-5 grid pms-card-grid lg:grid-cols-2"}>
               {!connected ? (
                 <div className="rounded-lg border border-line bg-slate-50 p-4">
                   <CheckRow label="IBE Active" checked={settings.config.ibeActive} onChange={(checked) => updateConfig("ibeActive", checked)} />
@@ -1663,7 +1663,7 @@ function PromoCodeTab({
       {promoCodes.length === 0 ? (
         <div className="flex min-h-32 items-center justify-center text-base text-slate-500">No promo codes found. Click "Add Promo Code" to create one.</div>
       ) : viewMode === "grid" ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid pms-card-grid md:grid-cols-2 xl:grid-cols-3">
           {promoCodes.map((promo) => (
             <article key={promo.id} className="rounded-lg border border-line bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
@@ -1785,7 +1785,7 @@ function SmartPricingTab({
         <NumberField label="Maximum Rate Guard" value={settings.maxRateGuard} onChange={(value) => updateSmartPricing("maxRateGuard", value)} />
       </div>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
+      <div className="mt-8 grid pms-card-grid md:grid-cols-3">
         <div className="rounded-lg border border-line bg-slate-50 p-4">
           <p className="text-sm font-semibold text-slate-500">Weekend Rule</p>
           <p className="mt-2 text-2xl font-semibold">+{settings.weekendAdjustmentPercent}%</p>

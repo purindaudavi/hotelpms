@@ -128,7 +128,7 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
   }
 
   return (
-    <main className="p-4 lg:p-6">
+    <main className="pms-page">
       <section className="rounded-lg border border-line bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -178,7 +178,7 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
             <span className="inline-flex items-center gap-2"><Loader2 className="h-5 w-5 animate-spin" />Loading report catalog...</span>
           </div>
         ) : (
-          <div className="mt-8 grid gap-5 xl:grid-cols-3">
+          <div className="mt-8 grid pms-card-grid xl:grid-cols-3">
             {groups.map((group) => (
               <section key={group.title} className="rounded-lg border border-line bg-white p-6 shadow-sm">
                 <h3 className="text-xl font-semibold">{group.title}</h3>
@@ -312,7 +312,7 @@ function ReportPreview({ report }: { report: GeneratedReport }) {
       </div>
 
       {Object.keys(report.summary).length ? (
-        <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-5 grid pms-card-grid sm:grid-cols-2 lg:grid-cols-4">
           {Object.entries(report.summary).map(([key, value]) => (
             <div key={key} className="rounded border border-slate-300 bg-slate-50 p-3">
               <p className="text-xs text-slate-500">{readableLabel(key)}</p>

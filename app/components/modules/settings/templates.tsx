@@ -146,7 +146,7 @@ export function SettingsTemplatesPage({ propertyId, setToast }: { propertyId: st
     return <TemplateBuilder initial={editing === "new" ? null : editing} initialCategory={category} defaults={defaults} saving={saving} onCancel={() => setEditing(null)} onSave={saveTemplate} />;
   }
 
-  return <main className="p-4 lg:p-6">
+  return <main className="pms-page">
     <div className="grid gap-6 lg:grid-cols-[230px_1fr]">
       <aside className="border-r border-line pr-4">
         <h2 className="mb-3 font-semibold text-slate-500">Email Category</h2>
@@ -168,7 +168,7 @@ export function SettingsTemplatesPage({ propertyId, setToast }: { propertyId: st
         {!loading && defaultTemplate ? <DefaultPreview template={defaultTemplate} active={useDefaults} /> : null}
         {!loading ? <section className={`mt-5 transition ${useDefaults ? "pointer-events-none select-none opacity-40 grayscale" : ""}`} aria-disabled={useDefaults}>
           {useDefaults ? <p className="mb-3 rounded-md bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-600">Custom templates are disabled while the default-template option is selected.</p> : null}
-          {categoryTemplates.length ? <div className="grid gap-4 md:grid-cols-2">{categoryTemplates.map((template) => <TemplateCard key={template.id} template={template} saving={saving} onUse={() => void useTemplate(template)} onEdit={() => setEditing(template)} />)}</div> : <p className="rounded-lg border border-dashed border-line p-8 text-center text-slate-500">No custom template in this category yet. Create one from the current default, then select it when you are ready to use it.</p>}
+          {categoryTemplates.length ? <div className="grid pms-card-grid md:grid-cols-2">{categoryTemplates.map((template) => <TemplateCard key={template.id} template={template} saving={saving} onUse={() => void useTemplate(template)} onEdit={() => setEditing(template)} />)}</div> : <p className="rounded-lg border border-dashed border-line p-8 text-center text-slate-500">No custom template in this category yet. Create one from the current default, then select it when you are ready to use it.</p>}
         </section> : null}
       </section>
     </div>
@@ -225,7 +225,7 @@ function TemplateBuilder({ initial, initialCategory, defaults, saving, onCancel,
   function drop(event: DragEvent) { event.preventDefault(); try { const data = JSON.parse(event.dataTransfer.getData("text/plain")); if (data.type === "block") addBlock(data.kind, data.label, data.content); if (data.type === "placeholder") insertPlaceholder(data.token); } catch { /* Ignore files and external text. */ } }
   function move(index: number, direction: -1 | 1) { const next = [...blocks]; const target = index + direction; if (target < 0 || target >= next.length) return;[next[index], next[target]] = [next[target], next[index]]; setBlocks(next); }
 
-  return <main className="p-4"><header className="mb-4 flex items-center justify-between border-b border-line pb-4"><button onClick={onCancel} className="inline-flex items-center gap-2 font-semibold"><ArrowLeft className="h-4 w-4" />Back to templates</button><h1 className="text-xl font-semibold">{initial ? "Edit email template" : "Create email template"}</h1><span /></header><div className="grid min-h-[760px] gap-3 xl:grid-cols-[280px_1fr_1fr]">
+  return <main className="pms-page"><header className="mb-4 flex items-center justify-between border-b border-line pb-4"><button onClick={onCancel} className="inline-flex items-center gap-2 font-semibold"><ArrowLeft className="h-4 w-4" />Back to templates</button><h1 className="text-xl font-semibold">{initial ? "Edit email template" : "Create email template"}</h1><span /></header><div className="grid pms-card-grid min-h-[760px] xl:grid-cols-[280px_1fr_1fr]">
     <BlockLibrary addBlock={addBlock} insertPlaceholder={insertPlaceholder} />
     <section className="flex min-h-0 flex-col rounded-lg border border-line">
       <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-2">

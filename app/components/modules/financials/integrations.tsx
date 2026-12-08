@@ -4,7 +4,7 @@ import { Plug } from "lucide-react";
 
 export function IntegrationsPage() {
   return (
-    <main className="space-y-7 p-4 lg:p-6">
+    <main className="pms-page pms-card-stack">
       <section>
         <h2 className="text-2xl font-semibold">Integrations</h2>
         <p className="mt-2 text-lg text-slate-500">Manage and sync data with your connected third-party applications.</p>

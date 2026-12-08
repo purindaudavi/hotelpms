@@ -62,7 +62,7 @@ export function ChannelManagerPullFutureReservationsPage({ propertyId, setToast 
   }
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-white px-6 py-10">
+    <main className="pms-page min-h-[calc(100vh-72px)] bg-white">
       <div className="mx-auto w-full max-w-[1500px]">
         <h1 className="mb-8 text-4xl font-semibold tracking-tight">Reservation Pull Simulator</h1>
 

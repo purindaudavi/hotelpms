@@ -159,7 +159,7 @@ export function ChannelManagerRequestPage({ propertyId, setToast }: {
   const selected = requests.find((request) => request._id === selectedId);
 
   return (
-    <main className="space-y-6 p-4 lg:p-6">
+    <main className="pms-page pms-card-stack">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Channel Manager</p>
@@ -177,7 +177,7 @@ export function ChannelManagerRequestPage({ propertyId, setToast }: {
         <p className="mt-1">Submitting a request stores it for this property and adds it to an internal review queue. Email notification works only if mail settings and a review address are configured. It does not contact the provider, verify credentials, sync rooms, or activate a channel. Do not enter passwords, API keys, or tokens here.</p>
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid pms-card-grid sm:grid-cols-3">
         {[
           ["1", "Submit details", "Provider, property ID, and setup contact"],
           ["2", "Internal review and mapping", "A reviewer can update the status and leave a note"],

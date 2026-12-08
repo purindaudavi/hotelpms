@@ -125,7 +125,7 @@ export function ReservationListView({ tab, reservations, businessDate, onBooking
                 ))}
               </tbody>
             </table>
-          </div> : <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          </div> : <div className="mt-8 grid pms-card-grid md:grid-cols-2 xl:grid-cols-3">
             {visibleRows.map((booking) => (
               <div key={booking.id} className="relative">
                 <button type="button" onClick={() => onBookingSelect(booking)} className="w-full rounded-lg border border-line bg-white p-4 text-left transition hover:border-slate-400 hover:bg-slate-50">

@@ -92,7 +92,7 @@ export function HousekeepingInformationPage({
   }
 
   return (
-    <main className="space-y-5 p-4 lg:p-6">
+    <main className="pms-page pms-card-stack">
       <div>
         <h1 className="text-3xl font-bold text-ink">Housekeeping Information</h1>
         <p className="mt-2 text-slate-500">Plan arrivals, departures and stayover work from Cloud reservations and housekeeping records.</p>
@@ -174,7 +174,7 @@ function InformationContent({ activeTab, rows, view, onView }: {
   if (view === "list") return <ReservationsTable rows={rows} onView={onView} />;
 
   return (
-    <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <section className="grid pms-card-grid sm:grid-cols-2 xl:grid-cols-4">
       {rows.map((reservation) => <ReservationInfoCard key={reservation.id} reservation={reservation} onView={() => onView(reservation)} />)}
     </section>
   );

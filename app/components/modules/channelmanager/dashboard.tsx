@@ -120,7 +120,7 @@ export function ChannelManagerDashboardPage({ propertyId, reservations, roomList
   const occupancyTrend = buildOccupancyTrend(activeReservations, demoMode ? 20 : Math.max(1, roomList.length), 14);
 
   return (
-    <main className="space-y-5 bg-slate-100 p-4 lg:p-6">
+    <main className="pms-page pms-card-stack bg-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Channel Manager Overview</h1>
@@ -171,7 +171,7 @@ export function ChannelManagerDashboardPage({ propertyId, reservations, roomList
       </section>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid pms-card-grid sm:grid-cols-2 xl:grid-cols-4">
         <HealthMetric icon={Link2} label="Active channels" value={demoMode ? "3" : "0"} detail={demoMode ? "All demo channels connected" : "Provider API required"} tone="blue" />
         <HealthMetric icon={CalendarDays} label="Reservations today" value={String(reservationsToday)} detail={demoMode ? "Example bookings" : "From PMS reservations"} tone="emerald" />
         <HealthMetric icon={Database} label="Monthly revenue" value={`${currency} ${formatCompactNumber(monthlyRevenue)}`} detail={currentMonth} tone="violet" />
@@ -181,7 +181,7 @@ export function ChannelManagerDashboardPage({ propertyId, reservations, roomList
       <ChannelConnections demoMode={demoMode} onManage={() => router.push(`/properties/${propertyId}/channel-manager/channels`)} />
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 pms-card-stack">
           <BookingSourcesPanel rows={sourceRows} totalBookings={totalBookings} totalRevenue={totalRevenue}
             currency={currency} demoMode={demoMode} range={range} setRange={setRange} onOpenReport={() => setView("report")} />
           <AvailabilityRateSync currency={currency} dates={syncDates} demoMode={demoMode} startDate={syncStartDate} onStartDateChange={setSyncStartDate} />
@@ -252,7 +252,7 @@ function ChannelsReport({
   }
 
   return (
-    <main className="space-y-6 p-4 lg:p-6">
+    <main className="pms-page pms-card-stack">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold">Channels Report</h2>
@@ -503,7 +503,7 @@ function ChannelConnections({ demoMode, onManage }: { demoMode: boolean; onManag
           Manage channels <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid pms-card-grid md:grid-cols-3">
         {connectionChannels.map((channel, index) => (
           <article key={channel} className="rounded-xl border border-line p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">

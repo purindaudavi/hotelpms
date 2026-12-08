@@ -115,7 +115,7 @@ export function HousekeepingBoardPage({
   }
 
   return (
-    <main className="space-y-5 p-4 lg:p-6">
+    <main className="pms-page pms-card-stack">
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <HkButton onClick={() => void refreshHousekeeping()} disabled={loading || busy}>
@@ -141,7 +141,7 @@ export function HousekeepingBoardPage({
       {activeTab === "Activity" ? (
         <ActivityView activities={activities} />
       ) : (
-        <section className="grid gap-5 xl:grid-cols-4">
+        <section className="grid pms-card-grid xl:grid-cols-4">
           {visibleRooms.length ? (
             visibleRooms.map((room) => (
               <RoomCard key={room.id} room={room} busy={busy || loading} canAssign={canAssign} canRequest={canRequest} assignmentOnly={frontDesk} onRequest={() => setRequestRoom(room)} onAssign={() => setAssignRoom(room)} onStart={() => void startCleaning(room.id, room.code)} onComplete={() => void completeCleaning(room.id, room.code)} />
@@ -282,7 +282,7 @@ function ActivityView({ activities }: { activities: HousekeepingActivity[] }) {
         <input type="date" value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} className="h-12 rounded-md border border-line px-3" />
         <HkButton onClick={() => { setStatusFilter("All statuses"); setActionFilter("All actions"); setAttendantFilter("All attendants"); setRoomFilter(""); setDateFilter(""); }}>Clear filters</HkButton>
       </div>
-      <div className="space-y-4">{filtered.map(job => <ActivityJobCard key={job.id} job={job} />)}</div>
+      <div className="pms-card-stack">{filtered.map(job => <ActivityJobCard key={job.id} job={job} />)}</div>
       {!filtered.length ? (
         <div className="rounded-lg border border-line bg-white p-8 text-center text-slate-500">
           No housekeeping activity matches the current filters.

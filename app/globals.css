@@ -17,6 +17,16 @@
   --pms-control-radius: 8px;
   /* Existing dashboard panels follow the same card setting. */
   --dashboard-card-radius: var(--pms-card-radius);
+  /* Page/card layout spacing. Metric cards keep their 16px desktop inset:
+     16px metric gap + 16px inset on each side = 48px between visible headings.
+     16px metric-to-content gap + 16px bottom inset = 32px below the metric row.
+     Narrow screens retain the existing 12px metric gap and inset. */
+  --pms-metric-gap: 16px;
+  --pms-metric-to-content-gap: 16px;
+  --pms-card-gap-x: 24px;
+  --pms-card-gap-y: 24px;
+  --pms-page-padding: 32px;
+  --pms-page-padding-mobile: 16px; /* Screens narrower than 640px. */
   --property-accent: #3b82f6;
   --reservation-confirmed: #10b981;
   --reservation-tentative: #f59e0b;
@@ -122,6 +132,50 @@ button:disabled {
 
 .dashboard-card {
   border-radius: var(--dashboard-card-radius);
+}
+
+.pms-page {
+  padding: var(--pms-page-padding);
+}
+
+/* Embedded reports use the surrounding page's edge spacing. */
+.pms-page .pms-page {
+  padding: 0;
+}
+
+.pms-card-grid {
+  column-gap: var(--pms-card-gap-x);
+  row-gap: var(--pms-card-gap-y);
+}
+
+.pms-card-stack > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--pms-card-gap-y);
+  margin-bottom: 0;
+}
+
+.pms-metric-section > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--pms-metric-to-content-gap);
+  margin-bottom: 0;
+}
+
+.pms-metric-row {
+  min-width: 0;
+  gap: calc(var(--pms-metric-gap) * 0.75);
+  /* Offset each metric wrapper's inset so the visible heading aligns with page cards. */
+  margin-inline: -0.75rem;
+}
+
+@media (max-width: 639px) {
+  .pms-page {
+    padding: var(--pms-page-padding-mobile);
+  }
+}
+
+@media (min-width: 640px) {
+  .pms-metric-row {
+    gap: var(--pms-metric-gap);
+    margin-inline: -1rem;
+  }
 }
 
 .focus-ring {

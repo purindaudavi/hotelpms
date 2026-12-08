@@ -26,7 +26,7 @@ export function FrontDeskOverviewPage({ propertyId }: { propertyId: string }) {
   const updatedTime = overview ? new Intl.DateTimeFormat("en-GB", {
     timeZone: overview.timezone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
   }).format(new Date(overview.generated_at)) : "";
-  return <main className="space-y-5 p-4 lg:p-6">
+  return <main className="pms-page pms-metric-section">
     <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-bold">Front Desk overview</h1><p className="mt-2 text-sm text-slate-500">Daily operations{overview ? ` · ${overview.as_of} · ${overview.timezone}` : " · Loading…"}</p></div>
       {overview ? <p className="text-xs text-slate-500"><time dateTime={overview.generated_at}>Updated {updatedTime}</time></p> : null}
     </header>

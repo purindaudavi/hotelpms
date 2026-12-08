@@ -130,7 +130,7 @@ export function ChannelManagerRoomRatesPage({ propertyId, setToast }: ChannelMan
   }
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-white px-4 py-4">
+    <main className="pms-page min-h-[calc(100vh-72px)] bg-white">
       <section className="rounded-md border border-line bg-white">
         <div className="flex flex-wrap items-center border-b border-line">
           <label className="relative min-w-[260px] flex-1">

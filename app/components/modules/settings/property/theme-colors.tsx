@@ -80,7 +80,7 @@ export function ThemeTab({ value, setValue, defaults, onSave }: ThemeTabProps) {
       </Section>
 
       <Section title="Reservation Status Colors" subtitle="Use one consistent color for each reservation status throughout the PMS.">
-        <div className="space-y-3">
+        <div className="pms-card-stack">
           {Object.entries(draftColors).map(([status, color]) => (
             <div key={status} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-4">
               <div className="flex items-center gap-3"><span className="h-5 w-5 rounded-full" style={{ background: isHexColor(color) ? color : "transparent" }} /><div><p className="font-semibold">{status}</p><p className="text-sm text-slate-500">{descriptions[status]}</p></div></div>
@@ -92,7 +92,7 @@ export function ThemeTab({ value, setValue, defaults, onSave }: ThemeTabProps) {
       </Section>
 
       <Section title="Front Desk Room Status Colors" subtitle="Customize the indicator beside each room number. It shows the room's current status, regardless of the dates displayed in the grid.">
-        <div className="space-y-3">
+        <div className="pms-card-stack">
           {roomStatusOptions.map(({ key, label, description }) => (
             <div key={key} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-4">
               <div className="flex items-center gap-3">

@@ -288,7 +288,7 @@ export function RoomNightsByCountryMap({ data }: { data: RoomNightGroup[] }) {
   }
 
   return (
-    <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid pms-card-grid p-3 sm:grid-cols-2 xl:grid-cols-3">
       {data.map((item) => (
         <div
           key={item.label}

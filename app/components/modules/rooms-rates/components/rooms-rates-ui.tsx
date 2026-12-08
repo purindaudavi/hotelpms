@@ -4,7 +4,7 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react
 import { Search, X } from "lucide-react";
 
 export function RoomsRatesFrame({ children }: { children: ReactNode }) {
-  return <main className="space-y-4 p-4 lg:p-6">{children}</main>;
+  return <main className="pms-page pms-card-stack">{children}</main>;
 }
 
 export function Panel({

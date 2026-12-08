@@ -14,14 +14,14 @@ export function DashboardTravelAgents() {
         <DateRangePill label="Jun 01, 2026 - Jun 30, 2026" />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-4">
+      <div className="grid pms-card-grid xl:grid-cols-4">
         <TravelAgentStatusCard title="Room Nights" value="24" change="85.7%" tone="blue" icon={<BedDouble className="h-5 w-5" />} />
         <TravelAgentStatusCard title="Cancelled" value="4" change="14.3%" tone="red" icon={<X className="h-5 w-5" />} />
         <TravelAgentStatusCard title="No Show" value="0" change="0.0%" tone="purple" icon={<Users className="h-5 w-5" />} />
         <TravelAgentStatusCard title="New Bookings" value="36" change="100.0%" tone="green" icon={<CalendarDays className="h-5 w-5" />} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid pms-card-grid xl:grid-cols-2">
         <DashboardPanel
           title="Agent Booking Status"
           subtitle="Room nights, cancellations, and no-shows by agent (Top 10)"
@@ -34,7 +34,7 @@ export function DashboardTravelAgents() {
         </DashboardPanel>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid pms-card-grid xl:grid-cols-2">
         <DashboardPanel title="Meal Plan Distribution" subtitle="Room nights by meal plan type" action={<DateRangePill label="Jun 01, 2026 - Jun 30, 2026" />}>
           <MealPlanDistributionChart />
         </DashboardPanel>

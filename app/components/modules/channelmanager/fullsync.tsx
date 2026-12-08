@@ -122,7 +122,7 @@ export function ChannelManagerFullSyncPage({ propertyId, setToast }: ChannelMana
   }
 
   return (
-    <main className="grid min-h-[calc(100vh-72px)] place-items-center bg-white px-4 py-4">
+    <main className="pms-page grid min-h-[calc(100vh-72px)] place-items-center bg-white">
       <section className="w-full max-w-xl rounded-lg border border-line bg-white p-8 shadow-sm">
         <div className="mb-6 flex items-center gap-3">
           <CalendarDays className="h-6 w-6 text-slate-500" />

@@ -81,7 +81,7 @@ export function ChannelManagerMessagePage({ propertyId, setToast }: ChannelManag
 
   if (!chatInstalled) {
     return (
-      <main className="grid min-h-[calc(100vh-72px)] place-items-center bg-white px-4 py-4 text-center text-slate-400">
+      <main className="pms-page grid min-h-[calc(100vh-72px)] place-items-center bg-white text-center text-slate-400">
         <div>
           <div className="relative mx-auto mb-6 grid h-44 w-44 place-items-center rounded-full bg-slate-50">
             <ClipboardList className="h-24 w-24 text-slate-300" />
@@ -101,7 +101,7 @@ export function ChannelManagerMessagePage({ propertyId, setToast }: ChannelManag
   }
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-white px-4 py-4">
+    <main className="pms-page min-h-[calc(100vh-72px)] bg-white">
       <section className="rounded-md border border-line bg-white">
         <div className="flex flex-wrap items-center border-b border-line">
           <label className="relative min-w-[260px] flex-1">

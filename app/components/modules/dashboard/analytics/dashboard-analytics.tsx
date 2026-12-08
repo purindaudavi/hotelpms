@@ -16,7 +16,7 @@ export function DashboardAnalytics() {
           <option>Yearly</option>
         </select>
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid pms-card-grid xl:grid-cols-2">
         <ProfitLossAnalyticsCard />
         <AnalyticsCard title="Revenue Breakdown" subtitle="Revenue by department">
           <PieMetricChart

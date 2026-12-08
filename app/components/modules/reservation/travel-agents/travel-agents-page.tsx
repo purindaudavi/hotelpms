@@ -95,8 +95,8 @@ export function TravelAgentsPage({ propertyId, setToast }: ReservationModuleProp
   return (
     <ReservationPageFrame>
       {loadError ? <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{loadError}</div> : null}
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
-        <div className="min-w-0 space-y-5">
+      <div className="grid pms-card-grid min-w-0 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
+        <div className="min-w-0 pms-card-stack">
           <Panel
             title="Travel Agent Performance"
             className="min-w-0 overflow-hidden"

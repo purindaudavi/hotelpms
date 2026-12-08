@@ -101,7 +101,7 @@ export function ChannelManagerBookingsPage({ propertyId, setToast }: { propertyI
     setToast("Current page of imported bookings exported");
   }
 
-  return <main className="min-h-[calc(100vh-72px)] bg-white px-4 py-4">
+  return <main className="pms-page min-h-[calc(100vh-72px)] bg-white">
     <section className="rounded-md border border-line bg-white">
       <div className="border-b border-line px-5 py-4"><h1 className="text-xl font-semibold">Channel Bookings</h1><p className="mt-1 text-sm text-slate-500">Imported reservations saved in this property’s PMS database. No browser-local sample bookings are shown.</p></div>
       <div className="flex flex-wrap items-center border-b border-line">

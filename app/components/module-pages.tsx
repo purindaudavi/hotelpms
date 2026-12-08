@@ -100,7 +100,7 @@ import { FinanceWorkspacePage } from "@/app/components/modules/finance/finance-w
 export function ModuleContent(props: ModuleProps) {
   const path = props.activePath;
   const access = usePropertyAccess();
-  if (!canOpenPropertyPage(access.role, access.permissions, path)) return <main className="space-y-3 p-6"><h1 className="text-2xl font-semibold">Access restricted</h1><p className="text-slate-500">Your property role does not allow this page. Ask an owner or administrator if you need different access.</p><a href={`/properties/${props.propertyId}/${["housekeeping", "finance"].includes(access.role || "") ? "dashboard" : "front-desk"}`} className="inline-block text-sm font-semibold text-blue-600">{access.role === "finance" ? "Open Finance overview" : access.role === "housekeeping" ? "Open my housekeeping tasks" : "Open Front Desk"}</a></main>;
+  if (!canOpenPropertyPage(access.role, access.permissions, path)) return <main className="pms-page pms-card-stack"><h1 className="text-2xl font-semibold">Access restricted</h1><p className="text-slate-500">Your property role does not allow this page. Ask an owner or administrator if you need different access.</p><a href={`/properties/${props.propertyId}/${["housekeeping", "finance"].includes(access.role || "") ? "dashboard" : "front-desk"}`} className="inline-block text-sm font-semibold text-blue-600">{access.role === "finance" ? "Open Finance overview" : access.role === "housekeeping" ? "Open my housekeeping tasks" : "Open Front Desk"}</a></main>;
   if (access.role === "housekeeping" && path !== "money-requests") return <HousekeepingWorkPage propertyId={props.propertyId} dashboard={path === "dashboard"} />;
   if (access.role === "finance" && (["dashboard"].includes(path) || path.startsWith("reservation/"))) return <FinanceWorkspacePage key={path} propertyId={props.propertyId} activePath={path} />;
   if (access.role === "front_desk" && ["dashboard", "rooms-rates/rooms", "rooms-rates/rates", "reservation/travel-agents"].includes(path)) return <FrontDeskReferencePage {...props} />;
@@ -123,7 +123,7 @@ export function ModuleContent(props: ModuleProps) {
 }
 
 function Page({ children }: { children: React.ReactNode }) {
-  return <main className="space-y-4 p-4 lg:p-6">{children}</main>;
+  return <main className="pms-page pms-card-stack">{children}</main>;
 }
 
 function Panel({
@@ -654,7 +654,7 @@ function HousekeepingBoardPage({ propertyId, roomList, setRoomList, setToast }: 
         <SearchBox value="" onChange={() => undefined} placeholder="Search by room code / type / attendant" />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-4">
+      <div className="grid pms-card-grid xl:grid-cols-4">
         {filtered.map((room) => (
           <section key={room.id} className={`rounded-lg border bg-white p-4 shadow-sm ${housekeepingClass[room.housekeeping]}`}>
             <div className="mb-3 flex items-start justify-between gap-3">
@@ -787,7 +787,7 @@ function ProfitLossPage({ transactions }: ModuleProps) {
   const expenses = 61200;
   return (
     <Page>
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid pms-card-grid xl:grid-cols-3">
         <MetricCard title="Income" value={currency(income)} detail="Posted revenue" tone="emerald" icon={<TrendingIcon />} />
         <MetricCard title="Expenses" value={currency(expenses)} detail="Operating costs" tone="orange" icon={<CreditCard />} />
         <MetricCard title="Net Profit" value={currency(income - expenses)} detail="Before tax" tone="blue" icon={<BarChart3 />} />
@@ -815,7 +815,7 @@ function FinancialIntegrationsPage({ setToast }: { setToast: (message: string) =
   const cards = ["Payment Gateway", "Accounting Export", "Bank Reconciliation", "Tax Register"];
   return (
     <Page>
-      <div className="grid gap-4 xl:grid-cols-4">
+      <div className="grid pms-card-grid xl:grid-cols-4">
         {cards.map((card, index) => (
           <section key={card} className="rounded-lg border border-line bg-white p-5 shadow-sm">
             <PlugIcon />
@@ -858,7 +858,7 @@ function ReportsPage({ setToast }: ModuleProps) {
           Generate
         </ToolbarButton>
       </div>
-      <div className="grid gap-4 xl:grid-cols-4">
+      <div className="grid pms-card-grid xl:grid-cols-4">
         {reports.map((report) => (
           <section key={report} className="rounded-lg border border-line bg-white p-5 shadow-sm">
             <Database className="h-8 w-8 text-ocean" />
@@ -900,7 +900,7 @@ function ChannelDashboardPage() {
   const totalBookings = channels.reduce((sum, channel) => sum + channel.bookings, 0);
   return (
     <Page>
-      <div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
+      <div className="grid pms-card-grid xl:grid-cols-[0.9fr_1.1fr]">
         <Panel title="Booking Sources">
           <div className="grid gap-4 md:grid-cols-[180px_1fr]">
             <div className="grid h-40 w-40 place-items-center rounded-full border-[14px] border-amber border-b-slate-800 text-center">
