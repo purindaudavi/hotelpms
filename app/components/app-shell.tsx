@@ -264,8 +264,8 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
       <aside
         id="workspace-sidebar"
         data-collapsed={sidebarCollapsed}
-        className={`app-sidebar fixed inset-y-0 left-0 z-40 flex w-[292px] flex-col border-r border-line bg-[#f4f8fe] transition-[width,transform] duration-200 lg:translate-x-0 ${
-          sidebarCollapsed ? "lg:w-[100px]" : "lg:w-[292px]"
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r border-line bg-[#f4f8fe] transition-[width,transform] duration-200 lg:translate-x-0 ${
+          sidebarCollapsed ? "lg:w-[100px]" : "lg:w-[256px]"
         } ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
@@ -295,7 +295,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                   onClick={closeSidebarForNavigation}
                   title={sidebarCollapsed ? group.title : undefined}
                   className={`mb-1 flex h-10 items-center gap-3 rounded-md px-3 text-sm transition ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${
-                    active ? "property-accent-soft property-accent-text font-semibold" : "text-slate-600 hover:bg-white"
+                    active ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item text-slate-600 hover:bg-white"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -318,7 +318,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                   title={sidebarCollapsed ? group.title : undefined}
                   aria-label={sidebarCollapsed ? `${isExpanded ? "Close" : "Open"} ${group.title} submenu` : undefined}
                   className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm transition ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${
-                    active ? "property-accent-soft property-accent-text font-semibold" : "text-slate-600 hover:bg-white"
+                    active ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item text-slate-600 hover:bg-white"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -337,7 +337,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                           onClick={closeSidebarForNavigation}
                           title={sidebarCollapsed ? item.title : undefined}
                           className={`sidebar-submenu-link mb-1 flex h-9 items-center gap-3 rounded-md px-3 text-sm transition ${
-                            childActive ? "property-accent-soft property-accent-text font-semibold" : "text-slate-600 hover:bg-white"
+                            childActive ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item text-slate-600 hover:bg-white"
                           }`}
                         >
                           <ChildIcon className="h-4 w-4 shrink-0" />
@@ -382,7 +382,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
         accessibleModules={visibleNavigation.map((group) => group.title)}
       />
 
-      <div className={`min-w-0 transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-[100px]" : "lg:pl-[292px]"}`}>
+      <div className={`min-w-0 transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-[100px]" : "lg:pl-[256px]"}`}>
         <header className="app-header sticky top-0 z-20 flex h-[80px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
