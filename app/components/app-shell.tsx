@@ -413,12 +413,12 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
       />
 
       <div className={`min-w-0 transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-[100px]" : "lg:pl-[256px]"}`}>
-        <header className="app-header sticky top-0 z-20 flex h-[80px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur lg:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="app-header sticky top-0 z-20 flex h-[80px] items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur lg:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen((value) => !value)}
-              className="grid h-9 w-9 place-items-center rounded-md border border-line bg-white text-slate-700 hover:bg-slate-50 lg:hidden"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-line bg-white text-slate-700 hover:bg-slate-50 lg:hidden"
               aria-label={sidebarOpen ? "Close sidebar" : "Open sidebar"}
               aria-controls="workspace-sidebar"
               aria-expanded={sidebarOpen}
@@ -432,7 +432,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                 else setCollapsedExpanded(new Set(expanded));
                 setSidebarCollapsed((value) => !value);
               }}
-              className="hidden h-9 w-9 place-items-center rounded-md border border-line bg-white text-slate-700 hover:bg-slate-50 lg:grid"
+              className="hidden h-9 w-9 shrink-0 place-items-center rounded-md border border-line bg-white text-slate-700 hover:bg-slate-50 lg:grid"
               aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-controls="workspace-sidebar"
               aria-expanded={!sidebarCollapsed}
@@ -440,12 +440,12 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
             >
               {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             </button>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="truncate text-xl font-semibold lg:text-2xl">{pageTitle}</h1>
-              <div className="group relative mt-1 flex items-center gap-2">
-                <span className="property-accent-soft property-accent-text inline-flex max-w-[min(55vw,420px)] items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold uppercase">
-                  <BrandLogo logoUrl={propertyBrand.logoUrl} hotelName={propertyBrand.hotelName} className="h-4 w-4 rounded-sm" />
-                  <span className="truncate">{propertyBrand.hotelName}</span>
+              <div className="group relative mt-1 flex min-w-0 items-center gap-2">
+                <span title={propertyBrand.hotelName} className="property-accent-soft property-accent-text inline-flex min-w-0 max-w-full items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold uppercase sm:max-w-[420px]">
+                  <BrandLogo logoUrl={propertyBrand.logoUrl} hotelName={propertyBrand.hotelName} className="h-4 w-4 shrink-0 rounded-sm" />
+                  <span className="min-w-0 truncate">{propertyBrand.hotelName}</span>
                 </span>
                 <span className="pointer-events-none absolute left-full z-30 ml-2 hidden whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-xs text-white opacity-0 shadow transition-opacity group-hover:opacity-100 sm:inline" role="status">
                   Data: {dataSource}
@@ -454,7 +454,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <div className="hidden items-center gap-2 px-2 text-sm text-slate-600 md:flex">
               
               <span>  {dateLabel(property.systemDate)}</span>

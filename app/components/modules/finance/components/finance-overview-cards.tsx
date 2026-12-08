@@ -1,5 +1,6 @@
 import { Banknote, CreditCard, ReceiptText, RotateCcw, ShoppingBag, Wallet } from "lucide-react";
 import { DashboardMetricCard } from "../../dashboard/components/dashboard-controls";
+import { MetricMoney } from "../../dashboard/components/dashboard-metric-details";
 
 export type FinanceOverviewRow = {
   currency: string;
@@ -26,7 +27,7 @@ export function FinanceOverviewCards({ row }: { row: FinanceOverviewRow }) {
       key={key}
       title={title}
       icon={<Icon />}
-      value={`${row.currency} ${row[key].toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+      value={<MetricMoney currency={row.currency} amount={row[key].toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />}
     >{detail}</DashboardMetricCard>)}
   </dl>;
 }

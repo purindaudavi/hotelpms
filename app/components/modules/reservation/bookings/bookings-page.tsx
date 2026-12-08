@@ -257,9 +257,9 @@ function BookingStatus({ booking, businessDate, alert }: { booking: Reservation;
   return <div className="flex flex-col items-start gap-1.5">
     <div className="relative inline-flex">
       <StatusPill status={booking.status} />
-      <OnlinePaymentNotice booking={booking} />
       <CheckoutAlertIndicator alert={alert} className="absolute -right-2 -top-1.5" />
     </div>
+    <OnlinePaymentNotice booking={booking} />
     {daysOverdue > 0 ? <span
       className="inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800"
       title={`Arrival was due ${booking.checkIn}. ${daysOverdue} ${daysOverdue === 1 ? "day" : "days"} overdue as of business date ${businessDate}. Review the reservation and update its dates or mark No Show if the guest did not arrive.`}

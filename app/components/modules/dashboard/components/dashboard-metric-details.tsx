@@ -21,6 +21,10 @@ export function MetricProgress({ value, total }: { value: number; total: number 
   );
 }
 
+export function MetricMoney({ currency, amount }: { currency: string; amount: string }) {
+  return <><span className="text-xs tracking-normal sm:text-base">{currency}</span> {amount}</>;
+}
+
 export function RevenueMetricCard({ title, currency, revenue, fallbackValue, fallbackDetail }: {
   title: string;
   currency: string;
@@ -32,7 +36,7 @@ export function RevenueMetricCard({ title, currency, revenue, fallbackValue, fal
   return (
     <DashboardMetricCard
       title={title}
-      value={currency + " " + amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}
+      value={<MetricMoney currency={currency} amount={amount.toLocaleString("en-US", { maximumFractionDigits: 2 })} />}
       icon={<CreditCard />}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">

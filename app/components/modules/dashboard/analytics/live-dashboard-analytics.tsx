@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { Banknote, BedDouble, CalendarRange, Clock } from "lucide-react";
 import { Area, Bar, ComposedChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardMetricCard, SegmentedControl } from "../components/dashboard-controls";
+import { MetricMoney } from "../components/dashboard-metric-details";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { PieChartLayout } from "../components/pie-chart-layout";
@@ -45,10 +46,10 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
       <DashboardMetricCard title="Average booking lead time" value={formatBookingDuration(stayMetrics?.average_lead_days, "day")} icon={<Clock />}>
         Days before check-in · {arrivalMonth}
       </DashboardMetricCard>
-      <DashboardMetricCard title="ADR" value={money(latest?.adr ?? 0, currency)} icon={<BedDouble />}>
+      <DashboardMetricCard title="ADR" value={<MetricMoney currency={currency} amount={formatAmount(latest?.adr ?? 0)} />} icon={<BedDouble />}>
         Average daily rate
       </DashboardMetricCard>
-      <DashboardMetricCard title="RevPAR" value={money(latest?.revpar ?? 0, currency)} icon={<Banknote />}>
+      <DashboardMetricCard title="RevPAR" value={<MetricMoney currency={currency} amount={formatAmount(latest?.revpar ?? 0)} />} icon={<Banknote />}>
         Revenue per available room night
       </DashboardMetricCard>
     </dl>
@@ -239,6 +240,7 @@ function formatBookingDuration(value: number | null | undefined, unit: "night" |
   return value.toLocaleString("en-LK", { maximumFractionDigits: 2 }) + " " + (value === 1 ? unit : unit + "s");
 }
 
-function money(value: number, currency: string) { return `${currency} ${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`; }
+function formatAmount(value: number) { return value.toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+function money(value: number, currency: string) { return `${currency} ${formatAmount(value)}`; }
 function formatMonth(value: string) { return new Intl.DateTimeFormat("en-LK", { month: "short", year: "2-digit", timeZone: "UTC" }).format(new Date(`${value}-01T00:00:00Z`)); }
 function readable(value: string) { return value.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" "); }
