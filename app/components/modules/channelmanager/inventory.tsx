@@ -259,7 +259,7 @@ export function ChannelManagerInventoryPage({ propertyId, setToast }: ChannelMan
               <ChevronDown className="h-4 w-4" />
             </ToolbarButton>
             {actionsOpen ? (
-              <div className="absolute right-0 top-12 z-20 w-52 rounded-md border border-line bg-white py-2 shadow-xl">
+              <div className="absolute right-0 top-12 z-20 w-52 rounded-control border border-line bg-white py-2 shadow-xl">
                 <ActionMenuItem
                   icon={<SlidersHorizontal className="h-4 w-4" />}
                   onClick={() => {
@@ -325,7 +325,7 @@ export function ChannelManagerInventoryPage({ propertyId, setToast }: ChannelMan
                   <CalendarDays className="h-5 w-5 text-blue-500" />
                 </button>
                 {calendarOpen ? (
-                  <div className="absolute left-1/2 top-12 z-20 w-72 -translate-x-1/2 rounded-md border border-line bg-white p-4 text-left shadow-xl">
+                  <div className="absolute left-1/2 top-12 z-20 w-72 -translate-x-1/2 rounded-control border border-line bg-white p-4 text-left shadow-xl">
                     <label className="block text-sm font-semibold text-slate-600">
                       Starting date
                       <input

@@ -5,6 +5,18 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // globals.css owns the values. Existing rounded classes follow the shared
+      // card radius, or the control radius inherited by buttons and form fields.
+      borderRadius: {
+        DEFAULT: "var(--pms-component-radius, var(--pms-card-radius))",
+        md: "var(--pms-component-radius, var(--pms-card-radius))",
+        lg: "var(--pms-component-radius, var(--pms-card-radius))",
+        xl: "var(--pms-component-radius, var(--pms-card-radius))",
+        "2xl": "var(--pms-component-radius, var(--pms-card-radius))",
+        "3xl": "var(--pms-component-radius, var(--pms-card-radius))",
+        card: "var(--pms-card-radius)",
+        control: "var(--pms-control-radius)"
+      },
       colors: {
         ink: "rgb(var(--theme-ink-rgb) / <alpha-value>)",
         mist: "rgb(var(--theme-mist-rgb) / <alpha-value>)",

@@ -1208,7 +1208,7 @@ function LivePreview({
               <PreviewItem label="Who" value="2 guests" />
               <PreviewItem label="Meal Plan" value="All Meal Plans" />
               <PreviewItem label="Residency" value="Non-Resident" />
-              {onPreviewRate ? <button type="button" onClick={onPreviewRate} className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink">Preview rates</button> : null}
+              {onPreviewRate ? <button type="button" onClick={onPreviewRate} className="rounded-control border border-line px-4 py-2 text-sm font-semibold text-ink">Preview rates</button> : null}
             </div>
           </div>
         </div>

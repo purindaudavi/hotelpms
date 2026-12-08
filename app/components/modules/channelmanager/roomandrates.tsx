@@ -247,7 +247,7 @@ function FragmentRow({
     <>
       <tr className="border-b border-line">
         <td className="px-5 py-5">
-          <button type="button" onClick={onToggleExpand} className="grid h-5 w-5 place-items-center rounded-sm border border-line text-lg leading-none hover:bg-slate-50" aria-label="Expand room details">
+          <button type="button" onClick={onToggleExpand} className="grid h-5 w-5 place-items-center rounded-control border border-line text-lg leading-none hover:bg-slate-50" aria-label="Expand room details">
             {expanded ? "-" : "+"}
           </button>
         </td>
@@ -260,7 +260,7 @@ function FragmentRow({
             <ChevronDown className="h-4 w-4" />
           </button>
           {actionsOpen ? (
-            <div className="absolute right-5 top-12 z-20 w-40 overflow-hidden rounded-sm border border-line bg-white text-left shadow-xl">
+            <div className="absolute right-5 top-12 z-20 w-40 overflow-hidden rounded-control border border-line bg-white text-left shadow-xl">
               <ActionButton onClick={onView} icon={<Eye className="h-4 w-4" />}>
                 View
               </ActionButton>
@@ -444,7 +444,7 @@ function RoomDrawer({
                         type="button"
                         disabled={readOnly}
                         onClick={() => toggleFacility(facility)}
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                        className={`rounded-control border px-3 py-1 text-xs font-semibold ${
                           form.facilities.includes(facility) ? "border-blue-400 bg-blue-50 text-blue-600" : "border-line bg-white text-slate-600"
                         } disabled:cursor-default`}
                       >

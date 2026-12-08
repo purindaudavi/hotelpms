@@ -30,7 +30,7 @@ export function DashboardOverview({
 
       <div className="grid gap-4 xl:grid-cols-[1.6fr_0.9fr]">
         <DashboardPanel
-          className="flex min-w-0 flex-col !rounded-2xl [&>div:first-child]:border-transparent"
+          className="flex min-w-0 flex-col [&>div:first-child]:border-transparent"
           bodyClassName="flex flex-1 flex-col"
           title="Occupancy Trends"
           subtitle="Daily room demand for the selected date range"

@@ -338,7 +338,7 @@ export function SourceInspector() {
           pointerEvents: "none",
           overflow: "hidden",
           padding: "7px 10px",
-          borderRadius: 7,
+          borderRadius: "var(--pms-card-radius)",
           background: INSPECTOR_COLOR,
           color: "#fff",
           boxShadow: "0 8px 24px rgba(15, 23, 42, 0.26)",
@@ -356,7 +356,7 @@ export function SourceInspector() {
           style={{ position: "fixed", right: 18, bottom: 18, zIndex: 2147483646, display: "flex", alignItems: "center", gap: 8, color: "#f8fafc", fontFamily: "Arial, sans-serif" }}
         >
           {(cssSelection || notice) && (
-            <div role="dialog" aria-label="Global CSS source rules" style={{ position: "absolute", right: 0, bottom: 52, width: "min(460px, calc(100vw - 36px))", maxHeight: "min(480px, calc(100vh - 100px))", overflowY: "auto", padding: 16, borderRadius: 12, background: "#0f172a", color: "#f8fafc", border: "1px solid #475569", boxShadow: "0 12px 40px #0005", fontSize: 12 }}>
+            <div role="dialog" aria-label="Global CSS source rules" style={{ position: "absolute", right: 0, bottom: 52, width: "min(460px, calc(100vw - 36px))", maxHeight: "min(480px, calc(100vh - 100px))", overflowY: "auto", padding: 16, borderRadius: "var(--pms-card-radius)", background: "#0f172a", color: "#f8fafc", border: "1px solid #475569", boxShadow: "0 12px 40px #0005", fontSize: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                 <strong>Global CSS source · {cssSelection?.matches.length ?? 0} rules</strong>
                 <button type="button" aria-label="Close source rules" onClick={() => { cssRequestRef.current += 1; setCssSelection(null); setNotice(""); }} style={{ background: "transparent", color: "#fff", border: 0, padding: 6, cursor: "pointer" }}>✕</button>
@@ -365,7 +365,7 @@ export function SourceInspector() {
               {cssSelection?.matches.map((rule) => (
                 <button key={`${rule.line}:${rule.column}`} type="button" onClick={() => {
                   void openInEditor({ filePath: cssSelection.filePath, line: rule.line, column: rule.column }).catch(() => setNotice("Editor bridge unavailable. Start the dev server with NEXT_PUBLIC_SOURCE_INSPECTOR=1."));
-                }} style={{ display: "block", textAlign: "left", width: "100%", marginTop: 8, padding: 10, border: "1px solid #475569", borderRadius: 7, background: "#1e293b", color: "#f8fafc", cursor: "pointer", overflowWrap: "anywhere" }}>
+                }} style={{ display: "block", textAlign: "left", width: "100%", marginTop: 8, padding: 10, border: "1px solid #475569", borderRadius: "var(--pms-control-radius)", background: "#1e293b", color: "#f8fafc", cursor: "pointer", overflowWrap: "anywhere" }}>
                   <strong style={{ display: "block", color: "#93c5fd" }}>{rule.selector}</strong>
                   <span style={{ display: "block", marginTop: 4 }}>globals.css:{rule.line} · {rule.ancestor ? `ancestor <${rule.ancestor}>` : "selected element"}</span>
                   {rule.conditions.length > 0 && <span style={{ display: "block", marginTop: 4, color: "#cbd5e1" }}>{rule.conditions.map((condition) => `@${condition.name} ${condition.value}`).join(" · ")}</span>}
@@ -374,7 +374,7 @@ export function SourceInspector() {
               ))}
             </div>
           )}
-          <button type="button" onClick={toggleMode} title="Switch source mode (Ctrl + Alt + ,)" aria-label={`Source mode: ${mode === "page" ? "Page" : "Global CSS"}. Click to switch.`} style={{ border: "1px solid #475569", borderRadius: 20, padding: "8px 12px", background: "#0f172a", color: "#f8fafc", fontSize: 12, cursor: "pointer" }}>
+          <button type="button" onClick={toggleMode} title="Switch source mode (Ctrl + Alt + ,)" aria-label={`Source mode: ${mode === "page" ? "Page" : "Global CSS"}. Click to switch.`} style={{ border: "1px solid #475569", borderRadius: "var(--pms-control-radius)", padding: "8px 12px", background: "#0f172a", color: "#f8fafc", fontSize: 12, cursor: "pointer" }}>
             {mode === "page" ? "Page" : "Global CSS"}
           </button>
           <button

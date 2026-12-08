@@ -47,7 +47,7 @@ export function Gauge({ label, value, bookedRoomNights, totalRoomNights }: {
       : { label: "High Occupancy", color: "#4db08b", Icon: TrendingUp };
 
   return (
-    <div className="min-w-0 rounded-lg bg-slate-50 p-2 sm:p-4">
+    <div className="dashboard-card min-w-0 bg-slate-50 p-2 sm:p-4">
       <div className="mb-2 flex min-h-12 flex-col items-start gap-1 sm:min-h-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
         <p className="text-xs font-semibold text-slate-700 sm:text-base">{label}</p>
         <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white px-1.5 py-1 text-[11px] font-semibold leading-tight text-slate-600 shadow-sm sm:px-3 sm:text-xs" title="Below 50%: Needs Attention; 50–79.9%: On Track; 80% and above: High Occupancy. Based on existing bookings.">
@@ -292,7 +292,7 @@ export function RoomNightsByCountryMap({ data }: { data: RoomNightGroup[] }) {
       {data.map((item) => (
         <div
           key={item.label}
-          className="rounded-lg border border-line bg-slate-50 p-4"
+          className="dashboard-card border border-line bg-slate-50 p-4"
         >
           <div className="flex justify-between gap-3">
             <b>{item.label}</b>

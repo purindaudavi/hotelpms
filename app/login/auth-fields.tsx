@@ -20,7 +20,7 @@ export const authLabelClass = "mb-2 block text-sm font-medium text-[#0f1b2d] dar
 export const authHintClass = "text-sm leading-relaxed text-[#667085] dark:text-[#8494a9]";
 
 const inputShellClass =
-  "flex h-12 items-center rounded-lg border border-[#d0d5dd] bg-[#fff] px-4 transition-[border-color,box-shadow] duration-150 focus-within:border-[#0868ef] focus-within:ring-4 focus-within:ring-[#0868ef]/15 dark:border-[#2a3d55] dark:bg-[#12233a] dark:focus-within:border-[#6aa5ff]";
+  "flex h-12 items-center rounded-control border border-[#d0d5dd] bg-[#fff] px-4 transition-[border-color,box-shadow] duration-150 focus-within:border-[#0868ef] focus-within:ring-4 focus-within:ring-[#0868ef]/15 dark:border-[#2a3d55] dark:bg-[#12233a] dark:focus-within:border-[#6aa5ff]";
 const inputClass =
   "h-full min-w-0 flex-1 bg-transparent text-[15px] text-[#0f1b2d] outline-none placeholder:text-[#98a2b3] dark:text-[#eef2f7]";
 const inputIconClass = "mr-3 size-[18px] shrink-0 text-[#98a2b3] dark:text-[#66768c]";

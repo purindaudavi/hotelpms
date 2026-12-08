@@ -103,7 +103,7 @@ export function DateRangePill({
       </button>
 
       {open ? (
-        <div ref={popoverRef} id={`${id}-popover`} role="dialog" aria-label={ariaLabel} style={{ transform: `translateX(${popoverShift}px)` }} className={`absolute z-30 mt-2 w-72 rounded-lg border border-line bg-white p-4 shadow-panel ${popoverPosition}`}>
+        <div ref={popoverRef} id={`${id}-popover`} role="dialog" aria-label={ariaLabel} style={{ transform: `translateX(${popoverShift}px)` }} className={`absolute z-30 mt-2 w-72 rounded-control border border-line bg-white p-4 shadow-panel ${popoverPosition}`}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs font-semibold text-slate-600">
               From

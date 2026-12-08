@@ -35,9 +35,9 @@ export function FinanceWorkspacePage({ propertyId, activePath }: Props) {
   return <main className="space-y-5 p-4 lg:p-6"><header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className={`text-3xl ${billingMode ? "font-semibold" : "font-bold"}`}>{billingMode ? "Reservation billing" : "Finance overview"}</h1><p className="mt-2 text-sm text-slate-500">{billingMode ? "Read-only stay details for invoicing and payment follow-up." : "Payments, balances and pending items."}</p></div>{billingMode ? <button disabled={loading} onClick={() => void refresh()} className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-3 text-sm font-semibold disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</button> : null}</header>
     {!billingMode ? <section aria-label="Finance overview controls" className="relative flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {rows.length > 1 ? <label className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-white pl-3 text-xs text-slate-500">
+        {rows.length > 1 ? <label className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-white pl-3 text-xs text-slate-500">
           <span>Currency</span><span className="relative">
-            <select aria-label="Display currency" value={currentRow?.currency || ""} onChange={event => setSelectedCurrency(event.target.value)} className="h-9 appearance-none rounded-r-md bg-transparent pl-1 pr-7 text-sm font-medium text-ink focus-ring">
+            <select aria-label="Display currency" value={currentRow?.currency || ""} onChange={event => setSelectedCurrency(event.target.value)} className="h-9 appearance-none rounded-none rounded-r-control bg-transparent pl-1 pr-7 text-sm font-medium text-ink focus-ring">
               {rows.map(row => <option key={row.currency} value={row.currency}>{row.currency}</option>)}
             </select>
             <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2" />

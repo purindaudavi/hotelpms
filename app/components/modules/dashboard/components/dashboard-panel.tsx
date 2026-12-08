@@ -16,7 +16,7 @@ export function DashboardPanel({
   bodyClassName?: string;
 }) {
   return (
-    <section className={`min-w-0 rounded-lg border border-line bg-white shadow-sm ${className}`}>
+    <section className={`dashboard-card min-w-0 border border-line bg-white shadow-sm ${className}`}>
       <div className={`flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-5 ${headerClassName}`}>
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -43,7 +43,7 @@ export function AnalyticsCard({
   className?: string;
 }) {
   return (
-    <section className={`min-w-0 rounded-lg border border-line bg-white p-4 shadow-sm sm:p-6 ${className}`}>
+    <section className={`dashboard-card min-w-0 border border-line bg-white p-4 shadow-sm sm:p-6 ${className}`}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-normal sm:text-2xl">{title}</h2>

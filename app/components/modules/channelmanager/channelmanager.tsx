@@ -299,7 +299,7 @@ export function ChannelManagerRequestPage({ propertyId, setToast }: ChannelManag
                       <ChevronDown className="h-4 w-4" />
                     </button>
                     {actionsOpenId === record.id ? (
-                      <div className="absolute right-5 top-12 z-20 w-44 overflow-hidden rounded-sm border border-line bg-white text-left shadow-xl">
+                      <div className="absolute right-5 top-12 z-20 w-44 overflow-hidden rounded-control border border-line bg-white text-left shadow-xl">
                         <ActionButton onClick={() => editChannel(record)} icon={<Edit3 className="h-4 w-4" />}>
                           Edit
                         </ActionButton>

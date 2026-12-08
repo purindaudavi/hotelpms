@@ -154,7 +154,7 @@ export function NotificationMenu({ propertyId, onReopen }: { propertyId: string;
       </button>
 
       {open ? (
-        <section className="fixed left-3 right-3 top-[72px] z-50 overflow-hidden rounded-xl border border-line bg-white shadow-[0_24px_70px_rgba(15,23,42,0.2)] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-[420px]">
+        <section className="fixed left-3 right-3 top-[72px] z-50 overflow-hidden rounded-control border border-line bg-white shadow-[0_24px_70px_rgba(15,23,42,0.2)] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-[420px]">
           <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0 flex-1">
               <h2 className="font-semibold text-slate-950">Notifications</h2>

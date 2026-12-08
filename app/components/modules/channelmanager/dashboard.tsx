@@ -407,14 +407,14 @@ function DateRangePicker({ range, setRange }: { range: DateRange; setRange: Disp
       {open && typeof document !== "undefined" ? createPortal(
         <div ref={panel} role="dialog" aria-label="Choose booking source date range"
           style={{ position: "fixed", ...position, zIndex: 1000, maxHeight: "calc(100dvh - 24px)" }}
-          className="overflow-auto rounded-2xl border border-line bg-white text-slate-900 shadow-2xl">
+          className="overflow-auto rounded-control border border-line bg-white text-slate-900 shadow-2xl">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <div><p className="text-sm font-semibold">Booking dates</p><p className="text-xs text-slate-500">{draftEnd ? "Choose a start date, then an end date." : "Now choose the end date."}</p></div>
             <button type="button" onClick={() => { setOpen(false); trigger.current?.focus(); }} className="rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Close</button>
           </div>
           <div className="flex flex-wrap gap-2 border-b border-line px-5 py-3">
             {buildQuickRanges().map((item) => <button key={item.label} type="button" onClick={() => { setRange(item); setOpen(false); trigger.current?.focus(); }}
-              className="rounded-full border border-line px-3 py-1.5 text-xs hover:bg-blue-50">{item.label}</button>)}
+              className="rounded-control border border-line px-3 py-1.5 text-xs hover:bg-blue-50">{item.label}</button>)}
           </div>
           <div className="grid gap-6 p-5 sm:grid-cols-2">
             <CalendarMonth month={visibleMonth} rangeStart={draftStart} rangeEnd={draftEnd}
@@ -672,7 +672,7 @@ function OccupancyTrendPanel({ points, demoMode }: { points: Array<{ label: stri
             <CartesianGrid vertical={false} stroke="rgb(var(--theme-line-rgb))" strokeDasharray="3 5" />
             <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={35} tick={{ fill: "#94a3b8", fontSize: 11 }} dy={10} />
             <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} axisLine={false} tickLine={false} tickFormatter={(value) => `${value}%`} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-            <Tooltip formatter={(value) => [`${value}%`, "Occupancy"]} contentStyle={{ background: "var(--theme-panel)", border: "1px solid rgb(var(--theme-line-rgb))", borderRadius: 12, color: "var(--foreground)", fontSize: 12 }} />
+            <Tooltip formatter={(value) => [`${value}%`, "Occupancy"]} contentStyle={{ background: "var(--theme-panel)", border: "1px solid rgb(var(--theme-line-rgb))", borderRadius: "var(--pms-card-radius)", color: "var(--foreground)", fontSize: 12 }} />
             <Area type="monotone" dataKey="value" stroke="#3b82f6" strokeWidth={2.5} fill={`url(#${gradientId})`} dot={false} activeDot={{ r: 5, strokeWidth: 3, stroke: "var(--theme-panel)" }} isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
