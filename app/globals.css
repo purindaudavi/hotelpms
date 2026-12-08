@@ -212,14 +212,20 @@ button:disabled {
   row-gap: var(--pms-card-gap-y);
 }
 
-.pms-card-stack > :not([hidden]) ~ :not([hidden]) {
+/* Floating overlays and menus do not participate in vertical page spacing. */
+.pms-card-stack > :not([hidden], .fixed, .absolute) ~ :not([hidden], .fixed, .absolute) {
   margin-top: var(--pms-card-gap-y);
   margin-bottom: 0;
 }
 
-.pms-metric-section > :not([hidden]) ~ :not([hidden]) {
+.pms-metric-section > :not([hidden], .fixed, .absolute) ~ :not([hidden], .fixed, .absolute) {
   margin-top: var(--pms-metric-to-content-gap);
   margin-bottom: 0;
+}
+
+/* Older space-y-* containers must not offset full-screen modal backdrops either. */
+:is([class*="space-y-"], .pms-card-stack, .pms-metric-section) > .fixed.inset-0 {
+  margin: 0;
 }
 
 .pms-metric-row {
