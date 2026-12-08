@@ -90,7 +90,7 @@ export function InvoicesPage({ propertyId, reservations, setToast, onReservation
       action={frontDesk ? undefined : <button type="button" onClick={() => setShowCreate(true)} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700">+ Create Invoice</button>}
     />
     <Filters search={search} onSearch={setSearch} status={status} statuses={invoiceStatuses} onStatus={(value) => setStatus(value as InvoiceStatus | "all")} dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo} loading={loading} />
-    <section className="overflow-hidden rounded-lg border border-line bg-white">
+    <section className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="min-w-[1180px] w-full text-left text-sm">
           <thead><tr className="border-b border-line bg-slate-50 text-slate-500">
@@ -150,7 +150,7 @@ export function CreditNotesPage({ propertyId, setToast, initialReference = "" }:
     <PageHeader title="Credit Notes" description="Correct issued invoices while keeping a complete financial history." loading={loading} onRefresh={() => void load()} />
     <p className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Create a credit note from an issued invoice in Financials → Invoices. A credit note reduces the invoice balance; it is not a payment.</p>
     <Filters search={search} onSearch={setSearch} status={status} statuses={creditStatuses} onStatus={(value) => setStatus(value as CreditNoteStatus | "all")} dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo} loading={loading} />
-    <section className="overflow-hidden rounded-lg border border-line bg-white">
+    <section className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
       <div className="overflow-x-auto"><table className="min-w-[980px] w-full text-left text-sm">
         <thead><tr className="border-b border-line bg-slate-50 text-slate-500">{['Credit Note', 'Invoice', 'Reservation', 'Guest', 'Date', 'Reason', 'Value', 'Status', 'Action'].map((heading) => <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
         <tbody>{credits.map((credit) => <tr key={credit._id} className="border-b border-line last:border-0 hover:bg-slate-50">
@@ -194,7 +194,7 @@ export function RefundsPage({ propertyId, setToast, initialReference = "" }: Pag
     <PageHeader title="Refunds" description="Track money returned against posted invoice payments." loading={loading} onRefresh={() => void load()} />
     <p className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Start a refund from an invoice when its Refund Due amount is greater than zero. Complete it only after the money has actually been returned.</p>
     <Filters search={search} onSearch={setSearch} status={status} statuses={refundStatuses} onStatus={(value) => setStatus(value as RefundStatus | "all")} dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo} loading={loading} />
-    <section className="overflow-hidden rounded-lg border border-line bg-white">
+    <section className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
       <div className="overflow-x-auto"><table className="min-w-[980px] w-full text-left text-sm">
         <thead><tr className="border-b border-line bg-slate-50 text-slate-500">{["Refund No", "Invoice", "Reservation", "Requested", "Completed", "Method", "Reason", "Amount", "Status", "Action"].map((heading) => <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
         <tbody>{refunds.map((refund) => <tr key={refund._id} className="border-b border-line last:border-0 hover:bg-slate-50">

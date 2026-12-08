@@ -320,7 +320,9 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                   href={`/properties/${propertyId}/${group.path}`}
                   onClick={closeSidebarForNavigation}
                   title={sidebarCollapsed ? group.title : undefined}
-                  className={`mb-1 flex h-10 items-center gap-3 rounded-md px-3 text-sm transition ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${
+                  aria-current={active ? "page" : undefined}
+                  data-active={active}
+                  className={`sidebar-nav-entry mb-1 flex h-10 items-center gap-3 rounded-md px-3 text-sm transition ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${
                     active ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item font-medium text-slate-600 hover:bg-white"
                   }`}
                 >
@@ -343,7 +345,9 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                   }}
                   title={sidebarCollapsed ? group.title : undefined}
                   aria-label={sidebarCollapsed ? `${isExpanded ? "Close" : "Open"} ${group.title} submenu` : undefined}
-                  className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm transition ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${
+                  aria-expanded={isExpanded}
+                  data-active={active && !isExpanded}
+                  className={`sidebar-nav-entry flex h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm transition ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${
                     active ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item font-medium text-slate-600 hover:bg-white"
                   }`}
                 >
@@ -362,7 +366,9 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
                           href={`/properties/${propertyId}/${item.path}`}
                           onClick={closeSidebarForNavigation}
                           title={sidebarCollapsed ? item.title : undefined}
-                          className={`sidebar-submenu-link mb-1 flex h-9 items-center gap-3 rounded-md px-3 text-sm transition ${
+                          aria-current={childActive ? "page" : undefined}
+                          data-active={childActive}
+                          className={`sidebar-nav-entry sidebar-submenu-link mb-1 flex h-9 items-center gap-3 rounded-md px-3 text-sm transition ${
                             childActive ? "property-accent-soft property-accent-text font-semibold" : "sidebar-nav-item text-slate-600 hover:bg-white"
                           }`}
                         >

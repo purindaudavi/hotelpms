@@ -27,6 +27,26 @@
   --pms-card-gap-y: 24px;
   --pms-page-padding: 32px;
   --pms-page-padding-mobile: 16px; /* Screens narrower than 640px. */
+  /* Shadows. Change a value here and every matching part of the PMS follows.
+     Card and top-box shadows for the dark theme are in the dark block below. */
+  /* Top number boxes: Arrivals, Checkouts today, Occupancy, Revenue... */
+  --pms-metric-shadow: 0 1px 3px 0 rgb(231 229 228 / 50%), 0 1px 2px -1px rgb(231 229 228 / 50%);
+  /* All other cards. */
+  --pms-card-shadow: 0 1px 3px 0 rgb(231 229 228 / 50%), 0 1px 2px -1px rgb(231 229 228 / 50%);
+  /* Selected tabs, buttons and small labels. */
+  --pms-control-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
+  /* Switch knobs and buttons on top of photos. */
+  --pms-knob-shadow: 0 1px 3px 0 rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 10%);
+  /* Chart and info hover boxes. */
+  --pms-tooltip-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
+  /* Drop-down menus. */
+  --pms-menu-shadow: 0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%);
+  /* Notification list (bell). */
+  --pms-notification-shadow: 0 24px 70px rgb(15 23 42 / 20%);
+  /* Small messages, date picker and report window. */
+  --pms-notice-shadow: 0 1px 2px rgb(15 23 42 / 8%), 0 10px 24px rgb(15 23 42 / 4%);
+  /* Pop-up windows and side drawers. */
+  --pms-popup-shadow: 0 25px 50px -12px rgb(0 0 0 / 25%);
   --property-accent: #3b82f6;
   --reservation-confirmed: #10b981;
   --reservation-tentative: #f59e0b;
@@ -50,6 +70,9 @@
   --theme-ink-rgb: 248 250 252;
   --theme-mist-rgb: 32 35 38;
   --theme-line-rgb: 59 63 68;
+  /* Light grey would glow on dark cards, so the dark theme uses black. */
+  --pms-metric-shadow: 0 1px 3px 0 rgb(0 0 0 / 28%), 0 1px 2px -1px rgb(0 0 0 / 28%);
+  --pms-card-shadow: 0 1px 3px 0 rgb(0 0 0 / 28%), 0 1px 2px -1px rgb(0 0 0 / 28%);
 }
 
 @layer base {
@@ -73,6 +96,14 @@
 
   input[type="file"]::file-selector-button {
     border-radius: var(--pms-control-radius);
+  }
+
+  /* shadow-sm is the card shadow, except on buttons, links and small labels. */
+  button,
+  a[href],
+  span,
+  img {
+    --pms-component-shadow: var(--pms-control-shadow);
   }
 }
 
@@ -132,6 +163,39 @@ button:disabled {
 
 .dashboard-card {
   border-radius: var(--dashboard-card-radius);
+}
+
+/* Shadow classes take their values from the list at the top of this file. */
+.shadow-metric {
+  box-shadow: var(--pms-metric-shadow);
+}
+
+.shadow-notification {
+  box-shadow: var(--pms-notification-shadow);
+}
+
+.shadow-sm {
+  --tw-shadow: var(--pms-component-shadow, var(--pms-card-shadow));
+}
+
+.shadow {
+  --tw-shadow: var(--pms-knob-shadow);
+}
+
+.shadow-lg {
+  --tw-shadow: var(--pms-tooltip-shadow);
+}
+
+.shadow-xl {
+  --tw-shadow: var(--pms-menu-shadow);
+}
+
+.shadow-panel {
+  --tw-shadow: var(--pms-notice-shadow);
+}
+
+.shadow-2xl {
+  --tw-shadow: var(--pms-popup-shadow);
 }
 
 .pms-page {
@@ -201,6 +265,38 @@ button:disabled {
 
 .property-accent-soft {
   background-color: color-mix(in srgb, var(--property-accent) 14%, var(--theme-panel));
+}
+
+.sidebar-nav-entry {
+  position: relative;
+  isolation: isolate;
+}
+
+.sidebar-nav-entry[data-active="true"] {
+  background-color: color-mix(in srgb, var(--property-accent) 10%, var(--theme-panel));
+  color: color-mix(in srgb, var(--property-accent) 80%, var(--foreground));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--property-accent) 22%, transparent);
+}
+
+/* Use ::after so collapsed submenu connectors can keep using ::before. */
+.sidebar-nav-entry[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  left: 0;
+  width: 3px;
+  border-radius: 999px;
+  background-color: var(--property-accent);
+  pointer-events: none;
+}
+
+.sidebar-nav-entry[data-active="true"] > svg {
+  color: currentColor;
+}
+
+.sidebar-nav-entry:focus-visible {
+  outline: 2px solid var(--property-accent);
+  outline-offset: 2px;
 }
 
 .sidebar-nav-item > svg {

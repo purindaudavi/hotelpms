@@ -102,7 +102,7 @@ export function ChannelManagerBookingsPage({ propertyId, setToast }: { propertyI
   }
 
   return <main className="pms-page min-h-[calc(100vh-72px)] bg-white">
-    <section className="rounded-md border border-line bg-white">
+    <section className="rounded-md border border-line bg-white shadow-sm">
       <div className="border-b border-line px-5 py-4"><h1 className="text-xl font-semibold">Channel Bookings</h1><p className="mt-1 text-sm text-slate-500">Imported reservations saved in this property’s PMS database. No browser-local sample bookings are shown.</p></div>
       <div className="flex flex-wrap items-center border-b border-line">
         <label className="relative min-w-[260px] flex-1"><Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 text-slate-400 -translate-y-1/2" /><input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search booking, guest, or reference" className="focus-ring h-12 w-full border-0 bg-white pl-11 pr-4 text-sm" /></label>

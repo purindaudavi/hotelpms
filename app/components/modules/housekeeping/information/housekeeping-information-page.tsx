@@ -102,7 +102,7 @@ export function HousekeepingInformationPage({
         </div>
       </div>
 
-      <section className="rounded-lg border border-line bg-white p-4">
+      <section className="rounded-lg border border-line bg-white shadow-sm p-4">
         <div className="grid gap-3 lg:grid-cols-[1fr_180px_180px_auto]">
           <SearchField value={query} onChange={setQuery} placeholder="Search guest, booking, room or room type" />
           <DateField label="From" value={dateFrom} onChange={changeDateFrom} />
@@ -169,7 +169,7 @@ function InformationContent({ activeTab, rows, view, onView }: {
   onView: (row: InformationRow) => void;
 }) {
   if (!rows.length) {
-    return <div className="rounded-lg border border-line bg-white p-8 text-center text-slate-500">No {activeTab.toLowerCase()} records match the selected dates and search.</div>;
+    return <div className="rounded-lg border border-line bg-white shadow-sm p-8 text-center text-slate-500">No {activeTab.toLowerCase()} records match the selected dates and search.</div>;
   }
   if (view === "list") return <ReservationsTable rows={rows} onView={onView} />;
 
@@ -348,7 +348,7 @@ function ReservationInfoCard({ reservation, onView }: { reservation: Information
 
 function ReservationsTable({ rows, onView }: { rows: InformationRow[]; onView: (row: InformationRow) => void }) {
   return (
-    <section className="overflow-x-auto rounded-lg border border-line bg-white p-4">
+    <section className="overflow-x-auto rounded-lg border border-line bg-white shadow-sm p-4">
       <table className="min-w-[1320px] w-full text-left text-sm">
         <thead><tr className="border-b border-line text-ink">
           {["Booking ID", "Guest", "Room", "Room Type", "Stay", "Reservation", "Housekeeping", "Attendant", "Progress", "Action"].map((heading) => <th key={heading} className="px-3 py-3">{heading}</th>)}

@@ -135,7 +135,7 @@ export function WithdrawalsPage({ propertyId, setToast, initialReference = "" }:
     </div>
     <DateRangeFilter dateFrom={dateFrom} dateTo={dateTo} onDateFromChange={setDateFrom} onDateToChange={setDateTo} disabled={loading} />
 
-    <section className="overflow-hidden rounded-lg border border-line bg-white">
+    <section className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1180px] text-left text-sm">
           <thead><tr className="border-b border-line bg-slate-50 text-slate-500">
@@ -278,7 +278,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 
 function Field({ label: fieldLabel, children }: { label: string; children: React.ReactNode }) { return <label className="block space-y-1.5"><span className="text-sm font-semibold">{fieldLabel}</span>{children}</label>; }
 function Detail({ label: detailLabel, value }: { label: string; value: string }) { return <div><p className="text-sm text-slate-500">{detailLabel}</p><p className="mt-1 font-semibold">{value}</p></div>; }
-function SummaryCard({ label: cardLabel, value }: { label: string; value: string }) { return <div className="rounded-lg border border-line bg-white p-4"><p className="text-sm text-slate-500">{cardLabel}</p><p className="mt-2 text-xl font-bold">{value}</p></div>; }
+function SummaryCard({ label: cardLabel, value }: { label: string; value: string }) { return <div className="rounded-lg border border-line bg-white shadow-sm p-4"><p className="text-sm text-slate-500">{cardLabel}</p><p className="mt-2 text-xl font-bold">{value}</p></div>; }
 function StatusBadge({ status }: { status: WithdrawalStatus }) { return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold capitalize ${status === "completed" ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>{status}</span>; }
 function label(value: string) { return value.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "); }
 function money(value: number, currency: string) { return `${currency} ${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }

@@ -13,6 +13,7 @@ import {
   DownloadCloud,
   FileText,
   Globe,
+  HandCoins,
   Home,
   Info,
   LayoutDashboard,
@@ -330,7 +331,7 @@ export const navigation: NavGroup[] = [
     ]
   },
   { title: "Financials", path: "financials-2", icon: WalletCards },
-  { title: "Money requests", path: "money-requests", icon: WalletCards },
+  { title: "Money requests", path: "money-requests", icon: HandCoins },
   { title: "Reports", path: "reports", icon: BarChart3 },
   {
     title: "Channel Manager",

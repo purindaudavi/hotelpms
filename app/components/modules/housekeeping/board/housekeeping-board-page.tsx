@@ -147,7 +147,7 @@ export function HousekeepingBoardPage({
               <RoomCard key={room.id} room={room} busy={busy || loading} canAssign={canAssign} canRequest={canRequest} assignmentOnly={frontDesk} onRequest={() => setRequestRoom(room)} onAssign={() => setAssignRoom(room)} onStart={() => void startCleaning(room.id, room.code)} onComplete={() => void completeCleaning(room.id, room.code)} />
             ))
           ) : (
-            <div className="col-span-full rounded-lg border border-line bg-white p-8 text-slate-500">No rooms to show. Select a property or try a different tab/search.</div>
+            <div className="col-span-full rounded-lg border border-line bg-white shadow-sm p-8 text-slate-500">No rooms to show. Select a property or try a different tab/search.</div>
           )}
         </section>
       )}
@@ -284,7 +284,7 @@ function ActivityView({ activities }: { activities: HousekeepingActivity[] }) {
       </div>
       <div className="pms-card-stack">{filtered.map(job => <ActivityJobCard key={job.id} job={job} />)}</div>
       {!filtered.length ? (
-        <div className="rounded-lg border border-line bg-white p-8 text-center text-slate-500">
+        <div className="rounded-lg border border-line bg-white shadow-sm p-8 text-center text-slate-500">
           No housekeeping activity matches the current filters.
         </div>
       ) : null}

@@ -96,7 +96,7 @@ export function ActivityLogsPage({ propertyId }: { propertyId: string }) {
       <div><h1 className="text-3xl font-bold">Activity Logs</h1><p className="mt-2 max-w-2xl text-sm text-slate-500">See who changed reservations, financial records, housekeeping and property settings.</p></div>
       <div className="flex flex-wrap gap-2"><Link href={`/properties/${propertyId}/night-audit`} className={buttonClass}>Open Night Audit</Link><button disabled={loading || filtersPending} onClick={() => setRevision(v => v + 1)} className={buttonClass}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</button><button disabled={exporting || !data || filtersPending || !!error} onClick={() => void download()} className={`${buttonClass.replace("bg-white", "bg-ink")} settings-primary-action text-white`}><Download className="h-4 w-4" />{exporting ? "Exporting…" : "Export CSV"}</button></div>
     </header>
-    <section className="space-y-4 rounded-xl border border-line bg-white p-5" aria-label="Activity filters">
+    <section className="space-y-4 rounded-xl border border-line bg-white shadow-sm p-5" aria-label="Activity filters">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <label className="min-w-0"><span className="mb-2 flex items-center gap-2 text-sm font-semibold"><Search className="h-4 w-4" />Search activity</span><input type="search" maxLength={200} placeholder="Reservation, invoice, action or description" value={draft.search} onChange={e => changeFilter("search", e.target.value)} className={fieldClass} /></label>
         <label className="min-w-0"><span className="mb-2 block text-sm font-semibold">User</span><input maxLength={200} placeholder="Name or email" value={draft.user} onChange={e => changeFilter("user", e.target.value)} className={fieldClass} /></label>
@@ -109,7 +109,7 @@ export function ActivityLogsPage({ propertyId }: { propertyId: string }) {
     </section>
     {error && <p role="alert" className="rounded-lg border border-red-300 p-4 text-sm text-red-600">{error}{data && " Previously loaded records are shown below."}</p>}
     {exportError && <p role="alert" className="rounded-lg border border-red-300 p-4 text-sm text-red-600">{exportError}</p>}
-    <section aria-busy={loading} className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
+    <section aria-busy={loading} className="min-w-0 overflow-hidden rounded-xl border border-line bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4"><h2 className="font-semibold">{data ? `${data.total.toLocaleString()} ${data.total === 1 ? "activity" : "activities"}` : "Activity history"}</h2><span className="text-xs text-slate-500" role="status">{loading || filtersPending ? "Loading activities…" : current ? `Updated ${current.at.toLocaleTimeString()}` : ""}</span></div>
       {data?.logs.length ? <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-line text-slate-500">{["Date / time", "Performed by", "Module", "Activity"].map(label => <th scope="col" key={label} className="px-5 py-4 font-semibold">{label}</th>)}</tr></thead><tbody>{data.logs.map(log => <tr key={log.id} className="border-b border-line align-top last:border-0">
         <td className="w-48 whitespace-nowrap px-5 py-5"><time dateTime={log.created_at}>{time(log.created_at, data.timezone)}</time></td>

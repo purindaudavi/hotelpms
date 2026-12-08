@@ -25,7 +25,7 @@ export function RoomsNowPanel({ rooms, propertyId }: { rooms: RoomNow[] | null; 
   ];
   const boardUrl = `/properties/${encodeURIComponent(propertyId)}/housekeeping/board`;
 
-  return <section aria-labelledby={heading} aria-busy={shownRooms === null} className="rounded-xl border border-line bg-white p-4 sm:p-5">
+  return <section aria-labelledby={heading} aria-busy={shownRooms === null} className="rounded-xl border border-line bg-white shadow-sm p-4 sm:p-5">
     <header className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <h2 id={heading} className="text-base font-semibold text-ink">Room Status</h2>

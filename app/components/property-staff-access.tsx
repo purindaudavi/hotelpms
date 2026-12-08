@@ -51,7 +51,7 @@ export function PropertyStaffAccess({ property, onClose }: { property: PropertyS
     } catch (failure) { setError(getApiErrorMessage(failure, "Unable to update property access.")); return false; }
     finally { setBusy(false); }
   }
-  return <section className="settings-appearance mb-8 rounded-2xl border border-line bg-white p-6" aria-labelledby="staff-access-heading">
+  return <section className="settings-appearance mb-8 rounded-2xl border border-line bg-white shadow-sm p-6" aria-labelledby="staff-access-heading">
     <div className="flex items-center justify-between gap-3"><h2 id="staff-access-heading" className="text-xl font-semibold">Access · {property.hotel_name}</h2>{onClose && <button aria-label="Close access panel" onClick={onClose}><X className="h-5 w-5" /></button>}</div>
     <p className="mt-3 text-sm text-slate-500">Owners and administrators manage staff access. Only the owner can appoint or remove administrators and change plan or trial settings.</p>
     <p className="mt-2 text-sm text-slate-500">Front Desk manages bookings, guest payments, housekeeping requests and attendant assignments, with read-only room/rate access. Only Owner/Admin can create attendants. Staff must register before you grant access.</p>

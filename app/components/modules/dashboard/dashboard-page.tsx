@@ -51,5 +51,5 @@ export function DashboardPage({ propertyId, setToast }: DashboardProps) {
 }
 
 function DashboardState({ message, action }: { message: string; action?: React.ReactNode }) {
-  return <section className="grid min-h-64 place-items-center rounded-lg border border-line bg-white p-8 text-center text-slate-600"><div><p>{message}</p>{action}</div></section>;
+  return <section className="grid min-h-64 place-items-center rounded-lg border border-line bg-white shadow-sm p-8 text-center text-slate-600"><div><p>{message}</p>{action}</div></section>;
 }

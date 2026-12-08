@@ -182,10 +182,10 @@ export function ChannelManagerRequestPage({ propertyId, setToast }: {
           ["1", "Submit details", "Provider, property ID, and setup contact"],
           ["2", "Internal review and mapping", "A reviewer can update the status and leave a note"],
           ["3", "Provider test and activation", "Requires provider API access and a live connector"]
-        ].map(([number, title, detail]) => <div key={number} className="rounded-xl border border-line bg-white p-4"><span className="text-xs font-bold text-blue-600">STEP {number}</span><h2 className="mt-2 font-semibold text-ink">{title}</h2><p className="mt-1 text-sm text-slate-500">{detail}</p></div>)}
+        ].map(([number, title, detail]) => <div key={number} className="rounded-xl border border-line bg-white shadow-sm p-4"><span className="text-xs font-bold text-blue-600">STEP {number}</span><h2 className="mt-2 font-semibold text-ink">{title}</h2><p className="mt-1 text-sm text-slate-500">{detail}</p></div>)}
       </div>
 
-      {demo && <section className="rounded-xl border border-line bg-white p-6 text-sm text-slate-600">Sign in as a property owner to submit and view real setup requests. The demo workspace is read-only.</section>}
+      {demo && <section className="rounded-xl border border-line bg-white shadow-sm p-6 text-sm text-slate-600">Sign in as a property owner to submit and view real setup requests. The demo workspace is read-only.</section>}
       {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
       {showForm && !demo && <form onSubmit={(event) => void submit(event)} className="rounded-xl border border-line bg-white p-5 shadow-sm">

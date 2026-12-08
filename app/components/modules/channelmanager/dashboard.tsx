@@ -289,7 +289,7 @@ function ChannelsReport({
         </button>
       </div>
 
-      <section className="grid gap-x-12 gap-y-8 rounded-xl border border-line bg-white px-10 py-7 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-x-12 gap-y-8 rounded-xl border border-line bg-white shadow-sm px-10 py-7 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label={`Revenue (${currency})`} value={`${currency} ${formatNumber(totals.revenue)}`} />
         <Metric label="Reservations" value={String(totals.reservations)} />
         <Metric label="Room Nights" value={String(totals.roomNights)} />
@@ -299,7 +299,7 @@ function ChannelsReport({
         <Metric label="Avg Lead Time" value={totals.avgLeadTime.toFixed(2)} />
       </section>
 
-      <section className="overflow-x-auto rounded-xl border border-line bg-white">
+      <section className="overflow-x-auto rounded-xl border border-line bg-white shadow-sm">
         <table className="min-w-[1180px] w-full text-left text-sm">
           <thead>
             <tr className="border-y border-line bg-slate-50">

@@ -361,7 +361,7 @@ function ConnectedIbeEditor({ propertyId, setToast, details, rooms, record, rate
     });
   }
   const onlineBookingSetup = (
-    <section className="space-y-4 rounded-lg border border-line bg-white p-5">
+    <section className="space-y-4 rounded-lg border border-line bg-white shadow-sm p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 className="text-lg font-semibold text-ink">Online booking</h2>
         <span role="status" className="text-sm font-medium text-slate-500">{published ? "Published" : "Unpublished"}</span>
