@@ -642,7 +642,27 @@ button:disabled {
   22%, 100% { opacity: 0; transform: none; }
 }
 
+.notification-banner {
+  animation: notification-banner-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.notification-banner[data-leaving="true"] {
+  animation: notification-banner-out 160ms ease-in both;
+}
+
+@keyframes notification-banner-in {
+  from { opacity: 0; transform: translateX(calc(100% + 24px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes notification-banner-out {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(calc(100% + 24px)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .notification-banner { animation: none; }
+  .notification-banner[data-leaving="true"] { animation: none; opacity: 0; }
   .brand-loader-step { animation: none; opacity: 0; }
   .brand-loader-step:first-child { opacity: 1; }
 }

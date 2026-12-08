@@ -1,8 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePropertyAccess } from "./property-access-gate";
+import { NotificationBanner } from "./notification-banner";
+import { useNotificationSound } from "./hooks/use-notification-sound";
+import { NotificationArrivalTracker, queueNotificationArrivals } from "@/app/lib/notification-arrivals";
 import {
   Bell,
   TriangleAlert,
@@ -19,7 +22,9 @@ import {
   Package,
   ReceiptText,
   RefreshCw,
-  WalletCards
+  WalletCards,
+  Volume2,
+  VolumeX
 } from "lucide-react";
 import {
   getNotificationsApiErrorMessage,
@@ -31,39 +36,55 @@ import {
 } from "@/app/lib/notifications-api";
 
 export function NotificationMenu({ propertyId, onReopen }: { propertyId: string; onReopen: () => void }) {
-  const frontDesk = usePropertyAccess().role === "front_desk";
-  const housekeeping = usePropertyAccess().role === "housekeeping";
-  const finance = usePropertyAccess().role === "finance";
+  const role = usePropertyAccess().role;
+  const frontDesk = role === "front_desk";
+  const housekeeping = role === "housekeeping";
+  const finance = role === "finance";
   const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
   const reading = useRef(false);
+  const active = useRef(false);
+  const request = useRef<AbortController | null>(null);
+  const arrivals = useMemo(() => new NotificationArrivalTracker(), [propertyId, role]);
+  const [bannerStore, setBannerStore] = useState<{ scope: NotificationArrivalTracker; items: PmsNotification[] } | null>(null);
+  const banners = bannerStore?.scope === arrivals ? bannerStore.items : [];
+  const sound = useNotificationSound();
+  const dismissBanner = useCallback((id: string) => setBannerStore(current => current ? { ...current, items: current.items.filter(item => item.id !== id) } : current), []);
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<PmsNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const load = useCallback(async (quiet = false) => {
-    if (reading.current || (quiet && document.hidden)) return;
+    if (!active.current || reading.current || (quiet && document.hidden)) return;
     reading.current = true;
+    const controller = new AbortController();
+    request.current = controller;
     if (!quiet) setLoading(true);
     try {
-      const response = await listNotifications(propertyId);
+      const response = await listNotifications(propertyId, 30, controller.signal);
+      if (!active.current || controller.signal.aborted) return;
+      const incoming = arrivals.collect(response.notifications);
+      if (incoming.length) setBannerStore(current => ({ scope: arrivals, items: queueNotificationArrivals(current?.scope === arrivals ? current.items : [], incoming) }));
       setNotifications(response.notifications);
       setError("");
     } catch (loadError) {
-      setError(getNotificationsApiErrorMessage(loadError));
+      if (!controller.signal.aborted && active.current) setError(getNotificationsApiErrorMessage(loadError));
     } finally {
-      reading.current = false;
-      if (!quiet) setLoading(false);
+      if (request.current === controller) {
+        request.current = null; reading.current = false;
+        if (!quiet && active.current && !controller.signal.aborted) setLoading(false);
+      }
     }
-  }, [propertyId]);
+  }, [arrivals, propertyId]);
 
   useEffect(() => {
+    active.current = true;
     void load();
-    const timer = window.setInterval(() => void load(true), 30_000);
+    const timer = window.setInterval(() => void load(true), 10_000);
     const onVisible = () => { if (!document.hidden) void load(true); };
     document.addEventListener("visibilitychange", onVisible);
-    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+    return () => { active.current = false; request.current?.abort(); reading.current = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [load]);
 
   useEffect(() => {
@@ -104,6 +125,7 @@ export function NotificationMenu({ propertyId, onReopen }: { propertyId: string;
   }
 
   async function markAllRead() {
+    setBannerStore(null);
     setNotifications((current) => current.map((item) => ({ ...item, read: true })));
     try {
       await markAllNotificationsRead(propertyId);
@@ -115,6 +137,7 @@ export function NotificationMenu({ propertyId, onReopen }: { propertyId: string;
 
   return (
     <div ref={menuRef} className="relative">
+      {banners[0] ? <NotificationBanner key={banners[0].id} notification={banners[0]} paused={open} onOpen={openNotification} onDismiss={dismissBanner} onSound={sound.play} /> : null}
       <button
         type="button"
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
@@ -162,7 +185,7 @@ export function NotificationMenu({ propertyId, onReopen }: { propertyId: string;
                   key={notification.id}
                   type="button"
                   data-unread={!notification.read}
-                  onClick={() => void openNotification(notification)}
+                  onClick={() => { dismissBanner(notification.id); void openNotification(notification); }}
                   className={`notification-row flex w-full gap-3 border-b border-line px-4 py-3 text-left transition last:border-b-0 hover:bg-slate-50 ${notification.read ? "bg-white" : "bg-blue-50/60"}`}
                 >
                   <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg ${notificationTone(notification.type)}`}>
@@ -189,6 +212,11 @@ export function NotificationMenu({ propertyId, onReopen }: { propertyId: string;
             )}
           </div>
           {error && notifications.length ? <p className="border-t border-line bg-rose-50 px-4 py-2 text-xs text-rose-700">{error}</p> : null}
+          <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2 text-xs text-slate-500"><span>Notification sound</span>
+            <button type="button" aria-label={sound.enabled ? "Mute notification sound" : "Enable notification sound"} aria-pressed={sound.enabled} onClick={sound.toggle} className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 font-medium text-slate-600 hover:bg-slate-50">
+              {sound.enabled ? <Volume2 aria-hidden="true" className="h-4 w-4" /> : <VolumeX aria-hidden="true" className="h-4 w-4" />}{sound.enabled ? "On" : "Off"}
+            </button>
+          </div>
         </section>
       ) : null}
     </div>

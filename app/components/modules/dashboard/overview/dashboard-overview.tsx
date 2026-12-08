@@ -47,7 +47,7 @@ export function DashboardOverview({
           subtitle="Based on existing bookings for this month and next"
           bodyClassName="max-sm:!p-3"
         >
-          <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-1">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-1">
             {data.monthly_occupancy.map((item) => (
               <Gauge
                 key={item.month}

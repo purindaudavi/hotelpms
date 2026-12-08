@@ -36,7 +36,7 @@ export function DashboardTravelAgents({ data, period, onApplyPeriod }: {
   />;
   return <div className="space-y-4">
     <div className="relative flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Travel Agent Reservation Summary</h2><p className="mt-1 text-sm text-slate-500">Room nights, cancellations, no-shows and bookings. Date selection applies to all charts.</p></div>{calendar("Select Travel Agent Summary dates")}</div>
-    <dl aria-label="Travel agent summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+    <dl aria-label="Travel agent summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       <DashboardMetricCard title="Room Nights" value={nights} icon={<BedDouble />}>
         {nights > 0 ? agentCountLabel(agentsWithRoomNights) : "No booked room nights"}
       </DashboardMetricCard>

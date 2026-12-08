@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, LoaderCircle } from "lucide-react";
 import type { DashboardDateRange } from "@/app/lib/dashboard-api";
 
@@ -26,6 +26,8 @@ export function DateRangePill({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [popoverShift, setPopoverShift] = useState(0);
   const id = useId();
 
   useEffect(() => {
@@ -42,6 +44,20 @@ export function DateRangePill({
       document.removeEventListener("mousedown", closeOnOutsideClick);
       document.removeEventListener("keydown", closeOnEscape);
     };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) { setPopoverShift(0); return; }
+    const fitToScreen = () => {
+      if (!popoverRef.current) return;
+      const bounds = popoverRef.current.getBoundingClientRect();
+      const edge = document.documentElement.clientWidth - 8;
+      const correction = bounds.left < 8 ? 8 - bounds.left : bounds.right > edge ? edge - bounds.right : 0;
+      if (correction) setPopoverShift(current => current + correction);
+    };
+    fitToScreen();
+    window.addEventListener("resize", fitToScreen);
+    return () => window.removeEventListener("resize", fitToScreen);
   }, [open]);
 
   if (!value || !onApply) {
@@ -87,7 +103,7 @@ export function DateRangePill({
       </button>
 
       {open ? (
-        <div id={`${id}-popover`} role="dialog" aria-label={ariaLabel} className={`absolute z-30 mt-2 w-72 rounded-lg border border-line bg-white p-4 shadow-panel ${popoverPosition}`}>
+        <div ref={popoverRef} id={`${id}-popover`} role="dialog" aria-label={ariaLabel} style={{ transform: `translateX(${popoverShift}px)` }} className={`absolute z-30 mt-2 w-72 rounded-lg border border-line bg-white p-4 shadow-panel ${popoverPosition}`}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs font-semibold text-slate-600">
               From

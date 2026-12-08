@@ -17,7 +17,7 @@ export function OverviewMetrics({ overview, currency }: Pick<DashboardSummary, "
   const roomDetail = sellable ? occupied + " of " + sellable + "  rooms occupied " : "No rooms sellable";
 
   return (
-    <dl aria-label="Property overview" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+    <dl aria-label="Property overview" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       <DashboardMetricCard
         title="Arrivals"
         value={arrivals ? arrivals : <span className="text-ink/50">0</span>}

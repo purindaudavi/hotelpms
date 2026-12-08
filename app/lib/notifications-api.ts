@@ -38,9 +38,10 @@ const userHeaders = {
   "x-user-email": currentSessionUser.email
 };
 
-export async function listNotifications(propertyId: string, limit = 30) {
+export async function listNotifications(propertyId: string, limit = 30, signal?: AbortSignal) {
   const response = await api.get<NotificationListResponse>("/notifications", {
     params: { property_id: propertyId, limit },
+    signal,
     headers: userHeaders
   });
   return response.data;

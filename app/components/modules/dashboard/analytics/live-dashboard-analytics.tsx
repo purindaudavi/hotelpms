@@ -39,7 +39,7 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
   const arrivalMonth = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(new Date(data.as_of)).toUpperCase();
   const stayMetrics = analytics.stay_metrics;
   return <div className="space-y-4">
-    <dl aria-label="Analytics summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+    <dl aria-label="Analytics summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       <DashboardMetricCard title="Average stay length" value={formatBookingDuration(stayMetrics?.average_stay_nights, "night")} icon={<CalendarRange />}>
         Nights per stay · {arrivalMonth}
       </DashboardMetricCard>
