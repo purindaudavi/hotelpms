@@ -171,17 +171,16 @@ export function MonthlyRoomNightChart({ data }: { data: RoomNightPoint[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={chartData}
-            margin={{ top: 8, right: 18, left: 12, bottom: 24 }}
+            margin={{ top: 8, right: 18, left: 0, bottom: 24 }}
           >
             <CartesianGrid stroke="#e8edf4" vertical={false} />
             <XAxis
               dataKey="label"
               tickLine={false}
               tick={{ fill: "#64748b", fontSize: 11 }}
-              label={{ value: "Stay month", position: "insideBottom", offset: -14, fill: "#94a3b8" }}
               interval="preserveStartEnd"
             />
-            <YAxis allowDecimals={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 11 }} label={{ value: "Count", angle: -90, position: "insideLeft", fill: "#94a3b8" }} />
+            <YAxis width="auto" allowDecimals={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 11 }} />
             <Tooltip
               isAnimationActive={false}
               content={({ active, activeIndex }) => {
