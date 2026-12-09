@@ -3,13 +3,15 @@
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { BookingCountsTooltip } from "../components/booking-counts-tooltip";
 import { PieChartLayout } from "../components/pie-chart-layout";
-import { PieSliceTooltip } from "../components/pie-slice-tooltip";
+import { DonutCenterDetails, DonutCenterTooltip, donutInnerRadius } from "../components/donut-center-details";
+import { renderDonutSlice } from "../components/donut-slice";
 
 import {
   Area,
   CartesianGrid,
   Cell,
   ComposedChart,
+  Label,
   Line,
   Pie,
   PieChart,
@@ -121,6 +123,7 @@ export function PlatformBookingsDonut({ data }: { data: RoomNightGroup[] }) {
     <PieChartLayout
       summary={{ label: "Total Room Nights", total, totalClassName: "text-purple-500" }}
       chartClassName="xl:h-[250px]"
+      stackOnSmallScreens
       details={<Legend data={chartData} />}
     >
       <ResponsiveContainer width="100%" height="100%">
@@ -131,27 +134,22 @@ export function PlatformBookingsDonut({ data }: { data: RoomNightGroup[] }) {
             nameKey="label"
             cx="50%"
             cy="50%"
-            innerRadius="48%"
+            innerRadius={donutInnerRadius}
             outerRadius="68%"
+            shape={renderDonutSlice}
             paddingAngle={data.length > 1 ? 2 : 0}
-            label={({ percent }) => `${Math.round(Number(percent ?? 0) * 100)}%`}
-            labelLine={{ stroke: "#94a3b8" }}
+            label={false}
+            labelLine={false}
             stroke="var(--theme-panel)"
             strokeWidth={2}
           >
             {chartData.map((item) => (
               <Cell key={item.label} fill={item.color} />
             ))}
+            <Label content={<DonutCenterDetails data={chartData} valueKey="room_nights" total={total}
+              formatDetail={(value) => `${value.toLocaleString()} room ${value === 1 ? "night" : "nights"}`} />} />
           </Pie>
-          <Tooltip
-            isAnimationActive={false}
-            content={({ active, activeIndex }) => {
-              const source = activeIndex == null ? undefined : chartData[Number(activeIndex)];
-              return active && source
-                ? <PieSliceTooltip label={source.label} color={source.color} value={source.room_nights} total={total} detail={`${source.room_nights.toLocaleString()} room ${source.room_nights === 1 ? "night" : "nights"}`} />
-                : null;
-            }}
-          />
+          <DonutCenterTooltip />
         </PieChart>
       </ResponsiveContainer>
     </PieChartLayout>
@@ -183,6 +181,7 @@ export function MonthlyRoomNightChart({ data }: { data: RoomNightPoint[] }) {
             <YAxis width="auto" allowDecimals={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 11 }} />
             <Tooltip
               isAnimationActive={false}
+              position={{ y: -50 }}
               content={({ active, activeIndex }) => {
                 const month = activeIndex == null ? undefined : chartData[Number(activeIndex)];
                 return active && month ? <BookingCountsTooltip label={month.label} counts={month} /> : null;
@@ -241,6 +240,7 @@ export function RoomStatusChart({ data }: { data?: Array<{ status: string; count
       <PieChartLayout
         summary={{ label: "Total active rooms", total }}
         chartClassName="xl:h-[230px]"
+        stackOnSmallScreens
         details={
           <div className="grid gap-1.5 text-xs xl:gap-2 xl:text-sm">
             {chartData.map((item) => (
@@ -259,18 +259,12 @@ export function RoomStatusChart({ data }: { data?: Array<{ status: string; count
       >
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={slices} dataKey="count" nameKey="label" innerRadius="48%" outerRadius="68%" stroke="var(--theme-panel)" strokeWidth={2} label={({ percent }) => `${Math.round(Number(percent ?? 0) * 100)}%`}>
+            <Pie data={slices} dataKey="count" nameKey="label" innerRadius={donutInnerRadius} outerRadius="68%" shape={renderDonutSlice} stroke="var(--theme-panel)" strokeWidth={2} label={false} labelLine={false}>
               {slices.map((item) => <Cell key={item.status} fill={item.color} />)}
+              <Label content={<DonutCenterDetails data={slices} valueKey="count" total={total}
+                formatDetail={(value) => `${value.toLocaleString()} ${value === 1 ? "room" : "rooms"}`} />} />
             </Pie>
-            <Tooltip
-              isAnimationActive={false}
-              content={({ active, activeIndex }) => {
-                const status = activeIndex == null ? undefined : slices[Number(activeIndex)];
-                return active && status
-                  ? <PieSliceTooltip label={status.label} color={status.color} value={status.count} total={total} detail={`${status.count.toLocaleString()} ${status.count === 1 ? "room" : "rooms"}`} />
-                  : null;
-              }}
-            />
+            <DonutCenterTooltip />
           </PieChart>
         </ResponsiveContainer>
       </PieChartLayout>

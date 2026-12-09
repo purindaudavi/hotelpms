@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Label, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BedDouble, CalendarDays, Users, X } from "lucide-react";
 import type { DashboardDateRange, DashboardSummary } from "@/app/lib/dashboard-api";
 import { DashboardMetricCard, DateRangePill } from "../components/dashboard-controls";
@@ -8,7 +8,8 @@ import { MetricProgress } from "../components/dashboard-metric-details";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { BookingCountsTooltip } from "../components/booking-counts-tooltip";
 import { PieChartLayout } from "../components/pie-chart-layout";
-import { PieSliceTooltip } from "../components/pie-slice-tooltip";
+import { DonutCenterDetails, DonutCenterTooltip, donutInnerRadius } from "../components/donut-center-details";
+import { renderDonutSlice } from "../components/donut-slice";
 
 type TravelAgents = DashboardSummary["travel_agents"];
 
@@ -166,9 +167,9 @@ function Distribution({ data, period }: { data: Array<{ label: string; value: nu
       <PieChartLayout
         summary={{ label: "Total Room Nights", total: total.toLocaleString(), totalClassName: "text-purple-500" }}
         details={legend}
-        chartClassName="xl:h-[280px] xl:flex-1 xl:basis-80"
+        chartClassName="xl:h-[280px]"
         className=""
-        desktopLegendBesideChart
+        stackOnSmallScreens
       >
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -178,31 +179,19 @@ function Distribution({ data, period }: { data: Array<{ label: string; value: nu
                 nameKey="label"
                 cx="50%"
                 cy="50%"
-                innerRadius="40%"
-                outerRadius="60%"
+                innerRadius={donutInnerRadius}
+                outerRadius="68%"
+                shape={renderDonutSlice}
                 stroke="var(--theme-panel)"
-                label={({ name, percent }) => `${String(name).length > 16 ? `${String(name).slice(0, 14)}…` : name} (${Math.round(Number(percent ?? 0) * 100)}%)`}
+                label={false}
+                labelLine={false}
                 fontSize={11}
               >
                 {visible.map((item) => <Cell key={item.label} fill={item.color} />)}
+                <Label content={<DonutCenterDetails data={visible} valueKey="value" total={total}
+                  formatDetail={(value) => `${value.toLocaleString()} room ${value === 1 ? "night" : "nights"}`} />} />
               </Pie>
-              <Tooltip
-                isAnimationActive={false}
-                content={({ active, activeIndex }) => {
-                  const slice = activeIndex == null ? undefined : visible[Number(activeIndex)];
-                  if (!active || !slice) return null;
-
-                  return (
-                    <PieSliceTooltip
-                      label={slice.label}
-                      color={slice.color}
-                      value={slice.value}
-                      total={total}
-                      detail={`${slice.value.toLocaleString()} room ${slice.value === 1 ? "night" : "nights"}`}
-                    />
-                  );
-                }}
-              />
+              <DonutCenterTooltip />
             </PieChart>
           </ResponsiveContainer>
       </PieChartLayout>

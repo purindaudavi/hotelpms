@@ -166,8 +166,8 @@ export function PieMetricChart({ slices }: { slices: PieSlice[] }) {
             outerRadius={86}
             stroke="#fff"
             strokeWidth={2}
-            labelLine
-            label={({ payload, value }) => `${(payload as PieSlice | undefined)?.label ?? ""} ${Number(value ?? 0)}%`}
+            label={false}
+            labelLine={false}
           >
             {slices.map((slice) => (
               <Cell key={slice.label} fill={slice.color} />

@@ -150,21 +150,8 @@ function DonutChart({
               paddingAngle={1}
               stroke="#fff"
               strokeWidth={2}
-              labelLine
-              label={({ cx, cy, midAngle, outerRadius, payload, value, fill }) => {
-                const radius = Number(outerRadius) + 30;
-                const radians = (-Number(midAngle) * Math.PI) / 180;
-                const x = Number(cx) + radius * Math.cos(radians);
-                const y = Number(cy) + radius * Math.sin(radians);
-                const anchor = x > Number(cx) ? "start" : "end";
-                const item = payload as { label?: string } | undefined;
-
-                return (
-                  <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fill={String(fill)} className="text-sm font-semibold">
-                    {item?.label ?? ""} ({Number(value).toFixed(0)}%)
-                  </text>
-                );
-              }}
+              label={false}
+              labelLine={false}
             >
               {data.map((item) => (
                 <Cell key={item.label} fill={item.color} />

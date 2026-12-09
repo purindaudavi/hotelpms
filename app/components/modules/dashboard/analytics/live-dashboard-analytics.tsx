@@ -2,13 +2,14 @@
 
 import { useState, type CSSProperties } from "react";
 import { Banknote, BedDouble, CalendarRange, Clock } from "lucide-react";
-import { Area, Bar, ComposedChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, ComposedChart, CartesianGrid, Cell, Label, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardMetricCard, SegmentedControl } from "../components/dashboard-controls";
 import { MetricMoney } from "../components/dashboard-metric-details";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { PieChartLayout } from "../components/pie-chart-layout";
-import { PieSliceTooltip } from "../components/pie-slice-tooltip";
+import { DonutCenterDetails, DonutCenterTooltip, donutInnerRadius } from "../components/donut-center-details";
+import { renderDonutSlice } from "../components/donut-slice";
 
 const colors = ["#10b981", "#6366f1", "#f43f5e", "#f59e0b", "#06b6d4", "#64748b"];
 const compactAmount = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
@@ -203,34 +204,26 @@ function MetricPie({ data, currency }: { data: Array<{ label: string; value: num
       ))}
     </ul>
   );
-  return <PieChartLayout chartClassName="xl:h-[280px]" className="xl:min-h-[330px]" details={legend}>
+  return <PieChartLayout chartClassName="xl:h-[280px]" className="xl:min-h-[330px]" details={legend} stackOnSmallScreens>
     <ResponsiveContainer width="100%" height="100%"><PieChart>
       <Pie
         data={visible}
         dataKey="value"
         nameKey="label"
-        innerRadius="48%"
+        innerRadius={donutInnerRadius}
         outerRadius="68%"
+        shape={renderDonutSlice}
         paddingAngle={visible.length > 1 ? 2 : 0}
         stroke="var(--theme-panel)"
         strokeWidth={2}
-        label={({ percent }) => `${Math.round(Number(percent ?? 0) * 100)}%`}
+        label={false}
         labelLine={false}
       >
         {visible.map((item) => <Cell key={item.label} fill={item.color} />)}
+        <Label content={<DonutCenterDetails data={visible} valueKey="value" total={total}
+          formatDetail={(value) => currency ? money(value, currency) : `${value.toLocaleString()} ${value === 1 ? "reservation" : "reservations"}`} />} />
       </Pie>
-      <Tooltip
-        isAnimationActive={false}
-        content={({ active, activeIndex }) => {
-          const slice = activeIndex == null ? undefined : visible[Number(activeIndex)];
-          if (!active || !slice) return null;
-
-          const detail = currency
-            ? money(slice.value, currency)
-            : `${slice.value.toLocaleString()} ${slice.value === 1 ? "reservation" : "reservations"}`;
-          return <PieSliceTooltip label={slice.label} color={slice.color} value={slice.value} total={total} detail={detail} />;
-        }}
-      />
+      <DonutCenterTooltip />
     </PieChart></ResponsiveContainer>
   </PieChartLayout>;
 }

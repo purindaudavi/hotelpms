@@ -21,7 +21,7 @@ function DayTooltip({ day, week }: { day: Trend[number]; week: boolean }) {
   const previous = day.previous;
   const difference = previous ? day.occupied_rooms - previous.occupied_rooms : 0;
   return (
-    <div className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-slate-600 shadow-lg" role="status">
+    <div className="rounded-xl border border-line bg-white px-2 py-1 text-xs text-slate-600 shadow-lg" role="status">
       <p className="font-medium">{fullDate.format(Date.parse(day.date))}</p>
       <p className="my-0.5 text-2xl font-semibold tabular-nums text-ink">{day.occupancy.toFixed(1)}%</p>
       <p>{day.occupied_rooms}/{day.total_rooms} rooms sold</p>
@@ -98,7 +98,7 @@ export function OccupancyAreaChart({ data, asOf }: { data: Trend; asOf: string }
                 </g>
               )} />
             )}
-            <Tooltip cursor={false} isAnimationActive={false} position={{ x: 44, y: 0 }}
+            <Tooltip cursor={false} isAnimationActive={false} position={{ y: -60 }}
               content={({ active, activeIndex }) => {
                 const day = activeIndex == null ? undefined : data[Number(activeIndex)];
                 return active && day ? <DayTooltip day={day} week={week} /> : null;

@@ -116,21 +116,8 @@ function AgentDonutCard({
                 paddingAngle={data.length > 1 ? 1 : 0}
                 stroke="#fff"
                 strokeWidth={2}
-                labelLine
-                label={({ cx, cy, midAngle, outerRadius, payload, fill }) => {
-                  const radius = Number(outerRadius) + 34;
-                  const radians = (-Number(midAngle) * Math.PI) / 180;
-                  const x = Number(cx) + radius * Math.cos(radians);
-                  const y = Number(cy) + radius * Math.sin(radians);
-                  const anchor = x > Number(cx) ? "start" : "end";
-                  const item = payload as { displayPercent?: string; label?: string };
-
-                  return (
-                    <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fill={String(fill)} className="text-[15px] font-semibold">
-                      {String(item.label ?? "")} ({item.displayPercent}%)
-                    </text>
-                  );
-                }}
+                label={false}
+                labelLine={false}
               >
                 {data.map((item) => (
                   <Cell key={item.label} fill={item.color} />
