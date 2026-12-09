@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
+import { businessBlocksVisible } from "@/app/lib/pms-features";
 import { DeskButton } from "./controls";
 import { DeskTab, deskTabs } from "../types";
 
@@ -53,7 +54,7 @@ export function FrontDeskToolbar({
           <Plus className="h-4 w-4" />
           Reservation
         </DeskButton>
-        {!frontDesk && <DeskButton onClick={onOpenBusinessBlocks}>Business Block</DeskButton>}
+        {businessBlocksVisible && !frontDesk && <DeskButton onClick={onOpenBusinessBlocks}>Business Block</DeskButton>}
       </div>
     </div>
   );

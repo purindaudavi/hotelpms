@@ -497,7 +497,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
       </div>
 
       {toast ? (
-        <div className="fixed bottom-24 right-5 z-40 flex max-w-sm items-center gap-3 rounded-lg border border-line bg-white px-4 py-3 text-sm shadow-panel">
+        <div className="fixed bottom-24 right-5 z-40 flex max-w-sm items-center gap-3 rounded-lg border border-line bg-white px-4 py-3 text-sm shadow-lg">
           <span className="h-2 w-2 rounded-full bg-mint" />
           <span className="flex-1">{toast}</span>
           <button aria-label="Dismiss notification" onClick={() => setToast("")}>

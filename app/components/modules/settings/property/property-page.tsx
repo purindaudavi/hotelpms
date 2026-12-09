@@ -57,6 +57,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
   const [propertyExists, setPropertyExists] = useState(false);
   const [propertyLoading, setPropertyLoading] = useState(true);
   const [propertySaving, setPropertySaving] = useState(false);
+  const [savedTheme, setSavedTheme] = useState<ThemeSettings>(DEFAULT_PROPERTY_THEME);
   const [propertyError, setPropertyError] = useState("");
   const [images, setImages] = useState<PropertyImageRecord[]>([]);
   const [imagesLoading, setImagesLoading] = useState(false);
@@ -86,6 +87,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
         if (cancelled) return;
         setDetails(record.details);
         setTheme(record.theme);
+        setSavedTheme(record.theme);
         setPropertyVersion(record.version);
         setPropertyExists(true);
         writeLocalStorageValue(key("details"), record.details);
@@ -192,6 +194,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
     try {
       const record = await updatePropertyThemeRecord(propertyId, nextTheme, propertyVersion);
       setTheme(record.theme);
+      setSavedTheme(record.theme);
       setPropertyVersion(record.version);
       setToast("Theme colors saved to Cloud and applied across the PMS");
     } catch (error) {
@@ -222,7 +225,7 @@ export function PropertySettingsPage({ propertyId, setToast }: { propertyId: str
         {activeTab === "Payment Gateway" ? <PaymentGatewayTab gateways={gateways} setGateways={setGateways} setToast={setToast} /> : null}
         {activeTab === "Taxes" ? <TaxesTab taxes={taxes} setTaxes={setTaxes} setToast={setToast} /> : null}
         {activeTab === "Currency" ? <CurrencyTab currencies={currencies} setCurrencies={setCurrencies} manualRates={manualRates} setManualRates={setManualRates} hotelCurrency={details.homeCurrency} setToast={setToast} /> : null}
-        {activeTab === "Theme" ? <ThemeTab value={theme} setValue={setTheme} defaults={DEFAULT_PROPERTY_THEME} onSave={saveTheme} /> : null}
+        {activeTab === "Theme" ? <ThemeTab key={propertyId} value={theme} setValue={setTheme} savedValue={savedTheme} loading={propertyLoading} defaults={DEFAULT_PROPERTY_THEME} onSave={saveTheme} /> : null}
         {activeTab === "Hotel Features" ? <HotelFeaturesTab selected={features} setSelected={setFeatures} editing={editing} /> : null}
       </section>
     </main>

@@ -45,6 +45,7 @@ import {
   rooms as seedRooms
 } from "@/app/data/pms-data";
 import { reservationStatusClass } from "@/app/lib/property-theme";
+import { businessBlocksVisible } from "@/app/lib/pms-features";
 import { DashboardPage as DashboardModulePage } from "@/app/components/modules/dashboard/dashboard-page";
 import { FrontDeskPage } from "@/app/components/modules/front-desk/front-desk-page";
 import { ReservationPage as ReservationModulePage } from "@/app/components/modules/reservation/reservation-page";
@@ -290,7 +291,7 @@ function ReservationsPage({ propertyId, reservations, setReservations, setToast 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-lg bg-slate-100 p-1">
           <button className="rounded-md bg-white px-4 py-2 text-sm font-semibold shadow-sm">Reservations</button>
-          <button className="rounded-md px-4 py-2 text-sm font-semibold text-slate-500">Business Blocks</button>
+          {businessBlocksVisible && <button className="rounded-md px-4 py-2 text-sm font-semibold text-slate-500">Business Blocks</button>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ToolbarButton variant="primary" onClick={() => setModalOpen(true)}>

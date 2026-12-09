@@ -1,7 +1,8 @@
 "use client";
 
-import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
-import { Palette, RotateCcw } from "lucide-react";
+import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowDown, Palette, RotateCcw, Save } from "lucide-react";
 import { isHexColor, roomStatusOptions } from "@/app/lib/property-theme";
 import type { ThemeSettings } from "./property-types";
 
@@ -29,15 +30,31 @@ const descriptions: Record<string, string> = {
 
 type ThemeTabProps = {
   value: ThemeSettings;
+  savedValue: ThemeSettings;
+  loading?: boolean;
   setValue: Dispatch<SetStateAction<ThemeSettings>>;
   defaults: ThemeSettings;
   onSave: (theme: ThemeSettings) => Promise<void>;
 };
 
-export function ThemeTab({ value, setValue, defaults, onSave }: ThemeTabProps) {
+export function ThemeTab({ value, savedValue, loading = false, setValue, defaults, onSave }: ThemeTabProps) {
   const [draftColors, setDraftColors] = useState(value.statusColors);
   const [draftRoomColors, setDraftRoomColors] = useState(value.roomStatusColors);
   const [saving, setSaving] = useState(false);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
+  const hasUnsavedColors = !loading && (
+    value.accent !== savedValue.accent ||
+    Object.entries(savedValue.statusColors).some(([status, color]) => draftColors[status] !== color) ||
+    roomStatusOptions.some(({ key }) => draftRoomColors[key] !== savedValue.roomStatusColors[key])
+  );
+
+  function goToSave() {
+    const button = saveButtonRef.current;
+    if (!button) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    button.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+    if (!button.disabled) button.focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     setDraftColors(value.statusColors);
@@ -58,7 +75,7 @@ export function ThemeTab({ value, setValue, defaults, onSave }: ThemeTabProps) {
       <div>
         <h2 className="flex items-center gap-2 text-2xl font-semibold"><Palette />Theme Colors</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Use the sun or moon button in the top bar to switch appearance. These colors apply in both modes.
+           These colors apply in both night and light modes.
         </p>
       </div>
 
@@ -110,13 +127,24 @@ export function ThemeTab({ value, setValue, defaults, onSave }: ThemeTabProps) {
       </Section>
 
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => void saveColors()} disabled={saving || [...Object.values(draftColors), ...Object.values(draftRoomColors)].some((color) => !isHexColor(color))} className="h-11 rounded-md px-5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50" style={{ background: value.accent }}>{saving ? "Saving..." : "Save Theme Colors"}</button>
-        <button type="button" disabled={saving} onClick={() => { setDraftColors(value.statusColors); setDraftRoomColors(value.roomStatusColors); }} className="inline-flex h-11 items-center gap-2 rounded-md border border-line px-5 font-semibold disabled:opacity-50"><RotateCcw className="h-4 w-4" />Undo Changes</button>
+        <button ref={saveButtonRef} type="button" onClick={() => void saveColors()} disabled={loading || saving || [...Object.values(draftColors), ...Object.values(draftRoomColors)].some((color) => !isHexColor(color))} className="focus-ring h-11 rounded-md px-5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50" style={{ background: value.accent }}>{saving ? "Saving..." : "Save Theme Colors"}</button>
+        <button type="button" disabled={loading || saving} onClick={() => { setValue(savedValue); setDraftColors(savedValue.statusColors); setDraftRoomColors(savedValue.roomStatusColors); }} className="inline-flex h-11 items-center gap-2 rounded-md border border-line px-5 font-semibold disabled:opacity-50"><RotateCcw className="h-4 w-4" />Undo Changes</button>
       </div>
 
       <Section title="Reset Colors" subtitle="Restore the default accent, reservation and room indicator colors.">
         <button type="button" disabled={saving} onClick={async () => { setSaving(true); setValue(defaults); setDraftColors(defaults.statusColors); setDraftRoomColors(defaults.roomStatusColors); try { await onSave(defaults); } finally { setSaving(false); } }} className="rounded-md border border-line px-5 py-3 font-semibold disabled:opacity-50">Reset Colors</button>
       </Section>
+
+      {hasUnsavedColors && typeof document !== "undefined" ? createPortal(
+        <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden" role="status" aria-live="polite">
+          <button type="button" onClick={goToSave} aria-label="Unsaved theme colors. Go to Save Theme Colors"
+            className="property-theme-save-reminder pointer-events-auto absolute bottom-5 right-4 flex w-[calc(100%-2rem)] max-w-sm items-center gap-3 rounded-lg border border-line bg-white p-4 text-left shadow-lg sm:right-6">
+            <span aria-hidden="true" className="property-accent-soft property-accent-text grid h-10 w-10 shrink-0 place-items-center rounded-lg"><Save className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-ink">Unsaved theme colors</span><span className="mt-0.5 block text-xs text-slate-500">Go to Save Theme Colors</span></span>
+            <ArrowDown aria-hidden="true" className="property-accent-text h-5 w-5 shrink-0" />
+          </button>
+        </div>, document.body
+      ) : null}
     </div>
   );
 }
