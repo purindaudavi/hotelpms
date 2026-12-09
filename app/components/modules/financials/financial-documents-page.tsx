@@ -1,6 +1,8 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { canUseWorkspaceSearch } from "@/app/lib/workspace-search";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import { CreditCard, FileMinus2, FileText, RefreshCw, Search, X } from "lucide-react";
 import type { Reservation } from "@/app/data/pms-data";
@@ -53,6 +55,9 @@ const creditStatuses: Array<CreditNoteStatus | "all"> = ["all", "draft", "issued
 const refundStatuses: Array<RefundStatus | "all"> = ["all", "pending", "completed", "voided"];
 
 export function InvoicesPage({ propertyId, reservations, setToast, onReservationChanged, initialReference = "" }: InvoicePageProps) {
+  const searchParams = useSearchParams();
+  const role = usePropertyAccess().role;
+  const searchRecordId = searchParams.get("open");
   const frontDesk = usePropertyAccess().role === "front_desk", finance = usePropertyAccess().role === "finance";
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [search, setSearch] = useState(initialReference);
@@ -62,6 +67,10 @@ export function InvoicesPage({ propertyId, reservations, setToast, onReservation
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+
+  useEffect(() => {
+    if (canUseWorkspaceSearch(role) && searchRecordId && /^[a-f\d]{24}$/i.test(searchRecordId)) setSelectedId(searchRecordId);
+  }, [role, searchRecordId]);
 
   const load = useCallback(async () => {
     setLoading(true);

@@ -3,6 +3,8 @@
 import { OnlinePaymentNotice } from "../../front-desk/components/online-payment-notice";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { canUseWorkspaceSearch } from "@/app/lib/workspace-search";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import { businessBlocksVisible } from "@/app/lib/pms-features";
 import { Download, Eye, Pencil, Plus, RefreshCw, Share2 } from "lucide-react";
@@ -16,6 +18,7 @@ import {
   createBusinessBlock,
   getBookingsApiErrorMessage,
   getBusinessBlockDetails,
+  getReservationDetails,
   getBusinessBlocks,
   transitionBusinessBlock,
   updateBusinessBlock
@@ -36,7 +39,10 @@ import type { CheckoutAlert, CheckoutAlerts } from "@/app/lib/checkout-alerts";
 import { CheckoutAlertIndicator } from "../../front-desk/components/checkout-alert-indicator";
 
 export function BookingsPage(props: ReservationModuleProps & { initialReference?: string; initialTab?: BookingTab }) {
-  const frontDesk = usePropertyAccess().role === "front_desk";
+  const { role } = usePropertyAccess();
+  const frontDesk = role === "front_desk";
+  const searchParams = useSearchParams();
+  const searchIntent = searchParams.toString();
   const showBusinessBlocks = businessBlocksVisible && !frontDesk;
   const { propertyId, reservations, setReservations, roomList, setRoomList, setToast } = props;
   const checkoutAlerts = useCheckoutAlerts(propertyId, reservations);
@@ -63,14 +69,15 @@ export function BookingsPage(props: ReservationModuleProps & { initialReference?
   const [blockFormOpen, setBlockFormOpen] = useState(false);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(searchIntent);
     const sharedTab = params.get("view");
     const sharedDateFilter = params.get("dateFilter");
     const sharedRowsPerPage = Number(params.get("rowsPerPage"));
     const sharedPage = Number(params.get("page"));
 
     if (showBusinessBlocks && (sharedTab === "reservations" || sharedTab === "business-blocks")) setTab(sharedTab);
-    if (params.has("query")) setQuery(params.get("query") || "");
+    setQuery(params.get("query") ?? props.initialReference ?? "");
+    setPage(1);
     if (sharedDateFilter === "checkIn" || sharedDateFilter === "checkOut" || sharedDateFilter === "reservationDate") setDateFilter(sharedDateFilter);
     if (params.has("from")) setDateFrom(params.get("from") || "");
     if (params.has("to")) setDateTo(params.get("to") || "");
@@ -78,7 +85,26 @@ export function BookingsPage(props: ReservationModuleProps & { initialReference?
     if (params.has("showAll")) setShowAll(params.get("showAll") !== "false");
     if ([10, 25, 50].includes(sharedRowsPerPage)) setRowsPerPage(sharedRowsPerPage);
     if (Number.isInteger(sharedPage) && sharedPage > 0) setPage(sharedPage);
-  }, []);
+  }, [searchIntent, showBusinessBlocks, props.initialReference]);
+
+  useEffect(() => {
+    if (!canUseWorkspaceSearch(role)) return;
+    const params = new URLSearchParams(searchIntent);
+    if (params.get("action") === "new-reservation") {
+      setEditingBookingId(null); setSelectedBookingId(null); setReservationPrefill(null); setReservationModalOpen(true);
+      return;
+    }
+    const recordId = params.get("open");
+    if (!recordId || !/^[a-f\d]{24}$/i.test(recordId)) return;
+    let current = true;
+    setSelectedBookingId(null); setReservationModalOpen(false);
+    void getReservationDetails(propertyId, recordId).then(details => {
+      if (!current) return;
+      setReservations(records => [...records.filter(record => record.id !== details.reservation.id), details.reservation]);
+      setSelectedBookingId(details.reservation.id);
+    }).catch(error => { if (current) setToast(getBookingsApiErrorMessage(error)); });
+    return () => { current = false; };
+  }, [searchIntent, role, propertyId, setReservations, setToast]);
 
   useEffect(() => {
     let cancelled = false;

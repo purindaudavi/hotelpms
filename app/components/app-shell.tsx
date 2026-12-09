@@ -11,7 +11,6 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  Search,
   Sun,
   X
 } from "lucide-react";
@@ -58,6 +57,7 @@ import { PropertyAccessGate, usePropertyAccess } from "@/app/components/property
 import { propertyRoleLabel } from "@/app/lib/property-workspaces";
 import { canOpenPropertyPage } from "@/app/lib/property-permissions";
 import { PropertySwitcher } from "@/app/components/property-switcher";
+import { WorkspaceSearch } from "@/app/components/workspace-search";
 
 type WorkspaceProps = {
   propertyId: string;
@@ -465,12 +465,10 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
               
               <span>  {dateLabel(property.systemDate)}</span>
             </div>
+            <WorkspaceSearch propertyId={propertyId} hotelName={propertyBrand.hotelName} userId={currentUser.id} onReopen={() => setNotificationReopen(value => value + 1)} />
+            {<NotificationMenu key={`${propertyId}:${propertyAccess.role}`} propertyId={propertyId} onReopen={() => setNotificationReopen((value) => value + 1)} />}
             <TopIcon label="Calendar">
               <Calendar className="h-4 w-4" />
-            </TopIcon>
-            {<NotificationMenu key={`${propertyId}:${propertyAccess.role}`} propertyId={propertyId} onReopen={() => setNotificationReopen((value) => value + 1)} />}
-            <TopIcon label="Search">
-              <Search className="h-4 w-4" />
             </TopIcon>
             <TopIcon
               label={colorScheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}

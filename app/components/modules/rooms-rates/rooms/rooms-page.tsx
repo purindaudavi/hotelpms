@@ -1,7 +1,8 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Check, Edit3, Grid3X3, ImageIcon, List, Plus, RotateCw, Trash2, X } from "lucide-react";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import type { Reservation, Room } from "@/app/data/pms-data";
@@ -50,6 +51,7 @@ const MAX_IMAGE_BYTES = 5_000_000;
 export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, roomList, setRoomList, setToast }: RoomsPageProps) {
   const { role } = usePropertyAccess();
   const canManageRooms = role === "owner" || role === "administrator";
+  const searchQuery = useSearchParams().get("query");
   const [unassignedRooms, setUnassignedRooms] = useState<Room[]>([]);
   const allRooms = [...roomList, ...unassignedRooms];
   const [search, setSearch] = useState("");
@@ -58,6 +60,10 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
   const [editingRoomType, setEditingRoomType] = useState<RoomTypeRecord | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    if (canManageRooms && searchQuery !== null) setSearch(searchQuery);
+  }, [canManageRooms, searchQuery]);
 
   const configuredRoomTypes = useMemo(() => synchronizeRoomTypeRooms(roomTypes, roomList), [roomList, roomTypes]);
   const filtered = useMemo(
