@@ -41,6 +41,7 @@ test("search API scopes every request, forwards cancellation, and keeps history 
   await client.searchWorkspace("hotel-two", "", [`reservation:${record.id}`], controller.signal);
   assert.equal(calls[0].url, "/search");
   assert.deepEqual(calls[0].params, { property_id: "hotel-one", q: "Asha" });
-  assert.deepEqual(calls[1].params, { property_id: "hotel-two", q: "", recent: `reservation:${record.id}` });
+  // An empty search also asks for the newest reservations and invoices; typed searches never do.
+  assert.deepEqual(calls[1].params, { property_id: "hotel-two", q: "", latest: "1", recent: `reservation:${record.id}` });
   assert.equal(calls[0].signal, controller.signal);
 });

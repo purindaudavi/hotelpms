@@ -25,7 +25,6 @@ const quickActions: SearchItem[] = [
   { kind: "action", id: "housekeeping", title: "Housekeeping board", description: "View room cleaning and assignments", path: "housekeeping/board" },
   { kind: "action", id: "invoices", title: "Invoices", description: "Find guest bills and record payments", path: "financials/invoices" }
 ];
-const defaultPages = new Set(["dashboard", "front-desk", "rooms-rates/rooms", "financials-2", "reports", "settings/property"]);
 const itemKey = (item: SearchItem) => `${item.kind}:${item.id}`;
 // Rows use the same icon as their page in the sidebar (a sub-page's own icon wins over its group's).
 const pageIcons = new Map<string, LucideIcon>(navigation.flatMap(group => [[group.path, group.icon] as const, ...(group.children || []).map(page => [page.path, page.icon] as const)]));
@@ -59,7 +58,8 @@ function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
   const groups: SearchGroup[] = denied ? [] : [
     { key: "actions", label: "Quick actions", items: filterSearchItems(quickActions.filter(item => allowed(item.path)), term) },
     ...(!term ? records : []),
-    { key: "pages", label: "Pages", items: filterSearchItems(pages.filter(item => allowed(item.path) && (term || defaultPages.has(item.path))), term) },
+    // Pages only appear once something is typed; with nothing typed, recent reservations and invoices show instead.
+    { key: "pages", label: "Pages", items: term ? filterSearchItems(pages.filter(item => allowed(item.path)), term) : [] },
     ...(term.length >= 2 ? records : [])
   ].map(group => ({ ...group, items: group.items.filter(item => allowed(item.path)) })).filter(group => group.items.length);
   const items = groups.flatMap(group => group.items);
@@ -99,7 +99,7 @@ function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
 
   useEffect(() => {
     setRecords([]); setError(""); setActiveKey("");
-    if (!open || (term && term.length < 2) || (!term && !recent.length)) { setLoading(false); return; }
+    if (!open || (term && term.length < 2)) { setLoading(false); return; }
     const controller = new AbortController();
     let current = true;
     setLoading(true);
@@ -144,7 +144,7 @@ function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }}
       onClick={event => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) setOpen(false); } }}
-      className="animate-popup fixed inset-x-0 bottom-auto top-[5vh] m-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-2xl   sm:top-[5vh]">
+      className="animate-popup fixed inset-x-0  bottom-auto top-[5vh] m-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-2xl   sm:top-[5vh]">
       <div className="flex max-h-[85dvh] flex-col sm:max-h-[78dvh]">
         <h2 id={`${listId}-title`} className="sr-only">Search hotel</h2>
         <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-4 sm:px-6">
@@ -182,7 +182,7 @@ function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
               })}
             </div>)}
           </div>
-          {loading && <p role="status" className="flex items-center justify-center gap-2 px-4 py-5 text-sm text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" />Searching hotel records…</p>}
+          {loading && term && <p role="status" className="flex items-center justify-center gap-2 px-4 py-5 text-sm text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" />Searching hotel records…</p>}
           {!loading && !error && term.length >= 2 && !items.length && <p role="status" className="px-4 py-10 text-center text-sm text-slate-500">No results for “{term}”. Try a guest name, booking number, invoice number or room.</p>}
           {term.length === 1 && <p className="px-3 py-3 text-xs text-slate-500">Type at least 2 characters to search hotel records.</p>}
         </div>
