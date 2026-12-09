@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BedDouble, CalendarDays, FileText, LayoutGrid, LoaderCircle, Plus, Search, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, BedDouble, CalendarDays, FileText, LayoutGrid, LoaderCircle, Plus, Search, UserRound, type LucideIcon } from "lucide-react";
 import { navigation } from "@/app/data/pms-data";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import { canOpenPropertyPage } from "@/app/lib/property-permissions";
@@ -27,6 +27,12 @@ const quickActions: SearchItem[] = [
 ];
 const defaultPages = new Set(["dashboard", "front-desk", "rooms-rates/rooms", "financials-2", "reports", "settings/property"]);
 const itemKey = (item: SearchItem) => `${item.kind}:${item.id}`;
+// Rows use the same icon as their page in the sidebar (a sub-page's own icon wins over its group's).
+const pageIcons = new Map<string, LucideIcon>(navigation.flatMap(group => [[group.path, group.icon] as const, ...(group.children || []).map(page => [page.path, page.icon] as const)]));
+// Quick actions that need their own icon instead of their page's.
+const actionIcons: Record<string, LucideIcon> = { "new-reservation": Plus };
+const recordIcons: Record<string, LucideIcon> = { reservation: CalendarDays, guest: UserRound, invoice: FileText, room: BedDouble };
+const itemIcon = (item: SearchItem) => recordIcons[item.kind] || (item.kind === "action" ? actionIcons[item.id] : undefined) || pageIcons.get(item.path.split("?")[0]) || LayoutGrid;
 
 function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
   const access = usePropertyAccess();
@@ -83,9 +89,12 @@ function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
     const dialog = dialogRef.current;
     dialog?.showModal();
     inputRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
+    const { overflow: previousOverflow, paddingRight: previousPaddingRight } = document.body.style;
+    // Hiding the page scrollbar makes the page wider, so fill its space with padding to stop the page shifting right.
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    if (scrollbarWidth > 0) document.body.style.paddingRight = `${parseFloat(getComputedStyle(document.body).paddingRight) + scrollbarWidth}px`;
     document.body.style.overflow = "hidden";
-    return () => { dialog?.close(); document.body.style.overflow = previousOverflow; };
+    return () => { dialog?.close(); document.body.style.overflow = previousOverflow; document.body.style.paddingRight = previousPaddingRight; };
   }, [open, historyKey]);
 
   useEffect(() => {
@@ -135,7 +144,7 @@ function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }}
       onClick={event => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) setOpen(false); } }}
-      className="fixed inset-x-0 bottom-auto top-[5vh] m-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-2xl backdrop:bg-slate-950/45 backdrop:backdrop-blur-sm sm:top-[10vh]">
+      className="animate-popup fixed inset-x-0 bottom-auto top-[5vh] m-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-2xl   sm:top-[5vh]">
       <div className="flex max-h-[85dvh] flex-col sm:max-h-[78dvh]">
         <h2 id={`${listId}-title`} className="sr-only">Search hotel</h2>
         <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-4 sm:px-6">
@@ -162,13 +171,13 @@ function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
               {group.items.map(item => {
                 const index = items.indexOf(item);
                 const selected = index === activeIndex;
-                const Icon = item.kind === "reservation" ? CalendarDays : item.kind === "guest" ? UserRound : item.kind === "invoice" ? FileText : item.kind === "room" ? BedDouble : item.id === "new-reservation" ? Plus : item.id === "housekeeping" ? Sparkles : LayoutGrid;
+                const Icon = itemIcon(item);
                 return <div key={itemKey(item)} id={`${listId}-option-${index}`} role="option" aria-selected={selected} onMouseEnter={() => setActiveKey(itemKey(item))} onMouseDown={event => event.preventDefault()} onClick={() => choose(item)}
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 transition-colors ${selected ? "property-accent-soft border-line" : "border-transparent hover:bg-slate-50"}`}>
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 transition-colors ${selected ? "property-accent-soft property-accent-soft-border" : "border-transparent hover:bg-slate-50"}`}>
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-50 text-slate-600"><Icon className="h-5 w-5" /></span>
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900">{item.title}</span><span className="block truncate text-xs text-slate-500">{item.description}</span>{item.meta && <span className="mt-0.5 block truncate text-xs text-slate-500">{item.meta}</span>}</span>
                   {item.badge && <span className="hidden shrink-0 rounded-full border border-line bg-white px-2 py-1 text-[10px] font-medium text-slate-600 sm:inline">{item.badge}</span>}
-                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                  <ArrowRight className={`h-4 w-4 shrink-0 transition-colors ${selected ? "text-slate-900" : "text-slate-400"}`} />
                 </div>;
               })}
             </div>)}
@@ -177,7 +186,7 @@ function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
           {!loading && !error && term.length >= 2 && !items.length && <p role="status" className="px-4 py-10 text-center text-sm text-slate-500">No results for “{term}”. Try a guest name, booking number, invoice number or room.</p>}
           {term.length === 1 && <p className="px-3 py-3 text-xs text-slate-500">Type at least 2 characters to search hotel records.</p>}
         </div>
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-4 py-3 text-[11px] text-slate-500 sm:px-6"><span>↑ ↓ to navigate · Enter to open</span><span className="hidden sm:inline">Ctrl / ⌘ K · /</span></div>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-slate-50 px-4 py-3 text-[11px] text-slate-500 sm:px-6"><span>↑ ↓ to navigate · Enter to open</span><span className="hidden sm:inline">Ctrl / ⌘ K · /</span></div>
       </div>
     </dialog>
   </>;

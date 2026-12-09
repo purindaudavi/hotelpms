@@ -308,7 +308,7 @@ export const navigation: NavGroup[] = [
     path: "housekeeping/board",
     icon: Sparkles,
     children: [
-      { title: "Housekeeping Board", path: "housekeeping/board", icon: CircleDollarSign },
+      { title: "Housekeeping Board", path: "housekeeping/board", icon: Sparkles },
       { title: "Information", path: "housekeeping/information", icon: Info }
     ]
   },

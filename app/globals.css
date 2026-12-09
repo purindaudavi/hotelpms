@@ -198,6 +198,47 @@ button:disabled {
   --tw-shadow: var(--pms-popup-shadow);
 }
 
+/* Pop-up opening animation (used by the search box).
+   - Fade: the box fades in over 0.28s, the dark page behind over 0.2s.
+   - Move: over 0.5s the box slides up 10px, grows from 96% and tips up from a
+     20deg backward tilt (top edge further away), like the Blender test.
+     perspective(2000px) is how far away the viewer is (smaller = stronger 3D);
+     the two 25% moves put the viewer a little left of centre. */
+@keyframes pms-popup-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pms-popup-move {
+  from {
+    transform: translateX(-25%) perspective(2000px) translateX(25%) translateY(10px) rotateX(20deg) scale(0.96);
+  }
+  to {
+    transform: translateX(-25%) perspective(2000px) translateX(25%) translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+.animate-popup[open] {
+  animation:
+    pms-popup-fade 0.48s cubic-bezier(0.16, 1, 0.3, 1) backwards,
+    pms-popup-move 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-popup[open]::backdrop {
+  animation: pms-popup-fade 0.2s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-popup[open],
+  .animate-popup[open]::backdrop {
+    animation: none;
+  }
+}
+
 .pms-page {
   padding: var(--pms-page-padding);
 }
@@ -294,6 +335,11 @@ button:disabled {
 
 .property-accent-soft {
   background-color: color-mix(in srgb, var(--property-accent) 14%, var(--theme-panel));
+}
+
+/* Light accent border, e.g. around the selected row in search. */
+.property-accent-soft-border {
+  border-color: color-mix(in srgb, var(--property-accent) 40%, var(--theme-panel));
 }
 
 .sidebar-nav-entry {
