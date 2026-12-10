@@ -7,6 +7,7 @@ import { DashboardMetricCard, SegmentedControl } from "../components/dashboard-c
 import { MetricMoney } from "../components/dashboard-metric-details";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
 import { DashboardPanel } from "../components/dashboard-panel";
+import { ChartMetricTooltip } from "../components/chart-metric-tooltip";
 import { PieChartLayout } from "../components/pie-chart-layout";
 import { DonutCenterDetails, DonutCenterTooltip, donutInnerRadius } from "../components/donut-center-details";
 import { renderDonutSlice } from "../components/donut-slice";
@@ -83,12 +84,13 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
                 tickFormatter={(value) => compactAmount.format(value)}
               />
               <Tooltip
+                position={{  y: -20 }}
                 isAnimationActive={false}
                 content={({ active, activeIndex }) => {
                   const month = activeIndex == null ? undefined : performance[Number(activeIndex)];
                   if (!active || !month) return null;
 
-                  return <MonthlyMetricTooltip month={month.label} value={money(month.revenue, currency)} metric="Revenue" color={revenueColor} />;
+                  return <ChartMetricTooltip label={month.label} value={money(month.revenue, currency)} />;
                 }}
               />
               {revenueView === "Bar"
@@ -142,12 +144,13 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
                 tickFormatter={(value) => `${value}%`}
               />
               <Tooltip
+                position={{  y: -20 }}
                 isAnimationActive={false}
                 content={({ active, activeIndex }) => {
                   const month = activeIndex == null ? undefined : performance[Number(activeIndex)];
                   if (!active || !month) return null;
 
-                  return <MonthlyMetricTooltip month={month.label} value={`${month.occupancy.toFixed(1)}%`} metric="Occupancy" color={occupancyColor} />;
+                  return <ChartMetricTooltip label={month.label} value={`${month.occupancy.toFixed(1)}%`} />;
                 }}
               />
               <Line
@@ -165,24 +168,6 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
     </div>
     <p className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Dashboard Analytics shows operational booking performance. For complete income, expenses, and net profit or loss, open Financials → Profit &amp; Loss.</p>
   </div>;
-}
-
-function MonthlyMetricTooltip({ month, value, metric, color }: {
-  month: string;
-  value: string;
-  metric: string;
-  color: string;
-}) {
-  return (
-    <div className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-slate-600 shadow-lg" role="status">
-      <p className="font-medium">{month}</p>
-      <p className="my-0.5 text-2xl font-semibold tabular-nums text-ink">{value}</p>
-      <p className="flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
-        {metric}
-      </p>
-    </div>
-  );
 }
 
 function MetricPie({ data, currency }: { data: Array<{ label: string; value: number }>; currency?: string }) {

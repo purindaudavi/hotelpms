@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DailyOccupancy, DashboardSummary } from "@/app/lib/dashboard-api";
+import { ChartMetricTooltip } from "../components/chart-metric-tooltip";
 
 type Trend = DashboardSummary["occupancy_trend"];
 const blue = "#0284c7";
@@ -21,16 +22,14 @@ function DayTooltip({ day, week }: { day: Trend[number]; week: boolean }) {
   const previous = day.previous;
   const difference = previous ? day.occupied_rooms - previous.occupied_rooms : 0;
   return (
-    <div className="rounded-xl border border-line bg-white px-2 py-1 text-xs text-slate-600 shadow-lg" role="status">
-      <p className="font-medium">{fullDate.format(Date.parse(day.date))}</p>
-      <p className="my-0.5 text-2xl font-semibold tabular-nums text-ink">{day.occupancy.toFixed(1)}%</p>
+    <ChartMetricTooltip label={fullDate.format(Date.parse(day.date))} value={`${day.occupancy.toFixed(1)}%`}>
       <p>{day.occupied_rooms}/{day.total_rooms} rooms sold</p>
       {previous && previous.total_rooms > 0 && (
         <p className="mt-1 text-xs text-slate-500">
           {difference > 0 ? "▲ +" : difference < 0 ? "▼ −" : ""}{Math.abs(difference)} {Math.abs(difference) === 1 ? "room" : "rooms"} vs {week ? "last " + weekday.format(Date.parse(previous.date)) : shortDate.format(Date.parse(previous.date))}
         </p>
       )}
-    </div>
+    </ChartMetricTooltip>
   );
 }
 
