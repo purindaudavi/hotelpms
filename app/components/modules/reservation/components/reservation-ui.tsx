@@ -46,7 +46,8 @@ export function ToolbarButton({
   onClick,
   tone = "light",
   type = "button",
-  disabled = false
+  disabled = false,
+  pressed
 }: {
   children: ReactNode;
   icon?: ReactNode;
@@ -54,6 +55,7 @@ export function ToolbarButton({
   tone?: "light" | "dark" | "purple";
   type?: "button" | "submit";
   disabled?: boolean;
+  pressed?: boolean;
 }) {
   const toneClass =
     tone === "dark"
@@ -67,6 +69,7 @@ export function ToolbarButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
+      aria-pressed={pressed}
       className={`inline-flex h-11 items-center justify-center gap-2 rounded-md border px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${toneClass}`}
     >
       {icon}
@@ -227,16 +230,18 @@ export function Modal({
   title,
   children,
   onClose,
-  width = "max-w-3xl"
+  width = "max-w-3xl",
+  className = ""
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   width?: string;
+  className?: string;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
-      <section className={`max-h-[92vh] w-full ${width} overflow-y-auto rounded-lg bg-white shadow-2xl`}>
+      <section className={`max-h-[92vh] w-full ${width} overflow-y-auto rounded-lg bg-white shadow-2xl ${className}`}>
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button

@@ -31,6 +31,8 @@ export function EventBookingsPage({ propertyId, setToast }: ReservationModulePro
   const [reload, setReload] = useState(0);
   const [settingsReload, setSettingsReload] = useState(0);
   const ready = settings?.propertyId === propertyId;
+  const currentWeek = eventWeekStart(today);
+  const isCurrentWeek = weekStart === currentWeek;
   const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addEventDays(weekStart, index)), [weekStart]);
   const visibleEvents = useMemo(() => {
     const start = Date.parse(`${weekStart}T00:00:00.000Z`), end = Date.parse(`${addEventDays(weekStart, 7)}T00:00:00.000Z`);
@@ -98,21 +100,21 @@ export function EventBookingsPage({ propertyId, setToast }: ReservationModulePro
   return <ReservationPageFrame>
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div><h1 className="text-2xl font-semibold">Event bookings</h1><p className="mt-1 text-sm text-slate-500">Schedule your hotel venues · {settings?.timezone || "Loading hotel timezone…"}</p></div>
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label="Date range"><div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-end gap-3 max-sm:w-full">
+        <Field label="Date range" className="max-sm:w-full"><div className="flex items-center gap-2">
           <IconButton label="Previous week" disabled={!ready || loading} onClick={() => setWeekStart(addEventDays(weekStart, -7))}><ChevronLeft className="h-4 w-4" /></IconButton>
-          <span className="flex h-11 items-center rounded-md border border-line bg-white px-3 text-sm font-semibold">{formatShortDate(weekStart)} – {formatShortDate(addEventDays(weekStart, 6))}</span>
+          <span className="flex h-11 items-center rounded-md border border-line bg-white px-3 text-sm font-semibold max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:whitespace-nowrap max-sm:px-1 max-sm:text-[13px]">{formatShortDate(weekStart)} – {formatShortDate(addEventDays(weekStart, 6))}</span>
           <IconButton label="Next week" disabled={!ready || loading} onClick={() => setWeekStart(addEventDays(weekStart, 7))}><ChevronRight className="h-4 w-4" /></IconButton>
         </div></Field>
-        <ToolbarButton disabled={!ready || loading} onClick={() => setWeekStart(eventWeekStart(today))}>Today</ToolbarButton>
-        <Field label="Venue"><SelectInput value={venue} onChange={event => setVenue(event.target.value)} disabled={!ready || loading}>
+        <ToolbarButton tone={isCurrentWeek ? "dark" : "light"} pressed={isCurrentWeek} disabled={!ready || loading || isCurrentWeek} onClick={() => setWeekStart(currentWeek)}>Today</ToolbarButton>
+        <Field label="Venue" className="max-sm:min-w-[200px] max-sm:flex-1"><SelectInput value={venue} onChange={event => setVenue(event.target.value)} disabled={!ready || loading}>
           <option value="">All venues</option>{settings?.venues.map(item => <option key={item} value={item}>{item}</option>)}
         </SelectInput></Field>
         <Field label="View"><ViewModeSwitch value={view} onChange={setView} options={[
           { value: "grid", label: "Grid view", icon: <Grid3X3 className="h-4 w-4" /> }, { value: "list", label: "List view", icon: <List className="h-4 w-4" /> }
         ]} /></Field>
         <ToolbarButton disabled={loading} icon={<RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />} onClick={refresh}>Refresh</ToolbarButton>
-        {canWrite ? <button type="button" disabled={!ready || loading} className={primaryButton} onClick={() => setForm({ event: null, date: today, hour: 10 })}><CalendarPlus className="h-4 w-4" />Create event</button> : null}
+        {canWrite ? <button type="button" disabled={!ready || loading} className={`${primaryButton} max-sm:w-full`} onClick={() => setForm({ event: null, date: today, hour: 10 })}><CalendarPlus className="h-4 w-4" />Create event</button> : null}
       </div>
     </div>
     {loadError ? <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{loadError} <button type="button" className="ml-2 underline" onClick={refresh}>Retry</button></div> : null}
@@ -125,12 +127,13 @@ export function EventBookingsPage({ propertyId, setToast }: ReservationModulePro
 function CalendarGrid({ days, events, today, onEventClick, onSlotClick }: { days: string[]; events: EventBooking[]; today: string; onEventClick: (event: EventBooking) => void; onSlotClick?: (date: string, hour: number) => void }) {
   const segments = eventSegments(events, days), layouts = createEventLayouts(segments);
   return <Panel bodyClassName="p-0">
-    <div className="relative isolate max-h-[calc(100vh-280px)] overflow-auto">
-      <div className="grid min-w-[1180px] grid-cols-[88px_repeat(7,minmax(140px,1fr))]">
-        <div className="sticky left-0 top-0 z-40 border-b border-r border-line bg-slate-50 p-4 text-sm font-semibold">TIME</div>
-        {days.map(day => <div key={day} className={`sticky top-0 z-30 border-b border-r border-line p-4 text-center ${day === today ? "property-accent-soft" : "bg-slate-50"}`}><p className="text-xs font-semibold text-slate-500">{weekdayLabel(day)}</p><p className="text-base font-semibold">{dateLabel(day)}</p>{day === today ? <p className="property-accent-text mt-1 text-xs font-bold">TODAY</p> : null}</div>)}
+    <div className="relative isolate max-h-[calc(100vh-280px)] overflow-auto max-sm:max-h-[70vh] max-sm:overscroll-contain">
+      {/* Phone width fits the time column and three days; swipe through the full week. */}
+      <div className="grid min-w-[1180px] grid-cols-[88px_repeat(7,minmax(140px,1fr))] max-sm:min-w-0 max-sm:w-[calc(233.333333%_-_80px)] max-sm:grid-cols-[60px_repeat(7,minmax(0,1fr))]">
+        <div className="sticky left-0 top-0 z-40 border-b border-r border-line bg-slate-50 p-4 text-sm font-semibold max-sm:p-2 max-sm:text-xs">TIME</div>
+        {days.map(day => <div key={day} className={`sticky top-0 z-30 border-b border-r border-line p-4 text-center max-sm:p-2 ${day === today ? "property-accent-soft" : "bg-slate-50"}`}><p className="text-xs font-semibold text-slate-500">{weekdayLabel(day)}</p><p className="text-base font-semibold">{dateLabel(day)}</p>{day === today ? <p className="property-accent-text mt-1 text-xs font-bold">TODAY</p> : null}</div>)}
         {hours.map(hour => <div key={hour} className="contents">
-          <div className="sticky left-0 z-10 h-20 border-b border-r border-line bg-white px-3 py-2 text-right text-xs text-slate-400">{hour === 0 ? "12 AM" : hour < 12 ? `${hour} AM` : hour === 12 ? "12 PM" : `${hour - 12} PM`}</div>
+          <div className="sticky left-0 z-10 h-20 border-b border-r border-line bg-white px-3 py-2 text-right text-xs text-slate-400 max-sm:px-2">{hour === 0 ? "12 AM" : hour < 12 ? `${hour} AM` : hour === 12 ? "12 PM" : `${hour - 12} PM`}</div>
           {days.map(day => <div key={`${day}:${hour}`} role={onSlotClick ? "button" : undefined} tabIndex={onSlotClick ? 0 : undefined} aria-label={onSlotClick ? `Create event on ${day} at ${String(hour).padStart(2, "0")}:00` : undefined}
             onClick={onSlotClick ? () => onSlotClick(day, hour) : undefined}
             onKeyDown={onSlotClick ? e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSlotClick(day, hour); } } : undefined}
@@ -177,7 +180,7 @@ function EventFormModal({ initialDate, initialHour, initialEvent, venues, canWri
     setSaving(true); setError(""); const failure = await onDelete(initialEvent);
     if (failure !== null) { setError(failure || ""); setSaving(false); }
   }
-  return <Modal title={initialEvent ? "Event details" : "Create event"} onClose={saving ? () => {} : onClose}>
+  return <Modal title={initialEvent ? "Event details" : "Create event"} className="max-sm:max-h-[calc(100dvh-2rem)] max-sm:overscroll-contain" onClose={saving ? () => {} : onClose}>
     <form onSubmit={submit} className="space-y-4">
       <fieldset disabled={saving || !canWrite} className="space-y-4">
         <Field label="Event title"><TextInput value={event.title} onChange={e => update("title", e.target.value)} maxLength={160} required /></Field>
