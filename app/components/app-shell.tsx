@@ -419,7 +419,8 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
       />
 
       <div className={`min-w-0 transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-[100px]" : "lg:pl-[256px]"}`}>
-        <header className="app-header sticky top-0 z-20 flex h-[80px] items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur lg:px-6">
+        {/* Phones (under 640px): a shorter bar, like the phone copy. Same buttons. */}
+        <header className="app-header sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 backdrop-blur sm:h-[80px] sm:gap-3 sm:px-4 lg:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
@@ -447,9 +448,9 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
               {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             </button>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-xl font-semibold lg:text-2xl">{pageTitle}</h1>
-              <div className="group relative mt-1 flex min-w-0 items-center gap-2">
-                <span title={propertyBrand.hotelName} className="property-accent-soft property-accent-text inline-flex min-w-0 max-w-full items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold uppercase sm:max-w-[420px]">
+              <h1 className="truncate text-base font-semibold leading-5 sm:text-xl lg:text-2xl">{pageTitle}</h1>
+              <div className="group relative mt-0.5 flex min-w-0 items-center gap-2 sm:mt-1">
+                <span title={propertyBrand.hotelName} className="property-accent-soft property-accent-text inline-flex min-w-0 max-w-full items-center gap-1 rounded px-1.5 py-px text-[11px] font-semibold uppercase leading-4 sm:max-w-[420px] sm:gap-1.5 sm:px-2 sm:py-0.5 sm:text-xs">
                   <BrandLogo logoUrl={propertyBrand.logoUrl} hotelName={propertyBrand.hotelName} className="h-4 w-4 shrink-0 rounded-sm" />
                   <span className="min-w-0 truncate">{propertyBrand.hotelName}</span>
                 </span>

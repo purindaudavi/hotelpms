@@ -76,7 +76,7 @@ export function OccupancyAreaChart({ data, asOf }: { data: Trend; asOf: string }
             <XAxis dataKey="date" scale="point" type="category" interval="preserveStartEnd" minTickGap={18}
               tickFormatter={(date: string) => (data.length <= 7 ? weekday : shortDate).format(Date.parse(date))}
               axisLine={false} tickLine={false} tickMargin={10} tick={{ fill: "#64748b", fontSize: 12 }} />
-            <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} width={42} tickMargin={8}
+            <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} width={50} tickMargin={8}
               tickFormatter={(value: number) => value + "%"} axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
             <Area type="monotone" dataKey="occupancy" fill={`url(#${gradientId})`} fillOpacity={1}
               stroke="none" activeDot={false} tooltipType="none" {...seriesAnimation} />

@@ -50,16 +50,17 @@ export function Gauge({ label, value, bookedRoomNights, totalRoomNights }: {
 
   return (
     <div className="dashboard-card min-w-0 bg-slate-50 p-2 sm:p-4">
-      <div className="mb-2 flex min-h-12 flex-col items-start gap-1 sm:min-h-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
-        <p className="text-xs font-semibold text-slate-700 sm:text-base">{label}</p>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-1 sm:gap-2">
+        <p className="text-sm font-semibold text-slate-700 sm:text-base">{label}</p>
         <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white px-1.5 py-1 text-[11px] font-semibold leading-tight text-slate-600 shadow-sm sm:px-3 sm:text-xs" title="Below 50%: Needs Attention; 50–79.9%: On Track; 80% and above: High Occupancy. Based on existing bookings.">
           <status.Icon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" style={{ color: status.color }} aria-hidden="true" />
           {status.label}
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-x-5 sm:gap-y-3">
-        <div className="relative min-w-0 max-w-60 flex-[1_1_9rem] text-center">
+      {/* Phones: the gauge and the two numbers sit side by side */}
+      <div className="flex items-center justify-center gap-3 sm:flex-wrap sm:gap-x-5 sm:gap-y-3">
+        <div className="relative min-w-0 max-w-60 flex-[1_1_0%] text-center sm:flex-[1_1_9rem]">
           <svg
             viewBox="0 0 240 120"
             className="block h-auto w-full"
@@ -92,13 +93,13 @@ export function Gauge({ label, value, bookedRoomNights, totalRoomNights }: {
             <p className="mt-1 hidden text-xs text-slate-500 sm:block">Occupancy Rate</p>
           </div>
         </div>
-        <dl className="grid w-full max-w-full shrink-0 gap-2 text-left sm:w-auto sm:gap-3">
+        <dl className="grid max-w-full shrink-0 gap-2 text-left sm:gap-3">
           <div>
             <dt className="text-xs text-slate-500">Booked room nights</dt>
             <dd className="text-sm font-semibold tabular-nums sm:text-base">{bookedRoomNights.toLocaleString("en-LK")}</dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">Total sellable room nights</dt>
+            <dt className="text-xs text-slate-500"><span className="sm:hidden">Sellable room nights</span><span className="hidden sm:inline">Total sellable room nights</span></dt>
             <dd className="text-sm font-semibold tabular-nums sm:text-base">{totalRoomNights.toLocaleString("en-LK")}</dd>
           </div>
         </dl>
