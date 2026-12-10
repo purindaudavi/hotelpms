@@ -931,3 +931,83 @@ button:disabled {
   .brand-loader-step { animation: none; opacity: 0; }
   .brand-loader-step:first-child { opacity: 1; }
 }
+
+/* Reservation drawer: phone fields and room cards match the mobile layout. */
+@media (max-width: 639px) {
+  .reservation-editor .overflow-y-auto {
+    overscroll-behavior-y: contain;
+  }
+
+  .reservation-editor .overflow-x-auto {
+    overscroll-behavior-x: contain;
+  }
+
+  /* A wide form table becomes one card per row. Each cell shows its own label. */
+  .phone-stack,
+  .phone-stack tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .phone-stack thead {
+    display: none;
+  }
+
+  .phone-stack tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: end;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid rgb(var(--theme-line-rgb));
+    border-radius: 0.5rem;
+    background-color: var(--theme-panel);
+  }
+
+  .phone-stack td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .phone-stack td[data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  .phone-stack td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .phone-stack select,
+  .phone-stack input:not([type="checkbox"]) {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: 2.75rem;
+  }
+
+  .phone-stack input[type="checkbox"] {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0.75rem 0;
+  }
+
+  :root[data-theme="dark"] .phone-stack td[data-label]::before {
+    color: #94a3b8;
+  }
+
+  .reservation-editor input[type="date"],
+  .reservation-editor select {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
