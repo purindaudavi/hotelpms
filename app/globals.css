@@ -280,6 +280,13 @@ button:disabled {
   .pms-page {
     padding: var(--pms-page-padding-mobile);
   }
+
+  /* Phones: no empty scrollbar strip beside tables (the Front Desk grid fits 4 days),
+     and a sideways swipe on a table doesn't move the page behind it. */
+  .table-scroll {
+    scrollbar-gutter: auto;
+    overscroll-behavior-x: contain;
+  }
 }
 
 @media (min-width: 640px) {

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { OnlinePaymentNotice } from "./online-payment-notice";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Reservation, Room } from "@/app/data/pms-data";
@@ -56,21 +57,37 @@ export function FrontDeskGrid({
   onBookingClick
 }: FrontDeskGridProps) {
   const roomsByType = groupRooms(roomList);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const firstColumn = columns[0]?.key;
+
+  // Phones show only a few days at once, so start with today next to the room names.
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!box || !window.matchMedia("(max-width: 639px)").matches) return;
+    const showToday = () => {
+      const today = box.querySelector<HTMLElement>("th[data-today]");
+      const rooms = box.querySelector<HTMLElement>("th");
+      box.scrollLeft = today && rooms ? today.offsetLeft - rooms.offsetWidth : 0;
+    };
+    showToday();
+    // Column widths change once the web font loads, so line it up again then.
+    if (document.fonts.status !== "loaded") void document.fonts.ready.then(showToday);
+  }, [firstColumn, columns.length, roomList.length]);
 
   return (
     <section className="front-desk-grid overflow-hidden rounded-lg border border-line bg-white shadow-sm" data-day-use={dayUse}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 max-sm:px-3">
+        <div className="flex items-center gap-2 max-sm:w-full sm:flex-wrap">
           <IconButton label="Previous range" onClick={onPreviousRange}>
             <ChevronLeft className="h-4 w-4" />
           </IconButton>
-          <div className="rounded-md border border-line bg-white px-4 py-2 text-sm font-semibold">{displayedDateRange}</div>
+          <div className="whitespace-nowrap rounded-md border border-line bg-white px-4 py-2 text-sm font-semibold max-sm:min-w-0 max-sm:flex-1 max-sm:px-1 max-sm:text-center max-sm:text-[13px]">{displayedDateRange}</div>
           <IconButton label="Next range" onClick={onNextRange}>
             <ChevronRight className="h-4 w-4" />
           </IconButton>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 max-sm:w-full max-sm:justify-between">
           <label className="flex items-center gap-2 text-sm font-semibold">
             Day Use
             <button
@@ -83,7 +100,7 @@ export function FrontDeskGrid({
             </button>
           </label>
           <label className="flex items-center gap-2 text-sm font-semibold">
-            Grid Days:
+            <span className="max-sm:sr-only">Grid Days:</span>
             <select
               value={gridDays}
               onChange={(event) => onGridDaysChange(Number(event.target.value))}
@@ -102,16 +119,16 @@ export function FrontDeskGrid({
               if (dayUse) onDayUseDateChange(event.target.value);
               else onGridStartDateChange(event.target.value);
             }}
-            className="focus-ring h-10 rounded-md border border-line bg-white px-3 text-sm"
+            className="focus-ring h-10 rounded-md border border-line bg-white px-3 text-sm max-sm:w-full"
           />
         </div>
       </div>
 
-      <div className="table-scroll overflow-x-auto">
-        <table className="min-w-[1320px] border-separate border-spacing-0 text-xs">
+      <div ref={scrollRef} className="table-scroll overflow-x-auto">
+        <table className="w-max border-separate border-spacing-0 text-xs sm:w-auto sm:min-w-[1320px]">
           <thead>
             <tr>
-              <th className="sticky left-0 z-20 w-48 border-b border-r border-line bg-white px-3 py-3 text-left font-semibold text-slate-600">
+              <th className="sticky left-0 max-sm:-left-px z-20 w-48 border-b border-r border-line bg-white px-3 py-3 max-sm:w-[104px] max-sm:min-w-[104px] max-sm:px-2 text-left font-semibold text-slate-600">
                 <span className="inline-flex items-center gap-1">
                   Rooms <ChevronDown className="h-3.5 w-3.5" />
                 </span>
@@ -119,7 +136,8 @@ export function FrontDeskGrid({
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className={`min-w-[86px] border-b border-r border-line px-3 py-2 text-center font-semibold ${
+                  data-today={column.active || undefined}
+                  className={`min-w-[64px] border-b border-r border-line px-1 py-2 sm:min-w-[86px] sm:px-3 text-center font-semibold ${
                     dayUse ? "bg-emerald-50" : column.active ? "bg-teal-100 text-slate-800" : column.weekend ? "bg-rose-50 text-rose-600" : "bg-white"
                   }`}
                 >
@@ -165,7 +183,7 @@ export function FrontDeskGrid({
         </div>
         <p className="mt-2 text-center text-slate-500">Room indicators show current status and update every 30 seconds.</p>
       </div>
-      <div aria-label="Reservation status colors" className="flex min-h-20 flex-wrap items-center justify-center gap-4 border-t border-line bg-slate-50 px-4 py-3 text-xs text-slate-700">
+      <div aria-label="Reservation status colors" className="flex min-h-20 flex-wrap items-center justify-center gap-4 border-t max-sm:gap-x-3 max-sm:gap-y-2 border-line bg-slate-50 px-4 py-3 text-xs text-slate-700">
         {Object.entries(statusDotClass).map(([status, className]) => (
           <span key={status} className="inline-flex items-center gap-1.5">
             <span className={`h-3 w-3 rounded-full ${className}`} />
@@ -196,7 +214,7 @@ function SummaryRow({
 }) {
   return (
     <tr className="text-slate-500">
-      <td className="sticky left-0 z-10 border-b border-r border-line bg-slate-50 px-3 py-2 font-semibold">
+      <td className="sticky left-0 max-sm:-left-px z-10 border-b border-r border-line bg-slate-50 px-3 py-2 font-semibold max-sm:px-2">
         {label === "Availability" ? <ChevronDown className="mr-1 inline h-3.5 w-3.5" /> : null}
         {label}
       </td>
@@ -207,7 +225,7 @@ function SummaryRow({
         const occupancy = Math.round((occupied / Math.max(sellableRooms.length, 1)) * 100);
         const value = mode === "occupied" ? occupied : mode === "occupancy" ? `${occupancy}%` : mode === "total" ? `${available} / ${occupied} (${occupancy}%)` : available;
         return (
-          <td key={`${label}-${column.key}`} className={cellClass(column, dayUse, "border-b border-r border-line px-3 py-2 text-center")}>
+          <td key={`${label}-${column.key}`} className={cellClass(column, dayUse, "border-b border-r border-line px-1 py-2 text-center sm:px-3")}>
             {value}
           </td>
         );
@@ -250,7 +268,7 @@ function RoomGroup({
   return (
     <>
       <tr>
-        <td className="sticky left-0 z-10 border-b border-r border-line bg-slate-100 px-3 py-2 font-semibold">
+        <td className="sticky left-0 max-sm:-left-px z-10 border-b border-r border-line bg-slate-100 px-3 py-2 font-semibold max-sm:px-2">
           <ChevronDown className="mr-1 inline h-3.5 w-3.5" />
           {type}
         </td>
@@ -266,7 +284,7 @@ function RoomGroup({
       </tr>
       {unassignedGroups.filter((group) => group.bookings.length > 0).map((group) => (
         <tr key={group.key}>
-          <td className="sticky left-0 z-10 border-b border-r border-line bg-slate-50 px-3 py-2 font-semibold text-slate-700">
+          <td className="sticky left-0 max-sm:-left-px z-10 border-b border-r border-line bg-slate-50 px-3 py-2 font-semibold text-slate-700">
             {group.label}
           </td>
           {columns.map((column) => {
@@ -293,12 +311,12 @@ function RoomGroup({
       ))}
       {rooms.map((room) => (
         <tr key={room.id}>
-          <td className="sticky left-0 z-10 border-b border-r border-line bg-white px-3 py-2 font-semibold text-slate-700">
+          <td className="sticky left-0 max-sm:-left-px z-10 border-b border-r border-line bg-white px-3 py-2 font-semibold text-slate-700 max-sm:px-2">
             <span className="inline-flex items-center gap-2" title={`Room ${room.code}: ${roomIndicatorLabel(room)} (current status)`}>
               <span role="img" aria-label={`${room.code}: ${roomIndicatorLabel(room)}`} className="inline-block h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-slate-400/40" style={{ backgroundColor: roomStatusColor(roomIndicatorStatus(room)) }} />
-              <span>Room {room.code}</span>
+              <span className="max-sm:whitespace-nowrap">Room {room.code}</span>
             </span>
-            <span className="mt-0.5 block pl-[22px] text-[10px] font-normal text-slate-500">{roomIndicatorLabel(room)}</span>
+            <span className="mt-0.5 block text-[10px] sm:pl-[22px] font-normal text-slate-500">{roomIndicatorLabel(room)}</span>
           </td>
           {columns.map((column) => {
             const bookings = reservations.filter((booking) => reservationRoomNumbers(booking, column.date).includes(room.code) && bookingMatchesCell(booking, column.date, tab, dayUse))
@@ -331,7 +349,7 @@ function BookingPill({ booking, onClick, alert }: { booking: Reservation; onClic
       <button
         type="button"
         onClick={onClick}
-        className={`flex h-7 max-w-[132px] items-center gap-1 overflow-hidden rounded px-1.5 text-left text-xs font-semibold text-white shadow-sm ${statusPillClass[booking.status]}`}
+        className={`flex h-8 max-w-[104px] items-center gap-1 sm:h-7 sm:max-w-[132px] overflow-hidden rounded px-1.5 text-left text-xs font-semibold text-white shadow-sm ${statusPillClass[booking.status]}`}
         title={`${booking.guest} - ${booking.resNo} - ${booking.status} - ${booking.checkIn} to ${booking.checkOut}`}
         aria-label={`${booking.guest}, ${booking.status}, ${booking.resNo}`}
       >
