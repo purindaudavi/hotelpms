@@ -144,7 +144,7 @@ function OwnerAdminSearch({ propertyId, hotelName, userId, onReopen }: Props) {
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }}
       onClick={event => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) setOpen(false); } }}
-      className="animate-popup fixed inset-x-0  bottom-auto top-[5vh] m-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-2xl   sm:top-[5vh]">
+      className=" animate-popup fixed inset-x-0  bottom-auto top-[5vh] m-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-2xl   sm:top-[5vh]">
       <div className="flex max-h-[85dvh] flex-col sm:max-h-[78dvh]">
         <h2 id={`${listId}-title`} className="sr-only">Search hotel</h2>
         <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-4 sm:px-6">

@@ -170,16 +170,16 @@ export function AuthPage({ passwordReset = false }: { passwordReset?: boolean })
 
   return (
     <main
-      className={`auth-skyline ${authFont.className} relative grid min-h-screen bg-[#fff] text-[#0f1b2d] dark:bg-[#07121f] dark:text-[#eef2f7] lg:grid-cols-2`}
+      className={`auth-skyline ${authFont.className} relative grid min-h-svh grid-cols-1 bg-[#fff] lg:min-h-screen text-[#0f1b2d] dark:bg-[#07121f] dark:text-[#eef2f7] lg:grid-cols-2`}
     >
       {/* Sign-in side: logo, card, and the switch link, centred in the half */}
-      <section className="flex min-h-screen flex-col">
-        <div className="flex flex-1 items-center justify-center px-5 pb-12 pt-20 sm:px-8 lg:py-12">
-          <div className="flex w-full max-w-[440px] flex-col items-center gap-8">
-            <DmsWordmark className="h-10 w-auto text-[#042b4c] dark:text-white" />
+      <section className="flex min-h-svh min-w-0 flex-col lg:min-h-screen">
+        <div className="flex flex-1 items-center justify-center px-6 pb-6 pt-12 sm:px-8 sm:pb-12 sm:pt-20 lg:py-12">
+          <div className="flex w-full max-w-[440px] flex-col items-center gap-5 sm:gap-8">
+            <DmsWordmark className="h-8 w-auto sm:h-10 text-[#042b4c] dark:text-white" />
 
             {/* The card shares the page colour (design "New design 1"): no border, same padding and width */}
-            <div className="w-full p-6 sm:p-10">
+            <div className="w-full sm:p-10">
               {passwordReset ? (
                 <PasswordResetForm />
               ) : (
@@ -190,8 +190,8 @@ export function AuthPage({ passwordReset = false }: { passwordReset?: boolean })
                   </div>
 
                   {authMode === "login" ? (
-                    <form className="mt-8" onSubmit={handleLogin}>
-                      <div className="space-y-5">
+                    <form className="mt-6 sm:mt-8" onSubmit={handleLogin}>
+                      <div className="space-y-4 sm:space-y-5">
                         <TextField
                           autoComplete="email"
                           icon={Mail}
@@ -230,13 +230,13 @@ export function AuthPage({ passwordReset = false }: { passwordReset?: boolean })
 
                       <Message className="mt-5" text={message} type={messageType} />
 
-                      <button className={`${authPrimaryButtonClass} mt-8`} disabled={loading} type="submit">
+                      <button className={`${authPrimaryButtonClass} mt-6 sm:mt-8`} disabled={loading} type="submit">
                         <span aria-live="polite">{loading ? "Signing in..." : "Sign in"}</span>
                       </button>
                     </form>
                   ) : (
-                    <form className="mt-8" onSubmit={handleRegister}>
-                      <div className="space-y-5">
+                    <form className="mt-6 sm:mt-8" onSubmit={handleRegister}>
+                      <div className="space-y-4 sm:space-y-5">
                         <TextField
                           autoComplete="name"
                           icon={UserRound}
@@ -278,7 +278,7 @@ export function AuthPage({ passwordReset = false }: { passwordReset?: boolean })
 
                       <Message className="mt-5" text={message} type={messageType} />
 
-                      <button className={`${authPrimaryButtonClass} mt-8`} disabled={loading} type="submit">
+                      <button className={`${authPrimaryButtonClass} mt-6 sm:mt-8`} disabled={loading} type="submit">
                         {loading ? "Creating account..." : "Create account"}
                       </button>
                     </form>
