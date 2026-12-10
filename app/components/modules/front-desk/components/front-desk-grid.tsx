@@ -75,7 +75,7 @@ export function FrontDeskGrid({
   }, [firstColumn, columns.length, roomList.length]);
 
   return (
-    <section className="front-desk-grid overflow-hidden rounded-lg border border-line bg-white shadow-sm" data-day-use={dayUse}>
+    <section className="front-desk-grid overflow-hidden rounded-lg border border-line bg-white shadow-sm max-sm:isolate" data-day-use={dayUse}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 max-sm:px-3">
         <div className="flex items-center gap-2 max-sm:w-full sm:flex-wrap">
           <IconButton label="Previous range" onClick={onPreviousRange}>

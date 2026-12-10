@@ -76,6 +76,11 @@ export function TravelAgentsPage({ propertyId, setToast }: ReservationModuleProp
     [metric, performanceAgents]
   );
 
+  const statisticsAgents = useMemo(
+    () => performanceAgents.filter((agent) => agent.revenue > 0 || agent.roomNights > 0),
+    [performanceAgents]
+  );
+
   async function saveAgent(agent: TravelAgent) {
     const saved = agent.id
       ? await updateTravelAgent(propertyId, agent)
@@ -111,8 +116,8 @@ export function TravelAgentsPage({ propertyId, setToast }: ReservationModuleProp
               />
             }
           >
-            <div className="grid min-h-[300px] min-w-0 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(180px,280px)]">
-              <div className="min-w-0">
+            <div className="grid min-h-[300px] min-w-0 items-center gap-6 max-sm:gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(180px,280px)]">
+              <div className="min-w-0 max-sm:[&_.recharts-pie-label-line]:hidden max-sm:[&_.recharts-pie-label-text]:hidden">
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart>
                   <Pie data={chartRows} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={105} label={renderPieLabel}>
@@ -145,7 +150,11 @@ export function TravelAgentsPage({ propertyId, setToast }: ReservationModuleProp
           </Panel>
 
           <Panel title="Agent Statistics" bodyClassName="min-w-0 p-0" className="min-w-0 overflow-hidden">
-            <div className="table-scroll max-w-full overflow-x-auto"><table className="w-full min-w-[1050px] text-left text-sm">
+            <div className="space-y-3 px-5 pb-5 pt-3 sm:hidden">
+              {statisticsAgents.map((agent) => <AgentStatisticsCard key={agent.id} agent={agent} />)}
+              {!statisticsAgents.length ? <p className="py-5 text-center text-sm text-slate-500">No qualifying travel-agent reservations yet.</p> : null}
+            </div>
+            <div className="table-scroll max-w-full overflow-x-auto max-sm:hidden"><table className="w-full min-w-[1050px] text-left text-sm">
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
                   {["Channel", "Currency", "Gross Revenue", "Commission", "Net Revenue", "Reservations", "Room Nights", "ADR"].map((heading) => (
@@ -154,7 +163,7 @@ export function TravelAgentsPage({ propertyId, setToast }: ReservationModuleProp
                 </tr>
               </thead>
               <tbody>
-                {performanceAgents.filter((agent) => agent.revenue > 0 || agent.roomNights > 0).map((agent) => (
+                {statisticsAgents.map((agent) => (
                   <tr key={agent.id} className="border-t border-line">
                     <td className="px-5 py-3">{agent.name}</td>
                     <td className="px-5 py-3">{agent.currency}</td>
@@ -166,7 +175,7 @@ export function TravelAgentsPage({ propertyId, setToast }: ReservationModuleProp
                     <td className="px-5 py-3">{agent.averageDailyRate.toFixed(2)}</td>
                   </tr>
                 ))}
-                {!performanceAgents.some((agent) => agent.revenue > 0 || agent.roomNights > 0) ? <tr><td colSpan={8} className="px-5 py-8 text-center text-slate-500">No qualifying travel-agent reservations yet.</td></tr> : null}
+                {!statisticsAgents.length ? <tr><td colSpan={8} className="px-5 py-8 text-center text-slate-500">No qualifying travel-agent reservations yet.</td></tr> : null}
               </tbody>
             </table></div>
             <p className="border-t border-line px-5 py-3 text-xs text-slate-500">Calculated from Confirmed, Checked-in and Checked-out reservations. Tentative, Cancelled, No Show and Blocked reservations are excluded. Revenue assumes the agent and reservation use the same currency.</p>
@@ -219,6 +228,30 @@ export function TravelAgentsPage({ propertyId, setToast }: ReservationModuleProp
       {detailsAgent ? <AgentDetailsDrawer agent={detailsAgent} onClose={() => setDetailsAgent(null)} /> : null}
     </ReservationPageFrame>
   );
+}
+
+function AgentStatisticsCard({ agent }: { agent: TravelAgentPerformance }) {
+  const metrics: Array<[string, string | number]> = [
+    ["Gross Revenue", agent.revenue.toFixed(2)],
+    ["Commission", agent.commissionAmount.toFixed(2)],
+    ["Net Revenue", agent.netRevenue.toFixed(2)],
+    ["Reservations", agent.reservations],
+    ["Room Nights", agent.roomNights],
+    ["ADR", agent.averageDailyRate.toFixed(2)]
+  ];
+
+  return <article aria-label={`${agent.name} statistics`} className="rounded-lg border border-line bg-slate-50 p-4">
+    <div className="flex items-start justify-between gap-3">
+      <h3 className="min-w-0 break-words font-semibold text-ink">{agent.name}</h3>
+      <span className="shrink-0 text-xs text-slate-500">Currency: {agent.currency}</span>
+    </div>
+    <dl className="mt-3 space-y-2 text-sm">
+      {metrics.map(([label, value]) => <div key={label} className="flex items-start justify-between gap-3">
+        <dt className="text-slate-500">{label}</dt>
+        <dd className="text-right font-semibold tabular-nums text-slate-700">{value}</dd>
+      </div>)}
+    </dl>
+  </article>;
 }
 
 function renderPieLabel(props: { name?: string; percent?: number }) {

@@ -89,8 +89,8 @@ export function MovementPage({ kind, reservations, setToast }: ReservationModule
         </ToolbarButton>
       </div>
 
-      <div className="grid gap-3 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto]">
-        <Field label="Search">
+      <div className="grid gap-3 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] max-sm:grid-cols-2 max-sm:[&>label]:min-w-0 max-sm:[&_input]:min-w-0 max-sm:[&_input]:max-w-full">
+        <Field label="Search" className="max-sm:col-span-2">
           <SearchBox value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search..." />
         </Field>
         <Field label="Status Filter">
@@ -105,7 +105,7 @@ export function MovementPage({ kind, reservations, setToast }: ReservationModule
         <Field label="Stay To">
           <TextInput type="date" value={stayTo} onChange={(event) => setStayTo(event.target.value)} />
         </Field>
-        <Field label="Created Date">
+        <Field label="Created Date" className="max-sm:col-span-2">
           <TextInput type="date" value={createdDate} onChange={(event) => setCreatedDate(event.target.value)} />
         </Field>
         <div className="self-end" />
