@@ -281,7 +281,7 @@ function WorkspaceContent({ propertyId, activePath }: WorkspaceProps & { activeP
       <aside
         id="workspace-sidebar"
         data-collapsed={sidebarCollapsed}
-        className={`app-sidebar fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r border-line bg-[#f4f8fe] transition-[width,transform] duration-200 lg:translate-x-0 ${
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 flex w-[256px] max-sm:w-[288px] max-sm:max-w-[85vw] flex-col border-r border-line bg-[#f4f8fe] transition-[width,transform] duration-200 lg:translate-x-0 ${
           sidebarCollapsed ? "lg:w-[100px]" : "lg:w-[256px]"
         } ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"

@@ -165,18 +165,19 @@ export function CurrentUserProfileDrawer({
         aria-modal="true"
         aria-labelledby="current-user-profile-title"
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between border-b border-line bg-white/95 px-6 py-6 backdrop-blur">
-          <div className="flex min-w-0 items-center gap-4">
+        {/* Phones: Logout and Close sit on one row at the top, the name below */}
+        <header className="sticky top-0 z-10 flex items-start justify-between border-b border-line bg-white/95 px-6 py-6 backdrop-blur max-sm:flex-col-reverse max-sm:gap-3 max-sm:px-4 max-sm:py-4">
+          <div className="flex min-w-0 items-center gap-4 max-sm:w-full max-sm:gap-3">
             <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full property-accent-soft text-xl font-bold property-accent-text">
               {getUserInitials(user)}
             </div>
             <div className="min-w-0">
-              <h2 id="current-user-profile-title" className="truncate text-2xl font-bold">{user.name}</h2>
+              <h2 id="current-user-profile-title" className="truncate text-2xl font-bold max-sm:text-xl">{user.name}</h2>
               <p className="mt-1 text-sm font-semibold text-slate-600">{roleLabel}</p>
               <p className="mt-1 truncate text-sm text-slate-500">{user.email}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
             <button type="button" onClick={onSignOut} className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
               <span>Logout</span>
               <LogOut aria-hidden="true" className="h-5 w-5" />
@@ -187,7 +188,7 @@ export function CurrentUserProfileDrawer({
           </div>
         </header>
 
-        <div className="space-y-6 p-6">
+        <div className="space-y-6 p-6 max-sm:space-y-4 max-sm:p-4">
           <section className="rounded-xl border border-line p-5">
             <SectionTitle icon={UserRound} title="Profile details" />
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
