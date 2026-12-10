@@ -104,13 +104,13 @@ function AgentBars({ data }: { data: TravelAgents["agents"] }) {
   return (
     <div className="h-[380px]">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 14, right: 28, left: 12, bottom: 45 }}>
+        <BarChart data={data} margin={{ top: 14, right: 28, left: 0, bottom: 8 }}>
           <CartesianGrid stroke="#e8edf4" strokeDasharray="4 4" />
-          <XAxis dataKey="label" angle={-30} textAnchor="end" />
-          <YAxis allowDecimals={false} label={{ value: "Count", angle: -90, position: "insideLeft", fill: "#94a3b8" }} />
+          <XAxis dataKey="label" angle={-30} textAnchor="end" height={60} />
+          <YAxis width="auto" allowDecimals={false} />
           <Legend
-            verticalAlign="top"
-            wrapperStyle={{ paddingBottom: 8 }}
+            verticalAlign="bottom"
+            wrapperStyle={{ paddingTop: 8 }}
             content={({ payload }) => (
               <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-sm">
                 {payload?.map((entry) => (
@@ -123,6 +123,7 @@ function AgentBars({ data }: { data: TravelAgents["agents"] }) {
             )}
           />
           <Tooltip
+          position={{ y:-20 }}
             cursor={{ fill: bookingStatusColors.room_nights, fillOpacity: 0.1 }}
             isAnimationActive={false}
             content={({ active, activeIndex }) => {
