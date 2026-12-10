@@ -2,6 +2,7 @@
 
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { BookingCountsTooltip } from "../components/booking-counts-tooltip";
+import { useDismissibleChartTooltip } from "@/app/components/hooks/use-dismissible-chart-tooltip";
 import { PieChartLayout } from "../components/pie-chart-layout";
 import { DonutCenterDetails, DonutCenterTooltip, donutInnerRadius } from "../components/donut-center-details";
 import { renderDonutSlice } from "../components/donut-slice";
@@ -158,6 +159,7 @@ export function PlatformBookingsDonut({ data }: { data: RoomNightGroup[] }) {
 }
 
 export function MonthlyRoomNightChart({ data }: { data: RoomNightPoint[] }) {
+  const tooltip = useDismissibleChartTooltip();
   const chartData = data.map((item) => ({ ...item, label: formatMonth(item.month) }));
 
   if (!data.length) {
@@ -166,7 +168,7 @@ export function MonthlyRoomNightChart({ data }: { data: RoomNightPoint[] }) {
 
   return (
     <div className="min-h-[310px]">
-      <div className="h-[285px]">
+      <div {...tooltip.containerProps} className="h-[285px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={chartData}
@@ -182,6 +184,8 @@ export function MonthlyRoomNightChart({ data }: { data: RoomNightPoint[] }) {
             <YAxis width="auto" allowDecimals={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 11 }} />
             <Tooltip
               isAnimationActive={false}
+              active={tooltip.active}
+              trigger={tooltip.trigger}
               position={{ y: -50 }}
               content={({ active, activeIndex }) => {
                 const month = activeIndex == null ? undefined : chartData[Number(activeIndex)];

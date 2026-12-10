@@ -7,6 +7,7 @@ import { DashboardMetricCard, DateRangePill } from "../components/dashboard-cont
 import { MetricProgress } from "../components/dashboard-metric-details";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { BookingCountsTooltip } from "../components/booking-counts-tooltip";
+import { useDismissibleChartTooltip } from "@/app/components/hooks/use-dismissible-chart-tooltip";
 import { PieChartLayout } from "../components/pie-chart-layout";
 import { DonutCenterDetails, DonutCenterTooltip, donutInnerRadius } from "../components/donut-center-details";
 import { renderDonutSlice } from "../components/donut-slice";
@@ -100,9 +101,10 @@ function agentCountLabel(count: number) {
 }
 
 function AgentBars({ data }: { data: TravelAgents["agents"] }) {
+  const tooltip = useDismissibleChartTooltip();
   if (!data.length) return <Empty label="No travel-agent reservations for this period" />;
   return (
-    <div className="h-[380px]">
+    <div {...tooltip.containerProps} className="h-[380px]">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 14, right: 28, left: 0, bottom: 8 }}>
           <CartesianGrid stroke="#e8edf4" strokeDasharray="4 4" />
@@ -124,6 +126,8 @@ function AgentBars({ data }: { data: TravelAgents["agents"] }) {
           />
           <Tooltip
           position={{ y:-20 }}
+            active={tooltip.active}
+            trigger={tooltip.trigger}
             cursor={{ fill: bookingStatusColors.room_nights, fillOpacity: 0.1 }}
             isAnimationActive={false}
             content={({ active, activeIndex }) => {

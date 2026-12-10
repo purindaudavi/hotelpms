@@ -8,6 +8,7 @@ import { MetricMoney } from "../components/dashboard-metric-details";
 import type { DashboardSummary } from "@/app/lib/dashboard-api";
 import { DashboardPanel } from "../components/dashboard-panel";
 import { ChartMetricTooltip } from "../components/chart-metric-tooltip";
+import { useDismissibleChartTooltip } from "@/app/components/hooks/use-dismissible-chart-tooltip";
 import { PieChartLayout } from "../components/pie-chart-layout";
 import { DonutCenterDetails, DonutCenterTooltip, donutInnerRadius } from "../components/donut-center-details";
 import { renderDonutSlice } from "../components/donut-slice";
@@ -34,6 +35,8 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
   const [revenueView, setRevenueView] = useState("Area");
   const [compactRevenue, setCompactRevenue] = useState(false);
   const [compactOccupancy, setCompactOccupancy] = useState(false);
+  const revenueTooltip = useDismissibleChartTooltip();
+  const occupancyTooltip = useDismissibleChartTooltip();
   const occupancyColor = "#6366f1";
   const revenueColor = revenueView === "Bar" ? "#10b981" : "#6366f1";
   const performance = analytics.monthly_performance.map((item) => ({ ...item, label: formatMonth(item.month) }));
@@ -63,7 +66,7 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
         bodyClassName="max-sm:!p-3"
         action={<SegmentedControl options={["Area", "Bar"]} value={revenueView} onChange={setRevenueView} />}
       >
-        <div className="h-[250px] sm:h-[330px]">
+        <div {...revenueTooltip.containerProps} className="h-[250px] sm:h-[330px]">
           <ResponsiveContainer width="100%" height="100%" onResize={(width) => setCompactRevenue(width < compactMonthlyChart.widthThreshold)}>
             <ComposedChart data={performance} margin={compactRevenue ? compactMonthlyChart.margin : wideMonthlyChart.margin}>
               <CartesianGrid stroke={compactRevenue ? "#d4d4d8" : wideMonthlyChart.line} strokeDasharray="4 4" vertical={false} />
@@ -85,6 +88,8 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
               />
               <Tooltip
                 position={{  y: -20 }}
+                active={revenueTooltip.active}
+                trigger={revenueTooltip.trigger}
                 isAnimationActive={false}
                 content={({ active, activeIndex }) => {
                   const month = activeIndex == null ? undefined : performance[Number(activeIndex)];
@@ -122,7 +127,7 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
         className="min-w-0"
         bodyClassName="max-sm:!p-3"
       >
-        <div className="h-[250px] sm:h-[330px]">
+        <div {...occupancyTooltip.containerProps} className="h-[250px] sm:h-[330px]">
           <ResponsiveContainer width="100%" height="100%" onResize={(width) => setCompactOccupancy(width < compactMonthlyChart.widthThreshold)}>
             <LineChart data={performance} margin={compactOccupancy ? compactMonthlyChart.margin : wideMonthlyChart.margin}>
               <CartesianGrid stroke={compactOccupancy ? "#d4d4d8" : wideMonthlyChart.line} strokeDasharray="4 4" vertical={false} />
@@ -145,6 +150,8 @@ export function DashboardAnalytics({ data }: { data: DashboardSummary }) {
               />
               <Tooltip
                 position={{  y: -20 }}
+                active={occupancyTooltip.active}
+                trigger={occupancyTooltip.trigger}
                 isAnimationActive={false}
                 content={({ active, activeIndex }) => {
                   const month = activeIndex == null ? undefined : performance[Number(activeIndex)];
