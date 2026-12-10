@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DailyOccupancy, DashboardSummary } from "@/app/lib/dashboard-api";
 
@@ -36,6 +36,16 @@ function DayTooltip({ day, week }: { day: Trend[number]; week: boolean }) {
 
 export function OccupancyAreaChart({ data, asOf }: { data: Trend; asOf: string }) {
   const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  // On phones a tapped day's pop-up stays open; a tap anywhere outside the chart closes it.
+  const plotRef = useRef<HTMLDivElement>(null);
+  const [tipAllowed, setTipAllowed] = useState(true);
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (!plotRef.current?.contains(event.target as Node)) setTipAllowed(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
   const currentAverage = average(data);
   if (currentAverage === null) {
     return <div className="grid h-full place-items-center text-sm text-slate-500">No sellable rooms in this date range</div>;
@@ -63,7 +73,7 @@ export function OccupancyAreaChart({ data, asOf }: { data: Trend; asOf: string }
           {delta > 0 ? "▲ " : delta < 0 ? "▼ " : ""}{Math.abs(delta).toFixed(1)} pts vs {comparison}
         </p>
       )}
-      <div className="min-h-0 flex-1">
+      <div ref={plotRef} className="min-h-0 flex-1" onPointerEnter={() => setTipAllowed(true)} onPointerDown={() => setTipAllowed(true)}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} accessibilityLayer title="Daily occupancy trend" margin={{ top: 23, right: 24, left: 0, bottom: 4 }}>
             <defs>
@@ -98,7 +108,7 @@ export function OccupancyAreaChart({ data, asOf }: { data: Trend; asOf: string }
                 </g>
               )} />
             )}
-            <Tooltip cursor={false} isAnimationActive={false} position={{ y: -60 }}
+            <Tooltip cursor={false} isAnimationActive={false} position={{ y: -60 }} active={tipAllowed ? undefined : false}
               content={({ active, activeIndex }) => {
                 const day = activeIndex == null ? undefined : data[Number(activeIndex)];
                 return active && day ? <DayTooltip day={day} week={week} /> : null;
