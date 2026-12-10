@@ -7,7 +7,8 @@ import { useSearchParams } from "next/navigation";
 import { canUseWorkspaceSearch } from "@/app/lib/workspace-search";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import { businessBlocksVisible } from "@/app/lib/pms-features";
-import { Download, Eye, Pencil, Plus, RefreshCw, Share2 } from "lucide-react";
+import { Download, Eye, LayoutGrid, List, Pencil, Plus, RefreshCw, Share2 } from "lucide-react";
+import { ViewModeSwitch } from "@/app/components/view-mode-switch";
 import { type Reservation } from "@/app/data/pms-data";
 import {
   allocationMetrics,
@@ -30,7 +31,7 @@ import type { ReservationForm } from "../../front-desk/types";
 import { useReservationActions } from "../../front-desk/use-reservation-actions";
 import { useReservationEditorResources } from "../../front-desk/use-reservation-editor-resources";
 import type { BookingTab, BusinessBlock, BusinessBlockAllocation, BusinessBlockLogEntry, BusinessBlockStatus, ReservationModuleProps } from "../types";
-import { copyToClipboard, dateInRange, exportCsv, searchReservation } from "../utils";
+import { copyToClipboard, dateInRange, exportCsv, searchReservation, stayRange } from "../utils";
 import { EmptyState, Field, Panel, ReservationPageFrame, SearchBox, SegmentedTabs, SelectInput, StatusPill, TextInput, ToolbarButton } from "../components/reservation-ui";
 import { BusinessBlockForm } from "./business-block-form";
 import { BusinessBlockDetailDrawer } from "./business-block-detail-drawer";
@@ -277,11 +278,15 @@ export function BookingsPage(props: ReservationModuleProps & { initialReference?
   </ReservationPageFrame>;
 }
 
-function BookingStatus({ booking, businessDate, alert }: { booking: Reservation; businessDate: string; alert?: CheckoutAlert }) {
+function arrivalOverdueDays(booking: Reservation, businessDate: string) {
   const awaitingArrival = booking.status === "Confirmed" || booking.status === "Tentative";
-  const daysOverdue = awaitingArrival
+  return awaitingArrival
     ? Math.round((Date.parse(`${businessDate}T00:00:00Z`) - Date.parse(`${booking.checkIn}T00:00:00Z`)) / 86_400_000)
     : 0;
+}
+
+function BookingStatus({ booking, businessDate, alert }: { booking: Reservation; businessDate: string; alert?: CheckoutAlert }) {
+  const daysOverdue = arrivalOverdueDays(booking, businessDate);
 
   return <div className="flex flex-col items-start gap-1.5">
     <div className="relative inline-flex">
@@ -296,7 +301,33 @@ function BookingStatus({ booking, businessDate, alert }: { booking: Reservation;
   </div>;
 }
 
-function ReservationsTable({ rows, businessDate, onOpen, checkoutAlerts }: { rows: Reservation[]; businessDate: string; onOpen: (id: string) => void; checkoutAlerts: CheckoutAlerts }) { return <Panel title="Bookings" bodyClassName="p-0"><div className="overflow-x-auto"><table className="min-w-[1820px] text-left text-sm"><thead><tr className="border-b border-line text-slate-500">{["Res No", "Booking Ref", "Reservation Date", "Check-In", "Check-Out", "No. of Rooms", "Booking Source", "Travel Agent", "Status", "Booker Name", "Phone", "Email", "Country", "Currency"].map((heading) => <th key={heading} className="px-5 py-4 font-semibold">{heading}</th>)}</tr></thead><tbody>{rows.map((booking) => <tr key={booking.id} onDoubleClick={() => onOpen(booking.id)} title="Double-click to open reservation details" className="cursor-pointer border-b border-line hover:bg-slate-50"><td className="px-5 py-3 font-medium">{booking.resNo}</td><td className="px-5 py-3">{booking.bookingReference || booking.bookingRef || "No booking reference"}</td><td className="px-5 py-3">{booking.reservationDate}</td><td className="px-5 py-3">{booking.checkIn}</td><td className="px-5 py-3">{booking.checkOut}</td><td className="px-5 py-3">{booking.rooms}</td><td className="px-5 py-3">{booking.bookingSource || booking.source}</td><td className="px-5 py-3">{booking.travelAgentName || "—"}</td><td className="px-5 py-3"><BookingStatus booking={booking} businessDate={businessDate} alert={checkoutAlerts[booking.id]} /></td><td className="px-5 py-3">{booking.guest}</td><td className="px-5 py-3">{booking.phone}</td><td className="px-5 py-3">{booking.email}</td><td className="px-5 py-3">{booking.country}</td><td className="px-5 py-3">{booking.currency || "Currency unavailable"}</td></tr>)}</tbody></table></div>{!rows.length ? <EmptyState>No bookings match the current filters.</EmptyState> : null}</Panel>; }
+function BookingRowCard({ booking, businessDate, alert, onOpen }: { booking: Reservation; businessDate: string; alert?: CheckoutAlert; onOpen: () => void }) {
+  const overdue = arrivalOverdueDays(booking, businessDate);
+  return <div role="button" tabIndex={0} aria-label={`Open reservation ${booking.resNo} for ${booking.guest}`} onClick={onOpen} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(); } }} className="focus-ring cursor-pointer border-t border-line px-4 py-3 text-left active:bg-slate-50">
+    <div className="flex items-center justify-between gap-3">
+      <p className="min-w-0 truncate font-semibold">{booking.guest}</p>
+      <span className="relative shrink-0"><StatusPill status={booking.status} /><CheckoutAlertIndicator alert={alert} className="absolute -right-2 -top-1.5" /></span>
+    </div>
+    <p className="mt-0.5 text-sm text-slate-700">{stayRange(booking.checkIn, booking.checkOut)} · {booking.rooms} {booking.rooms === 1 ? "room" : "rooms"}</p>
+    <p className="mt-0.5 truncate text-xs text-slate-500">{booking.resNo} · {booking.travelAgentName || booking.bookingSource || booking.source}</p>
+    {overdue > 0 ? <p className="mt-1 text-xs font-semibold text-[#b45309] dark:text-[#fcd34d]">Arrival overdue · {overdue} {overdue === 1 ? "day" : "days"}</p> : null}
+    <OnlinePaymentNotice booking={booking} />
+  </div>;
+}
+
+function ReservationsTable({ rows, businessDate, onOpen, checkoutAlerts }: { rows: Reservation[]; businessDate: string; onOpen: (id: string) => void; checkoutAlerts: CheckoutAlerts }) {
+  const [mobileView, setMobileView] = useState<"cards" | "table">("cards");
+
+  return <Panel title="Bookings" bodyClassName="p-0" className="max-sm:[&>div:first-child]:px-4 max-sm:[&>div:first-child]:pt-4" action={
+    <ViewModeSwitch value={mobileView} onChange={setMobileView} className="sm:hidden" options={[
+      { value: "cards", label: "Card view", icon: <LayoutGrid className="h-4 w-4" /> },
+      { value: "table", label: "Table view", icon: <List className="h-4 w-4" /> }
+    ]} />
+  }>
+    <div className={mobileView === "cards" ? "mt-3 sm:hidden" : "hidden"}>
+      {rows.map((booking) => <BookingRowCard key={booking.id} booking={booking} businessDate={businessDate} alert={checkoutAlerts[booking.id]} onOpen={() => onOpen(booking.id)} />)}
+    </div>
+    <div className={`overflow-x-auto ${mobileView === "cards" ? "max-sm:hidden" : ""}`}><table className="min-w-[1820px] text-left text-sm"><thead><tr className="border-b border-line text-slate-500">{["Res No", "Booking Ref", "Reservation Date", "Check-In", "Check-Out", "No. of Rooms", "Booking Source", "Travel Agent", "Status", "Booker Name", "Phone", "Email", "Country", "Currency"].map((heading) => <th key={heading} className="px-5 py-4 font-semibold">{heading}</th>)}</tr></thead><tbody>{rows.map((booking) => <tr key={booking.id} onDoubleClick={() => onOpen(booking.id)} title="Double-click to open reservation details" className="cursor-pointer border-b border-line hover:bg-slate-50"><td className="px-5 py-3 font-medium">{booking.resNo}</td><td className="px-5 py-3">{booking.bookingReference || booking.bookingRef || "No booking reference"}</td><td className="px-5 py-3">{booking.reservationDate}</td><td className="px-5 py-3">{booking.checkIn}</td><td className="px-5 py-3">{booking.checkOut}</td><td className="px-5 py-3">{booking.rooms}</td><td className="px-5 py-3">{booking.bookingSource || booking.source}</td><td className="px-5 py-3">{booking.travelAgentName || "—"}</td><td className="px-5 py-3"><BookingStatus booking={booking} businessDate={businessDate} alert={checkoutAlerts[booking.id]} /></td><td className="px-5 py-3">{booking.guest}</td><td className="px-5 py-3">{booking.phone}</td><td className="px-5 py-3">{booking.email}</td><td className="px-5 py-3">{booking.country}</td><td className="px-5 py-3">{booking.currency || "Currency unavailable"}</td></tr>)}</tbody></table></div>{!rows.length ? <EmptyState>No bookings match the current filters.</EmptyState> : null}</Panel>; }
 
 function BusinessBlocksTable({ blocks, reservations, businessDate, onOpen, onEdit, onStatus, onRelease }: { blocks: BusinessBlock[]; reservations: Reservation[]; businessDate: string; onOpen: (id: string) => void; onEdit: (id: string) => void; onStatus: (block: BusinessBlock, status: BusinessBlockStatus) => void; onRelease: (block: BusinessBlock) => void }) { return <Panel title="Business Blocks" subtitle={`${blocks.length} blocks found`} bodyClassName="p-0"><div className="overflow-x-auto"><table className="min-w-[1250px] text-left text-sm"><thead><tr className="border-b border-line text-slate-500">{["Block No.", "Block Name", "Company", "Stay Dates", "Blocked", "Picked", "Remaining", "Cut-off", "Status", "Actions"].map((heading) => <th key={heading} className="px-4 py-3">{heading}</th>)}</tr></thead><tbody>{blocks.map((block) => { const metrics = businessBlockMetrics(block, reservations); const due = block.status === "Active" && block.cutoffDate < businessDate; return <tr key={block.id} onDoubleClick={() => onOpen(block.id)} className="cursor-pointer border-b border-line hover:bg-slate-50"><td className="px-4 py-3 font-semibold">{block.blockNumber}</td><td className="px-4 py-3">{block.blockName}</td><td className="px-4 py-3">{block.companyName}</td><td className="px-4 py-3">{block.checkIn} – {block.checkOut}</td><td className="px-4 py-3">{metrics.blocked}</td><td className="px-4 py-3">{metrics.pickedUp}</td><td className="px-4 py-3">{metrics.remaining}</td><td className="px-4 py-3">{block.cutoffDate}{due ? <span className="ml-2 rounded bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">Release due</span> : null}</td><td className="px-4 py-3">{block.status}</td><td className="px-4 py-3"><div className="flex gap-1"><SmallAction label="View" onClick={() => onOpen(block.id)} icon={<Eye className="h-4 w-4" />} /><SmallAction label="Edit" onClick={() => onEdit(block.id)} icon={<Pencil className="h-4 w-4" />} />{block.status === "Tentative" ? <SmallAction label="Activate" onClick={() => onStatus(block, "Active")} /> : null}{block.status === "Active" ? <><SmallAction label="Release" onClick={() => onRelease(block)} /><SmallAction label="Cancel" onClick={() => onStatus(block, "Cancelled")} /></> : null}</div></td></tr>; })}</tbody></table></div>{!blocks.length ? <EmptyState>No business blocks match the current filters.</EmptyState> : null}</Panel>; }
 function SmallAction({ label, onClick, icon }: { label: string; onClick: () => void; icon?: React.ReactNode }) { return <button type="button" title={label} onDoubleClick={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onClick(); }} className="inline-flex items-center gap-1 rounded border border-line px-2 py-1 text-xs font-semibold">{icon}{label}</button>; }

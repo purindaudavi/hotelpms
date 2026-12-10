@@ -33,6 +33,12 @@ export function dateLabel(value: string) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+/** Short stay text for phone cards, e.g. "Sep 10 – Sep 12, 2026". */
+export function stayRange(checkIn: string, checkOut: string) {
+  const sameYear = checkIn.slice(0, 4) === checkOut.slice(0, 4);
+  return `${sameYear ? dateLabel(checkIn) : formatShortDate(checkIn)} – ${dateLabel(checkOut)}, ${checkOut.slice(0, 4)}`;
+}
+
 export function weekdayLabel(value: string) {
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return "";
