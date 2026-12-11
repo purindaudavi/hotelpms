@@ -34,7 +34,7 @@ export function SegmentedTabs<T extends string>({ tabs, active, onChange }: { ta
   return (
     <div className="flex overflow-x-auto rounded-lg bg-slate-100 p-1 text-sm font-semibold text-slate-500">
       {tabs.map((tab) => (
-        <button type="button" key={tab} onClick={() => onChange(tab)} className={`h-10 shrink-0 flex-1 whitespace-nowrap rounded-md px-3 transition ${active === tab ? "bg-white text-ink shadow-sm" : "hover:text-ink"}`}>
+        <button type="button" key={tab} onClick={() => onChange(tab)} className={`h-10 shrink-0 flex-1 whitespace-nowrap rounded-md px-3 transition max-sm:px-1.5 ${active === tab ? "bg-white text-ink shadow-sm" : "hover:text-ink"}`}>
           {tab}
         </button>
       ))}

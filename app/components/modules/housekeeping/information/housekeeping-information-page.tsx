@@ -94,17 +94,18 @@ export function HousekeepingInformationPage({
   return (
     <main className="pms-page pms-card-stack">
       <div>
-        <h1 className="text-3xl font-bold text-ink">Housekeeping Information</h1>
-        <p className="mt-2 text-slate-500">Plan arrivals, departures and stayover work from Cloud reservations and housekeeping records.</p>
-        <p className="mt-1 text-sm text-slate-500">Updates every 30 seconds while this tab is visible.</p>
+        <h1 className="text-3xl font-bold text-ink max-sm:text-xl">Housekeeping Information</h1>
+        <p className="mt-2 text-slate-500 max-sm:mt-1 max-sm:text-sm">Plan arrivals, departures and stayover work from Cloud reservations and housekeeping records.</p>
+        <p className="mt-1 text-sm text-slate-500 max-sm:text-xs">Updates every 30 seconds while this tab is visible.</p>
         <div className="mt-4 max-w-xl">
           <SegmentedTabs tabs={infoTabs} active={activeTab} onChange={setActiveTab} />
         </div>
       </div>
 
-      <section className="rounded-lg border border-line bg-white shadow-sm p-4">
-        <div className="grid gap-3 lg:grid-cols-[1fr_180px_180px_auto]">
-          <SearchField value={query} onChange={setQuery} placeholder="Search guest, booking, room or room type" />
+      <section className="rounded-lg border border-line bg-white shadow-sm p-4 max-sm:p-3">
+        {/* Phones: search on its own line, From and To side by side, Today below */}
+        <div className="grid gap-3 max-sm:grid-cols-2 max-sm:[&>*:last-child]:col-span-2 lg:grid-cols-[1fr_180px_180px_auto]">
+          <div className="max-sm:col-span-2 lg:contents"><SearchField value={query} onChange={setQuery} placeholder="Search guest, booking, room or room type" /></div>
           <DateField label="From" value={dateFrom} onChange={changeDateFrom} />
           <DateField label="To" value={dateTo} onChange={changeDateTo} />
           <HkButton onClick={resetToday}>Today</HkButton>
@@ -115,7 +116,7 @@ export function HousekeepingInformationPage({
 
       <section className="flex flex-wrap items-start justify-between gap-4">
         <TitleBlock activeTab={activeTab} count={visibleRows.length} dateFrom={dateFrom} dateTo={dateTo} />
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-sm:gap-2 max-sm:[&>button]:gap-1.5 max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-2">
           <HkButton disabled={loading || busy} onClick={() => void refreshHousekeeping()}><RefreshCw className="h-4 w-4" />Refresh</HkButton>
           <ViewModeSwitch value={view} onChange={setView} options={[
             { value: "grid", label: "Card view", icon: <Table2 className="h-4 w-4" /> },
@@ -139,9 +140,9 @@ export function HousekeepingInformationPage({
 
 function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
-    <label className="grid gap-1 text-sm font-semibold text-ink">
+    <label className="grid gap-1 text-sm font-semibold text-ink max-sm:min-w-0">
       {label}
-      <input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="h-12 rounded-md border border-line bg-white px-3 font-normal" />
+      <input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="h-12 rounded-md border border-line bg-white px-3 font-normal max-sm:w-full max-sm:min-w-0 max-sm:px-2" />
     </label>
   );
 }
@@ -156,8 +157,8 @@ function TitleBlock({ activeTab, count, dateFrom, dateTo }: { activeTab: Houseke
   };
   return (
     <div>
-      <h2 className="text-2xl font-bold text-ink">{titles[activeTab]}</h2>
-      <p className="mt-2 text-slate-500">{count} record{count === 1 ? "" : "s"} · {formatStayDate(dateFrom)} to {formatStayDate(dateTo)}</p>
+      <h2 className="text-2xl font-bold text-ink max-sm:text-xl">{titles[activeTab]}</h2>
+      <p className="mt-2 text-slate-500 max-sm:mt-1 max-sm:text-sm">{count} record{count === 1 ? "" : "s"} · {formatStayDate(dateFrom)} to {formatStayDate(dateTo)}</p>
     </div>
   );
 }
@@ -326,13 +327,13 @@ function csvValue(value: string | number) {
 function ReservationInfoCard({ reservation, onView }: { reservation: InformationRow; onView: () => void }) {
   return (
     <article className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
-      <div className="p-5">
+      <div className="p-5 max-sm:p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="font-bold text-ink">{reservation.guest}</h3>
             <p className="mt-2 text-sm text-slate-500">#{reservation.bookingId} · {reservation.roomType} · Room {reservation.room}</p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-xs font-bold ${reservationPillClass(reservation.status)}`}>{statusLabel(reservation.status)}</span>
+          <span className={`rounded-full px-3 py-1 text-xs font-bold max-sm:shrink-0 max-sm:whitespace-nowrap ${reservationPillClass(reservation.status)}`}>{statusLabel(reservation.status)}</span>
         </div>
         <div className="mt-4 space-y-2 text-sm text-slate-600">
           <p><strong>Stay:</strong> {reservation.stayFrom} – {reservation.stayTo}</p>
@@ -341,7 +342,7 @@ function ReservationInfoCard({ reservation, onView }: { reservation: Information
           <p><strong>Progress:</strong> {reservation.progress}</p>
         </div>
       </div>
-      <button type="button" onClick={onView} className="w-full border-t border-line px-5 py-3 text-left text-sm font-semibold text-indigo-700 hover:bg-slate-50">View reservation information</button>
+      <button type="button" onClick={onView} className="w-full border-t border-line px-5 py-3 text-left max-sm:px-4 text-sm font-semibold text-indigo-700 hover:bg-slate-50">View reservation information</button>
     </article>
   );
 }
@@ -373,11 +374,11 @@ function ReservationInformationDrawer({ row, onClose }: { row: InformationRow; o
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/55">
       <aside className="ml-auto flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-line p-6">
-          <div><h2 className="text-2xl font-bold text-ink">{row.guest}</h2><p className="mt-1 text-slate-500">{row.bookingId}</p></div>
+        <div className="flex items-start justify-between border-b border-line p-6 max-sm:p-4">
+          <div><h2 className="text-2xl font-bold text-ink max-sm:text-xl">{row.guest}</h2><p className="mt-1 text-slate-500">{row.bookingId}</p></div>
           <button type="button" aria-label="Close reservation information" onClick={onClose} className="rounded-md border border-line p-2"><X className="h-5 w-5" /></button>
         </div>
-        <div className="grid gap-4 p-6 sm:grid-cols-2">
+        <div className="grid gap-4 p-6 max-sm:grid-cols-2 max-sm:gap-2 max-sm:p-4 sm:grid-cols-2">
           <Detail label="Reservation status" value={statusLabel(row.status)} />
           <Detail label="Room" value={row.room} />
           <Detail label="Room type" value={row.roomType} />
@@ -391,12 +392,12 @@ function ReservationInformationDrawer({ row, onClose }: { row: InformationRow; o
           <Detail label="Country" value={row.country} />
           <Detail label="Nights" value={String(row.nights)} />
         </div>
-        <div className="mt-auto border-t border-line p-6"><HkButton className="w-full" onClick={onClose}>Close</HkButton></div>
+        <div className="mt-auto border-t border-line p-6 max-sm:p-4"><HkButton className="w-full" onClick={onClose}>Close</HkButton></div>
       </aside>
     </div>
   );
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-lg border border-line bg-slate-50 p-4"><p className="text-xs font-semibold uppercase text-slate-500">{label}</p><p className="mt-2 font-semibold text-ink">{value}</p></div>;
+  return <div className="rounded-lg border border-line bg-slate-50 p-4 max-sm:min-w-0 max-sm:break-words max-sm:p-3 max-sm:text-sm"><p className="text-xs font-semibold uppercase text-slate-500">{label}</p><p className="mt-2 font-semibold text-ink">{value}</p></div>;
 }
