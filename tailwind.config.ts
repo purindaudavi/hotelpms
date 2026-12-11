@@ -22,8 +22,9 @@ const config: Config = {
         mist: "rgb(var(--theme-mist-rgb) / <alpha-value>)",
         line: "rgb(var(--theme-line-rgb) / <alpha-value>)",
         ocean: "#0ea5e9",
-        violet: "#6d5dfc",
-        amber: "#f59e0b",
+        // DEFAULT keeps the numbered shades (amber-100, violet-700...). A plain string here removes them.
+        violet: { DEFAULT: "#6d5dfc" },
+        amber: { DEFAULT: "#f59e0b" },
         mint: "#10b981"
       },
       boxShadow: {

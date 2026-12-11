@@ -523,6 +523,7 @@ button:disabled {
   border-color: #384557 !important;
 }
 
+:root[data-theme="dark"] [class~="border-amber-200"],
 :root[data-theme="dark"] [class~="border-amber-300"] {
   border-color: #3b3f44 !important;
 }
@@ -550,6 +551,11 @@ button:disabled {
 :root[data-theme="dark"] [class~="bg-amber-100"],
 :root[data-theme="dark"] [class~="bg-orange-50"] {
   background-color: color-mix(in srgb, #f59e0b 14%, #121212) !important;
+}
+
+:root[data-theme="dark"] [class~="bg-amber-200"],
+:root[data-theme="dark"] [class~="hover:bg-amber-100"]:hover {
+  background-color: color-mix(in srgb, #f59e0b 26%, #121212) !important;
 }
 
 .invoice-override-warning {
@@ -609,6 +615,11 @@ button:disabled {
 :root[data-theme="dark"] [class~="text-amber-900"],
 :root[data-theme="dark"] [class~="text-orange-700"] {
   color: #fcd34d !important;
+}
+
+:root[data-theme="dark"] [class~="text-violet-600"],
+:root[data-theme="dark"] [class~="text-violet-700"] {
+  color: #c4b5fd !important;
 }
 
 :root[data-theme="dark"] [class~="text-red-600"],
