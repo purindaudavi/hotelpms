@@ -129,10 +129,10 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
 
   return (
     <main className="pms-page">
-      <section className="rounded-lg border border-line bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className="rounded-lg border-line shadow-sm max-sm:!shadow-none sm:border sm:bg-white sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 max-sm:gap-3">
           <div>
-            <h2 className="text-3xl font-semibold">View and Download your Reports</h2>
+            <h2 className="text-xl font-semibold sm:text-3xl">View and Download your Reports</h2>
             <p className="mt-2 text-sm text-slate-500">Reports are generated from Cloud for the selected property and period.</p>
           </div>
           <button
@@ -146,7 +146,7 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
           </button>
         </div>
 
-        <div className="mt-6 grid gap-4 rounded-lg border border-line bg-slate-50 p-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-line bg-slate-50 p-3 sm:mt-6 sm:gap-4 sm:p-4 xl:grid-cols-4">
           <DateFilter label="Date From" value={filters.date_from} onChange={(value) => setFilters((current) => ({ ...current, date_from: value }))} />
           <DateFilter label="Date To" value={filters.date_to} onChange={(value) => setFilters((current) => ({ ...current, date_to: value }))} />
           <DateFilter label="As Of" value={filters.as_of} onChange={(value) => setFilters((current) => ({ ...current, as_of: value }))} />
@@ -178,17 +178,17 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
             <span className="inline-flex items-center gap-2"><Loader2 className="h-5 w-5 animate-spin" />Loading report catalog...</span>
           </div>
         ) : (
-          <div className="mt-8 grid pms-card-grid xl:grid-cols-3">
+          <div className="mt-4 grid pms-card-grid sm:mt-8 xl:grid-cols-3">
             {groups.map((group) => (
-              <section key={group.title} className="rounded-lg border border-line bg-white p-6 shadow-sm">
-                <h3 className="text-xl font-semibold">{group.title}</h3>
-                <div className="mt-6 space-y-4">
+              <section key={group.title} className="rounded-lg border border-line bg-white p-4 shadow-sm sm:p-6">
+                <h3 className="text-lg font-semibold sm:text-xl">{group.title}</h3>
+                <div className="mt-3 space-y-2 sm:mt-6 sm:space-y-4">
                   {group.reports.map((report) => {
                     const generating = generatingType === report.report_type;
                     const downloading = downloadingType === report.report_type;
                     return (
-                      <div key={report.report_type} className="flex items-start justify-between gap-4">
-                        <div>
+                      <div key={report.report_type} className="flex items-center justify-between gap-3 sm:items-start sm:gap-4">
+                        <div className="min-w-0">
                           <ReportTitle report={report} />
                           {!report.available ? (
                             <p className="mt-1 text-xs text-amber-700">Requires: {report.required_modules.map(readableLabel).join(", ")}</p>
@@ -261,18 +261,21 @@ function ReportViewerDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/45">
       <aside className="flex h-full w-full max-w-[1400px] flex-col overflow-hidden bg-white shadow-panel">
-        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-5 py-2">
+        <div className="flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white px-4 py-2 sm:flex-wrap sm:px-5">
           <div>
             <h3 className="font-semibold">{report.title}</h3>
             <p className="text-xs text-slate-500">Generated {formatDateTime(report.generated_at)}</p>
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Phones fit the report to the screen instead of zooming a full paper page */}
+            <div className="hidden items-center gap-2 sm:flex">
             <ReportButton label="Zoom out" onClick={() => setZoom(Math.max(75, zoom - 25))}><Minus className="h-5 w-5" /></ReportButton>
             <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))} className="focus-ring h-10 rounded-md border border-line bg-white px-3 text-sm">
               {[75, 100, 125, 150].map((value) => <option key={value} value={value}>{value}%</option>)}
             </select>
             <ReportButton label="Zoom in" onClick={() => setZoom(Math.min(150, zoom + 25))}><Plus className="h-5 w-5" /></ReportButton>
+            </div>
             <ReportButton label="Regenerate report" disabled={refreshing} onClick={onRefresh}>
               <RefreshCw className={`h-5 w-5 ${refreshing ? "animate-spin" : ""}`} />
             </ReportButton>
@@ -283,9 +286,9 @@ function ReportViewerDrawer({
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto bg-slate-100 p-6">
+        <div className="flex-1 overflow-auto bg-slate-100 sm:p-6">
           <div
-            className="mx-auto w-fit min-w-[1080px] border border-line bg-white p-10 shadow-lg"
+            className="border-line bg-white p-4 max-sm:!transform-none sm:mx-auto sm:w-fit sm:min-w-[1080px] sm:border sm:p-10 sm:shadow-lg"
             style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}
           >
             <ReportPreview report={report} />
@@ -299,12 +302,12 @@ function ReportViewerDrawer({
 function ReportPreview({ report }: { report: GeneratedReport }) {
   return (
     <div className="text-sm text-black">
-      <div className="flex items-start justify-between gap-6 border-b-2 border-slate-900 pb-5">
+      <div className="flex items-start justify-between gap-6 border-b-2 border-slate-900 pb-5 max-sm:flex-col max-sm:gap-2 max-sm:pb-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{property.name}</p>
-          <h2 className="mt-1 text-2xl font-bold uppercase">{report.title}</h2>
+          <h2 className="mt-1 text-lg font-bold uppercase sm:text-2xl">{report.title}</h2>
         </div>
-        <div className="text-right text-xs">
+        <div className="text-xs sm:text-right">
           <p>Period: {report.parameters.date_from} to {report.parameters.date_to}</p>
           <p>As of: {report.parameters.as_of}</p>
           <p>Currency: {report.parameters.currency || "All"}</p>
@@ -312,9 +315,9 @@ function ReportPreview({ report }: { report: GeneratedReport }) {
       </div>
 
       {Object.keys(report.summary).length ? (
-        <section className="mt-5 grid pms-card-grid sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-5 grid pms-card-grid grid-cols-2 max-sm:!gap-2 lg:grid-cols-4">
           {Object.entries(report.summary).map(([key, value]) => (
-            <div key={key} className="rounded border border-slate-300 bg-slate-50 p-3">
+            <div key={key} className="min-w-0 break-words rounded border border-slate-300 bg-slate-50 p-3">
               <p className="text-xs text-slate-500">{readableLabel(key)}</p>
               <p className="mt-1 font-bold">{formatValue(value)}</p>
             </div>
@@ -365,9 +368,9 @@ function ReportPreview({ report }: { report: GeneratedReport }) {
 
 function DateFilter({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
-    <label className="grid gap-1 text-sm font-semibold">
+    <label className="grid min-w-0 gap-1 text-sm font-semibold">
       {label}
-      <input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="focus-ring h-11 rounded-md border border-line bg-white px-3 text-sm" />
+      <input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="focus-ring h-11 w-full min-w-0 rounded-md border border-line bg-white px-3 text-sm" />
     </label>
   );
 }
@@ -383,12 +386,12 @@ function ReportTitle({ report }: { report: ReportCatalogItem }) {
         if (event.pointerType === "mouse") setOpen(false);
       }}
     >
-      <p className={`text-base font-medium ${report.available ? "" : "text-slate-500"}`}>{report.title}</p>
+      <p className={`text-[15px] font-medium leading-5 sm:text-base ${report.available ? "" : "text-slate-500"}`}>{report.title}</p>
       {!!report.description && (
         <>
           <button
             type="button"
-            className="focus-ring inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-500 hover:text-ink"
+            className="focus-ring inline-flex h-6 w-6 shrink-0 max-sm:-my-2 max-sm:h-9 max-sm:w-9 items-center justify-center rounded text-slate-500 hover:text-ink"
             aria-label={`About ${report.title}`}
             aria-describedby={tooltipId}
             onPointerEnter={(event) => {
