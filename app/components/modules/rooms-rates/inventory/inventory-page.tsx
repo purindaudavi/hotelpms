@@ -197,7 +197,8 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
 
   return (
     <RoomsRatesFrame>
-      <div className="grid gap-3 max-sm:grid-cols-2 xl:grid-cols-[180px_220px_200px_1fr_200px_200px_auto_auto_auto]">
+      {/* Laptops: filters on one line, buttons on the next. From 1800px up everything fits on one line. */}
+      <div className="grid gap-3 max-sm:grid-cols-2 xl:grid-cols-5 min-[1800px]:grid-cols-[180px_220px_200px_1fr_200px_200px_auto_auto_auto]">
         <SelectInput value={currency} onChange={(event) => setCurrency(event.target.value)}>
           {currencyOptions.map((item) => (
             <option key={item}>{item}</option>
@@ -213,7 +214,7 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
           <option>Locked Only</option>
           <option>Changed Cells</option>
         </SelectInput>
-        <div className="max-sm:hidden" />
+        <div className="max-sm:hidden xl:hidden min-[1800px]:block" />
         <SelectInput value={roomsFilter} onChange={(event) => setRoomsFilter(event.target.value)}>
           <option>All Rooms</option>
           {roomTypes.map((type) => (
@@ -225,15 +226,17 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
           <option>Active</option>
           <option>Disabled</option>
         </SelectInput>
-        <ToolbarButton tone="dark" icon={<Save className="h-4 w-4" />} onClick={() => void saveChanges()} disabled={readOnly || !dirty || saving || loadingDaily}>
-          {saving ? "Saving..." : "Save Changes"}
-        </ToolbarButton>
-        <ToolbarButton icon={<RefreshCw className="h-4 w-4" />} onClick={() => void Promise.all([refreshRatePlans(), loadDailyRates()])} disabled={saving || loadingDaily || ratesLoading}>
-          Refresh
-        </ToolbarButton>
-        <ToolbarButton disabled={readOnly} tone="dark" onClick={() => setCreateOpen(true)}>
-          Add Rate
-        </ToolbarButton>
+        <div className="contents xl:col-span-5 xl:flex xl:justify-end xl:gap-3 min-[1800px]:contents">
+          <ToolbarButton tone="dark" icon={<Save className="h-4 w-4" />} onClick={() => void saveChanges()} disabled={readOnly || !dirty || saving || loadingDaily}>
+            {saving ? "Saving..." : "Save Changes"}
+          </ToolbarButton>
+          <ToolbarButton icon={<RefreshCw className="h-4 w-4" />} onClick={() => void Promise.all([refreshRatePlans(), loadDailyRates()])} disabled={saving || loadingDaily || ratesLoading}>
+            Refresh
+          </ToolbarButton>
+          <ToolbarButton disabled={readOnly} tone="dark" onClick={() => setCreateOpen(true)}>
+            Add Rate
+          </ToolbarButton>
+        </div>
       </div>
 
       {ratesError || dailyError ? <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{ratesError || dailyError}</div> : null}
