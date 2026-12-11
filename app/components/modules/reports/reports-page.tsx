@@ -12,6 +12,7 @@ import {
   RefreshCw,
   X
 } from "lucide-react";
+import { usePropertyBrand } from "@/app/components/hooks/use-property-brand";
 import { property } from "@/app/data/pms-data";
 import {
   downloadReportCsv,
@@ -30,6 +31,7 @@ type ReportsPageProps = {
 
 export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
   const businessDate = property.systemDate;
+  const { hotelName } = usePropertyBrand(propertyId, propertyId === "demo" ? property.name : "Your hotel");
   const [catalog, setCatalog] = useState<ReportCatalogItem[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
@@ -223,6 +225,7 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
       {selectedReport ? (
         <ReportViewerDrawer
           report={selectedReport}
+          hotelName={hotelName}
           zoom={zoom}
           setZoom={setZoom}
           refreshing={generatingType === selectedReport.report_type}
@@ -241,6 +244,7 @@ export function ReportsPage({ propertyId, setToast }: ReportsPageProps) {
 
 function ReportViewerDrawer({
   report,
+  hotelName,
   zoom,
   setZoom,
   refreshing,
@@ -250,6 +254,7 @@ function ReportViewerDrawer({
   onClose
 }: {
   report: GeneratedReport;
+  hotelName: string;
   zoom: number;
   setZoom: (value: number) => void;
   refreshing: boolean;
@@ -291,7 +296,7 @@ function ReportViewerDrawer({
             className="border-line bg-white p-4 max-sm:!transform-none sm:mx-auto sm:w-fit sm:min-w-[1080px] sm:border sm:p-10 sm:shadow-lg"
             style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}
           >
-            <ReportPreview report={report} />
+            <ReportPreview report={report} hotelName={hotelName} />
           </div>
         </div>
       </aside>
@@ -299,12 +304,12 @@ function ReportViewerDrawer({
   );
 }
 
-function ReportPreview({ report }: { report: GeneratedReport }) {
+function ReportPreview({ report, hotelName }: { report: GeneratedReport; hotelName: string }) {
   return (
     <div className="text-sm text-black">
       <div className="flex items-start justify-between gap-6 border-b-2 border-slate-900 pb-5 max-sm:flex-col max-sm:gap-2 max-sm:pb-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{property.name}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{hotelName}</p>
           <h2 className="mt-1 text-lg font-bold uppercase sm:text-2xl">{report.title}</h2>
         </div>
         <div className="text-xs sm:text-right">
