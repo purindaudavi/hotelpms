@@ -255,7 +255,7 @@ export function RoomsPage({ propertyId, roomTypes, setRoomTypes, reservations, r
           <h1 className="text-2xl font-semibold">Rooms & Room Types</h1>
           <p className="mt-1 text-sm text-slate-500">Room types hold shared details, amenities and images. Physical rooms hold operational status.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:flex-auto">
           <ToolbarButton disabled={syncing} icon={<RotateCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />} onClick={() => void handleRefresh()}>Refresh</ToolbarButton>
           <ToolbarButton disabled={syncing} tone="dark" onClick={() => { void refreshCatalog().then(() => setRoomListOpen(true)).catch(error => setToast(getRoomsApiErrorMessage(error))); }}>Physical Room List</ToolbarButton>
           <ToolbarButton tone="dark" icon={<Plus className="h-4 w-4" />} onClick={() => { void refreshCatalog().then(() => setAddOpen(true)).catch(error => setToast(getRoomsApiErrorMessage(error))); }}>Add Room Type</ToolbarButton>

@@ -2,7 +2,7 @@
 
 import type { Dispatch, SetStateAction } from "react";
 import { Fragment, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, RefreshCw, Save } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Save } from "lucide-react";
 import { currencyOptions } from "../constants";
 import type { InventoryCellMap, RatePlan, RoomTypeRecord, RoomsRatesModuleProps } from "../types";
 import { addDays, availabilityFor, buildInventoryCells, dateLabel, makeInventoryKey, weekdayLabel } from "../utils";
@@ -46,6 +46,7 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
   const [dailyError, setDailyError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [activeAction, setActiveAction] = useState<InventoryAction>("");
+  const [collapsedRoomTypes, setCollapsedRoomTypes] = useState<string[]>([]);
   const dirty = JSON.stringify(cells) !== JSON.stringify(savedCells);
   const rateCodes = useMemo(() => ["All Rate Codes", ...Array.from(new Set(ratePlans.map((plan) => plan.code))).sort()], [ratePlans]);
 
@@ -111,6 +112,10 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
       }),
     [currency, option, rateCode, ratePlans, ratesFilter]
   );
+
+  function toggleRoomType(roomTypeId: string) {
+    setCollapsedRoomTypes((current) => (current.includes(roomTypeId) ? current.filter((id) => id !== roomTypeId) : [...current, roomTypeId]));
+  }
 
   function setCellValue(planId: string, roomTypeId: string, date: string, value: number) {
     setCells((current) => ({ ...current, [makeInventoryKey(planId, roomTypeId, date)]: value }));
@@ -192,7 +197,7 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
 
   return (
     <RoomsRatesFrame>
-      <div className="grid gap-3 xl:grid-cols-[180px_220px_200px_1fr_200px_200px_auto_auto_auto]">
+      <div className="grid gap-3 max-sm:grid-cols-2 xl:grid-cols-[180px_220px_200px_1fr_200px_200px_auto_auto_auto]">
         <SelectInput value={currency} onChange={(event) => setCurrency(event.target.value)}>
           {currencyOptions.map((item) => (
             <option key={item}>{item}</option>
@@ -208,7 +213,7 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
           <option>Locked Only</option>
           <option>Changed Cells</option>
         </SelectInput>
-        <div />
+        <div className="max-sm:hidden" />
         <SelectInput value={roomsFilter} onChange={(event) => setRoomsFilter(event.target.value)}>
           <option>All Rooms</option>
           {roomTypes.map((type) => (
@@ -247,40 +252,45 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
       <Panel
         title="Rate and Availability"
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            <ToolbarButton onClick={() => setStartDate(addDays(startDate, -gridDays))}>
-              <ChevronLeft className="h-4 w-4" />
-            </ToolbarButton>
-            <div className="rounded-md border border-line px-4 py-3 text-sm font-semibold">
-              {startDate} - {addDays(startDate, gridDays - 1)}
+          <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+            <div className="contents max-sm:flex max-sm:w-full max-sm:items-center max-sm:gap-2">
+              <ToolbarButton onClick={() => setStartDate(addDays(startDate, -gridDays))}>
+                <ChevronLeft className="h-4 w-4" />
+              </ToolbarButton>
+              <div className="rounded-md border border-line px-4 py-3 text-sm font-semibold max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-nowrap max-sm:px-1 max-sm:text-center max-sm:text-xs">
+                {startDate} - {addDays(startDate, gridDays - 1)}
+              </div>
+              <ToolbarButton onClick={() => setStartDate(addDays(startDate, gridDays))}>
+                <ChevronRight className="h-4 w-4" />
+              </ToolbarButton>
             </div>
-            <ToolbarButton onClick={() => setStartDate(addDays(startDate, gridDays))}>
-              <ChevronRight className="h-4 w-4" />
-            </ToolbarButton>
-            <span className="text-sm font-semibold">Grid Days:</span>
-            <TextInput
-              type="number"
-              min={5}
-              max={31}
-              value={gridDays}
-              onChange={(event) => setGridDays(Math.max(5, Math.min(31, Number(event.target.value) || 12)))}
-              className="w-24"
-            />
+            <div className="contents max-sm:flex max-sm:items-center max-sm:gap-2">
+              <span className="text-sm font-semibold">Grid Days:</span>
+              <TextInput
+                type="number"
+                min={5}
+                max={31}
+                value={gridDays}
+                onChange={(event) => setGridDays(Math.max(5, Math.min(31, Number(event.target.value) || 12)))}
+                className="w-24 max-sm:!w-20"
+              />
+            </div>
           </div>
         }
-        bodyClassName="p-5"
+        bodyClassName="pt-4 sm:p-5"
       >
         <div className="overflow-auto">
-          <table className="min-w-[1280px] w-full border-collapse text-sm">
+          {/* Phones: narrow columns, so 3 dates fit beside the room type names */}
+          <table className="w-full border-collapse text-sm max-sm:w-max sm:min-w-[1280px]">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 border border-line bg-white px-3 py-4 text-left font-semibold text-slate-600">Room Type</th>
+                <th className="sticky left-0 z-10 border border-line bg-white px-3 py-4 text-left font-semibold text-slate-600 max-sm:w-[120px] max-sm:min-w-[120px] max-sm:px-2 max-sm:py-2">Room Type</th>
                 {dates.map((date) => {
                   const day = new Date(`${date}T00:00:00`).getDay();
                   const isWeekend = day === 0 || day === 6;
                   const isFirst = date === startDate;
                   return (
-                    <th key={date} className={`border border-line px-4 py-3 text-center ${isFirst ? "bg-emerald-100" : isWeekend ? "bg-rose-100 text-rose-700" : "bg-white"}`}>
+                    <th key={date} className={`border border-line px-1 py-2 text-center sm:px-4 sm:py-3 ${isFirst ? "bg-emerald-100" : isWeekend ? "bg-rose-100 text-rose-700" : "bg-white"}`}>
                       <span className="block text-xs text-slate-500">{weekdayLabel(date)}</span>
                       <span className="block font-semibold">{dateLabel(date)}</span>
                     </th>
@@ -292,34 +302,46 @@ export function InventoryPage({ propertyId, roomTypes, ratePlans, setRatePlans, 
               {filteredRoomTypes.map((roomType) => {
                 const plans = filteredPlans;
                 if (!plans.length) return null;
+                const expanded = !collapsedRoomTypes.includes(roomType.id);
                 return (
                   <Fragment key={roomType.id}>
                     <tr key={`${roomType.id}-availability`} className="bg-blue-50">
-                      <td className="sticky left-0 z-10 border border-line bg-blue-50 px-3 py-3">
-                        <p className="font-semibold">{roomType.name}</p>
-                        <p className="text-xs text-slate-500">AVL</p>
+                      <td className="sticky left-0 z-10 border border-line bg-blue-50 px-3 py-3 max-sm:px-2 max-sm:py-2">
+                        {/* From 640px up the arrow sits in the cell's left padding, so the name keeps its full width */}
+                        <button
+                          type="button"
+                          aria-expanded={expanded}
+                          onClick={() => toggleRoomType(roomType.id)}
+                          className="focus-ring flex w-full items-start gap-1.5 rounded text-left"
+                        >
+                          <ChevronDown aria-hidden="true" className={`mt-[3px] h-3.5 w-3.5 shrink-0 transition-transform sm:absolute sm:-left-px ${expanded ? "" : "-rotate-90"}`} />
+                          <span className="min-w-0">
+                            <span className="block font-semibold max-sm:break-words">{roomType.name}</span>
+                            <span className="block text-xs text-slate-500">AVL</span>
+                          </span>
+                        </button>
                       </td>
                       {dates.map((date) => (
-                        <td key={date} className="border border-line px-3 py-3 text-center text-lg font-bold">
+                        <td key={date} className="border border-line px-1 py-2 text-center text-base font-bold sm:px-3 sm:py-3 sm:text-lg">
                           {availabilityFor(roomType, date, reservations, businessBlocks)}
                         </td>
                       ))}
                     </tr>
-                    {plans.map((plan) => (
+                    {expanded && plans.map((plan) => (
                       <tr key={`${roomType.id}-${plan.id}`}>
-                        <td className="sticky left-0 z-10 border border-line bg-white px-3 py-3">
-                          <p className="font-semibold text-slate-600">{plan.name}</p>
+                        <td className="sticky left-0 z-10 border border-line bg-white px-3 py-3 max-sm:px-2 max-sm:py-2">
+                          <p className="font-semibold text-slate-600 max-sm:break-words">{plan.name}</p>
                           <p className="text-xs text-slate-500">{plan.mealPlan} ({plan.currency}) - {plan.code}</p>
                         </td>
                         {dates.map((date) => (
-                          <td key={date} className="border border-line px-2 py-2 text-center">
+                          <td key={date} className="border border-line p-1 text-center sm:px-2 sm:py-2">
                             <input
                               type="number"
                               min={0}
                               value={currentCellValue(plan, roomType, date)}
                               disabled={readOnly || plan.locked || !plan.active}
                               onChange={(event) => setCellValue(plan.id, roomType.id, date, Number(event.target.value))}
-                              className="h-10 w-24 rounded-md border border-transparent bg-transparent text-center outline-none focus:border-slate-300 focus:bg-white disabled:text-slate-400"
+                              className="h-10 w-14 rounded-md border border-transparent sm:w-24 bg-transparent text-center outline-none focus:border-slate-300 focus:bg-white disabled:text-slate-400"
                             />
                           </td>
                         ))}

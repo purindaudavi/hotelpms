@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { OnlinePaymentNotice } from "./online-payment-notice";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Reservation, Room } from "@/app/data/pms-data";
@@ -56,6 +56,9 @@ export function FrontDeskGrid({
   onNextRange,
   onBookingClick
 }: FrontDeskGridProps) {
+  const [roomColoursOpen, setRoomColoursOpen] = useState(false);
+  const [reservationColoursOpen, setReservationColoursOpen] = useState(false);
+  const legendId = useId();
   const roomsByType = groupRooms(roomList);
   const scrollRef = useRef<HTMLDivElement>(null);
   const firstColumn = columns[0]?.key;
@@ -173,8 +176,12 @@ export function FrontDeskGrid({
       </div>
 
       <div className="border-t border-line bg-slate-50 px-4 py-3 text-xs text-slate-700">
+        <button type="button" aria-expanded={roomColoursOpen} aria-controls={`${legendId}-rooms`} onClick={() => setRoomColoursOpen((open) => !open)} className="focus-ring flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm font-semibold sm:hidden">
+          Room colours <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform ${roomColoursOpen ? "rotate-180" : ""}`} />
+        </button>
+        <div id={`${legendId}-rooms`} className={roomColoursOpen ? "contents max-sm:block max-sm:pt-3" : "contents max-sm:hidden"}>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2" aria-label="Current room status colors">
-          <span className="font-semibold">Current room status</span>
+          <span className="font-semibold max-sm:hidden">Current room status</span>
           {roomStatusOptions.map(({ key, label }) => (
             <span key={key} className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="h-3 w-3 rounded-full ring-1 ring-slate-400/40" style={{ backgroundColor: roomStatusColor(key) }} />{label}
@@ -182,14 +189,20 @@ export function FrontDeskGrid({
           ))}
         </div>
         <p className="mt-2 text-center text-slate-500">Room indicators show current status and update every 30 seconds.</p>
+        </div>
       </div>
-      <div aria-label="Reservation status colors" className="flex min-h-20 flex-wrap items-center justify-center gap-4 border-t max-sm:gap-x-3 max-sm:gap-y-2 border-line bg-slate-50 px-4 py-3 text-xs text-slate-700">
+      <div aria-label="Reservation status colors" className="flex min-h-20 flex-wrap items-center justify-center gap-4 border-t max-sm:min-h-0 max-sm:gap-x-3 max-sm:gap-y-2 border-line bg-slate-50 px-4 py-3 text-xs text-slate-700">
+        <button type="button" aria-expanded={reservationColoursOpen} aria-controls={`${legendId}-reservations`} onClick={() => setReservationColoursOpen((open) => !open)} className="focus-ring flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm font-semibold sm:hidden">
+          Reservation colours <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform ${reservationColoursOpen ? "rotate-180" : ""}`} />
+        </button>
+        <div id={`${legendId}-reservations`} className={reservationColoursOpen ? "contents" : "contents max-sm:hidden"}>
         {Object.entries(statusDotClass).map(([status, className]) => (
           <span key={status} className="inline-flex items-center gap-1.5">
             <span className={`h-3 w-3 rounded-full ${className}`} />
             {status}
           </span>
         ))}
+        </div>
       </div>
     </section>
   );
@@ -257,6 +270,7 @@ function RoomGroup({
   dayUse: boolean;
   onBookingClick: (booking: Reservation) => void;
 }) {
+  const [expanded, setExpanded] = useState(true);
   const roomTypeId = rooms[0]?.roomTypeId;
   const unassignedBookings = reservations.filter((booking) => unassignedRoomCount(booking, type, roomTypeId) > 0
     && columns.some((column) => bookingMatchesCell(booking, column.date, tab, dayUse)));
@@ -269,8 +283,10 @@ function RoomGroup({
     <>
       <tr>
         <td className="sticky left-0 max-sm:-left-px z-10 border-b border-r border-line bg-slate-100 px-3 py-2 font-semibold max-sm:px-2">
-          <ChevronDown className="mr-1 inline h-3.5 w-3.5" />
-          {type}
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded((open) => !open)} className="focus-ring block w-full text-left font-semibold">
+            <ChevronDown aria-hidden="true" className={`mr-1 inline h-3.5 w-3.5 transition-transform ${expanded ? "" : "-rotate-90"}`} />
+            {type}
+          </button>
         </td>
         {columns.map((column) => {
           const sellableRooms = rooms.filter((room) => room.status !== "Out of Order" && room.status !== "Maintenance");
@@ -282,6 +298,7 @@ function RoomGroup({
           );
         })}
       </tr>
+      {expanded ? <>
       {unassignedGroups.filter((group) => group.bookings.length > 0).map((group) => (
         <tr key={group.key}>
           <td className="sticky left-0 max-sm:-left-px z-10 border-b border-r border-line bg-slate-50 px-3 py-2 font-semibold text-slate-700">
@@ -333,6 +350,7 @@ function RoomGroup({
           })}
         </tr>
       ))}
+      </> : null}
     </>
   );
 }
