@@ -284,27 +284,33 @@ export function InvoiceDrawer({ propertyId, invoiceId, setToast, onClose, onChan
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [paymentReference, setPaymentReference] = useState("");
+  const [paymentError, setPaymentError] = useState("");
   const [showCredit, setShowCredit] = useState(false);
   const [showRefund, setShowRefund] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try { setDetails(await getInvoice(propertyId, invoiceId)); }
-    catch (error) { setToast(getFinancialApiErrorMessage(error)); }
+    catch (error) { setDetails(null); setToast(getFinancialApiErrorMessage(error)); }
     finally { setLoading(false); }
   }, [invoiceId, propertyId, setToast]);
   useEffect(() => { void load(); }, [load]);
 
   if (!details && loading) return <Drawer title="Loading invoice..." onClose={onClose}><p className="p-5 text-sm text-slate-500">Loading data from Cloud...</p></Drawer>;
-  if (!details) return null;
+  if (!details) return <Drawer title="Unable to load invoice" onClose={onClose}><div className="p-5"><ActionButton onClick={() => void load()}>Retry</ActionButton></div></Drawer>;
   const invoice = details.invoice;
+  const amount = Number(paymentAmount);
+  const validAmount = Number.isFinite(amount) && amount >= 0.01 && amount <= invoice.balance_due && Number(amount.toFixed(2)) === amount;
+  const amountError = paymentAmount && !validAmount
+    ? `Enter an amount from ${money(0.01, invoice.currency)} to ${money(invoice.balance_due, invoice.currency)} with up to two decimal places.`
+    : "";
   const pendingRefundTotal = (details.refunds || []).filter((refund) => refund.status === "pending").reduce((total, refund) => total + refund.amount, 0);
   const availableRefund = Math.max(invoice.refund_due - pendingRefundTotal, 0);
 
-  async function run(action: () => Promise<unknown>, success: string) {
+  async function run(action: () => Promise<unknown>, success: string, onError = setToast) {
     setWorking(true);
     try { await action(); setToast(success); await load(); onChanged(invoice.reservation_id); }
-    catch (error) { setToast(getFinancialApiErrorMessage(error)); }
+    catch (error) { onError(getFinancialApiErrorMessage(error)); }
     finally { setWorking(false); }
   }
 
@@ -315,10 +321,13 @@ export function InvoiceDrawer({ propertyId, invoiceId, setToast, onClose, onChan
 
   async function submitPayment(event: FormEvent) {
     event.preventDefault();
-    const amount = Number(paymentAmount);
-    if (!Number.isFinite(amount) || amount <= 0) { setToast("Enter a payment amount greater than zero."); return; }
-    await run(() => postInvoicePayment(propertyId, invoice._id, { amount, paymentMethod, paymentReference }), "Invoice payment recorded.");
-    setPaymentAmount(""); setPaymentReference("");
+    if (working || !validAmount) return;
+    setPaymentError("");
+    await run(async () => {
+      await postInvoicePayment(propertyId, invoice._id, { amount, currency: invoice.currency, paymentMethod, paymentReference });
+      setPaymentAmount("");
+      setPaymentReference("");
+    }, `Payment of ${money(amount, invoice.currency)} recorded.`, setPaymentError);
   }
 
   return <Drawer title={invoice.invoice_no} onClose={onClose} subtitle={`Reservation ${invoice.reservation_no}`}>
@@ -327,8 +336,51 @@ export function InvoiceDrawer({ propertyId, invoiceId, setToast, onClose, onChan
       {invoice.stay_override && <div className="invoice-override-warning rounded-lg border p-4 text-sm"><p className="font-semibold">Owner override · Additional full-stay invoice</p><p className="mt-1">Original invoice {invoice.stay_override.invoice_no}</p><p className="mt-1 break-words">{invoice.stay_override.reason}</p></div>}
       <MoneySummary invoice={invoice} />
       <InfoGrid items={[["Guest", invoice.billing_snapshot.name], ["Email", invoice.billing_snapshot.email || "Not provided"], ["Check-in", dateOnly(invoice.stay_snapshot.check_in)], ["Check-out", dateOnly(invoice.stay_snapshot.check_out)], ["Rooms", invoice.stay_snapshot.room_numbers.join(", ") || "Unassigned"], ["Due date", dateOnly(invoice.due_date)]]} />
+      {["issued", "partially_paid"].includes(invoice.status) && invoice.balance_due > 0 && (
+        <form onSubmit={submitPayment} onChange={() => setPaymentError("")} className="rounded-md border border-line bg-slate-50 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 font-semibold"><CreditCard className="h-4 w-4" />Post payment</h3>
+            <span className="text-sm font-semibold">Balance due {money(invoice.balance_due, invoice.currency)}</span>
+          </div>
+          <fieldset disabled={working} className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <Input
+              label={`Amount (${invoice.currency})`}
+              type="number"
+              inputMode="decimal"
+              required
+              min="0.01"
+              max={invoice.balance_due}
+              step="0.01"
+              value={paymentAmount}
+              onChange={setPaymentAmount}
+              aria-invalid={Boolean(amountError)}
+              aria-describedby={amountError ? `payment-amount-error-${invoice._id}` : undefined}
+            />
+            <Select label="Method" value={paymentMethod} onChange={setPaymentMethod} options={["cash", "credit_card", "debit_card", "bank_transfer", "online", "other"]} />
+            {amountError && <p id={`payment-amount-error-${invoice._id}`} role="alert" className="text-sm text-red-700 sm:col-span-2">{amountError}</p>}
+            <div className="min-w-0 sm:col-span-2">
+              <Input
+                label="Payment receipt / transaction reference (optional)"
+                value={paymentReference}
+                onChange={setPaymentReference}
+                maxLength={150}
+                aria-describedby={`payment-reference-help-${invoice._id}`}
+                placeholder={paymentMethod === "cash" ? "Cash receipt number, if issued" : paymentMethod === "bank_transfer" ? "Reference on the bank transfer receipt" : ["credit_card", "debit_card"].includes(paymentMethod) ? "Transaction/reference number on the card receipt" : "Reference on the payment receipt"}
+              />
+              <p id={`payment-reference-help-${invoice._id}`} className="mt-2 text-xs font-normal leading-5 text-slate-500">
+                {paymentMethod === "cash" ? "Enter the cash receipt number if one was issued." : paymentMethod === "bank_transfer" ? "Enter the reference from the bank transfer receipt or hotel bank statement." : ["credit_card", "debit_card"].includes(paymentMethod) ? "Enter the transaction number printed on the successful card-machine receipt." : "Enter the reference from the successful payment receipt, if available."} Do not enter invoice numbers, card numbers, CVV, PIN or OTP.
+              </p>
+            </div>
+            {paymentError && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{paymentError}</p>}
+            <div className="sm:col-span-2">
+              <ActionButton type="submit" disabled={!validAmount}>
+                {validAmount ? `Record Payment · ${money(amount, invoice.currency)}` : "Record Payment"}
+              </ActionButton>
+            </div>
+          </fieldset>
+        </form>
+      )}
       <section><h3 className="mb-3 font-semibold">Invoice lines</h3><div className="space-y-2">{invoice.line_items.map((line) => <div key={line._id} className="rounded-md border border-line p-3 text-sm"><div className="flex justify-between gap-3"><div><b>{line.description}</b><p className="text-xs text-slate-500">{line.source_type.replaceAll("_", " ")} · {line.quantity} × {money(line.unit_price, invoice.currency)}</p></div><b>{money(line.total_amount, invoice.currency)}</b></div></div>)}</div></section>
-      {["issued", "partially_paid"].includes(invoice.status) ? <form onSubmit={(event) => void submitPayment(event)} className="rounded-md border border-line bg-slate-50 p-4"><h3 className="mb-3 flex items-center gap-2 font-semibold"><CreditCard className="h-4 w-4" />Post payment</h3><div className="grid gap-3 sm:grid-cols-3"><Input label="Amount" type="number" min="0.01" step="0.01" value={paymentAmount} onChange={setPaymentAmount} /><Select label="Method" value={paymentMethod} onChange={setPaymentMethod} options={["cash", "credit_card", "debit_card", "bank_transfer", "online", "other"]} /><div className="min-w-0 sm:col-span-3"><Input label="Payment receipt / transaction reference (optional)" value={paymentReference} onChange={setPaymentReference} maxLength={150} aria-describedby={`payment-reference-help-${invoice._id}`} placeholder={paymentMethod === "cash" ? "Cash receipt number, if issued" : paymentMethod === "bank_transfer" ? "Reference on the bank transfer receipt" : ["credit_card", "debit_card"].includes(paymentMethod) ? "Transaction/reference number on the card receipt" : "Reference on the payment receipt"} /><p id={`payment-reference-help-${invoice._id}`} className="mt-2 text-xs font-normal leading-5 text-slate-500">{paymentMethod === "cash" ? "Enter the cash receipt number, if issued; otherwise leave blank." : paymentMethod === "bank_transfer" ? "Enter the reference from the bank transfer receipt or hotel bank statement." : ["credit_card", "debit_card"].includes(paymentMethod) ? "Enter the transaction/reference number printed on the successful card-machine receipt." : "Enter the transaction/reference number from the successful payment receipt, if available."} Use the payment receipt reference, not the guest bill/invoice number. Do not enter card numbers, CVV, PIN or OTP.</p></div></div><ActionButton disabled={working} type="submit">Record Payment</ActionButton></form> : null}
       <section><h3 className="mb-3 font-semibold">Payments</h3><div className="space-y-2">{details.payments.map((payment) => <div key={payment._id} className="flex items-center justify-between rounded-md border border-line p-3 text-sm"><div><b>{money(payment.amount, payment.currency)}</b><p className="text-xs text-slate-500">{payment.payment_method.replaceAll("_", " ")} · {payment.payment_reference || "No reference"} · {payment.status}</p></div>{!frontDesk && !finance && payment.status !== "voided" ? <button type="button" disabled={working} className="text-xs font-semibold text-red-600" onClick={() => { const reason = window.prompt("Why are you voiding this payment?"); if (reason?.trim()) void run(() => voidInvoicePayment(propertyId, invoice._id, payment._id, reason.trim()), "Payment voided."); }}>Void</button> : null}</div>)}{!details.payments.length ? <Muted>No invoice payments</Muted> : null}</div></section>
       <section><h3 className="mb-3 font-semibold">Credit notes</h3><div className="space-y-2">{details.credits.map((credit) => <div key={credit._id} className="flex justify-between rounded-md border border-line p-3 text-sm"><span><b>{credit.credit_note_no}</b><br/><span className="text-xs text-slate-500">{credit.reason} · {credit.status}</span></span><b>{money(credit.total_credit, credit.currency)}</b></div>)}{!details.credits.length ? <Muted>No credit notes</Muted> : null}</div></section>
       <section><h3 className="mb-3 font-semibold">Refunds</h3><div className="space-y-2">{(details.refunds || []).map((refund) => <div key={refund._id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-3 text-sm"><div><b>{refund.refund_no}</b><p className="text-xs text-slate-500">{readable(refund.refund_method)} · {refund.reason} · {readable(refund.status)}</p></div><div className="flex items-center gap-3"><b>{money(refund.amount, refund.currency)}</b>{!frontDesk && !finance && refund.status === "pending" ? <button type="button" disabled={working} className="text-xs font-semibold text-emerald-700" onClick={() => { if (window.confirm(`Complete ${refund.refund_no}? Only continue after the money has been returned.`)) void run(() => completeRefund(propertyId, refund._id), "Refund completed."); }}>Complete</button> : null}{!frontDesk && !finance && refund.status !== "voided" ? <button type="button" disabled={working} className="text-xs font-semibold text-red-600" onClick={() => { const reason = window.prompt("Why are you voiding this refund record?"); if (reason?.trim()) void run(() => voidRefund(propertyId, refund._id, reason.trim()), "Refund voided."); }}>Void</button> : null}</div></div>)}{!(details.refunds || []).length ? <Muted>No refunds</Muted> : null}</div></section>

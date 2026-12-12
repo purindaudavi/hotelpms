@@ -343,13 +343,14 @@ export async function voidInvoice(propertyId: string, invoiceId: string, reason:
 export async function postInvoicePayment(
   propertyId: string,
   invoiceId: string,
-  payment: { amount: number; paymentMethod: string; paymentReference?: string; notes?: string }
+  payment: { amount: number; currency: string; paymentMethod: string; paymentReference?: string; notes?: string }
 ) {
   const response = await api.post<{ invoice: Invoice; payment: InvoicePayment }>(
     `/invoices/${invoiceId}/payments`,
     {
       property_id: propertyId,
       amount: payment.amount,
+      currency: payment.currency,
       payment_method: payment.paymentMethod,
       payment_reference: payment.paymentReference,
       notes: payment.notes

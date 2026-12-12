@@ -175,7 +175,7 @@ export function IbeConnectionPanel({ propertyId, sharing, websiteOrigin, savedVe
           <details key={entry.id} className="rounded-lg border border-line px-4 py-3">
             <summary className="cursor-pointer text-sm">
               <span className="font-semibold">{operationLabels[entry.operation] || entry.operation}</span>
-              <span className="ml-2 text-xs" style={{ color: entry.status_code >= 400 ? "#dc2626" : "#059669" }}>
+              <span className={`ml-2 text-xs ${entry.status_code >= 400 ? "text-red-600" : "text-emerald-600"}`}>
                 {entry.status_code >= 400 ? "Unsuccessful" : "Successful"}
               </span>
               <span className="ml-3 text-xs text-slate-500">{timestamp(entry.created_at)}</span>

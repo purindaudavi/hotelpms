@@ -843,13 +843,13 @@ function IbeEditor({ propertyId, setToast, settings, setSettings, roomsForRules,
         </header>
 
         <div className="overflow-x-auto rounded-lg bg-slate-100 p-1">
-          <div className="grid min-w-[980px] grid-cols-8 gap-1">
+          <div className="flex w-max gap-1 sm:grid sm:w-auto sm:min-w-[980px] sm:grid-cols-8">
             {tabs.map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setSettings((current) => ({ ...normalizeIbeSettings(current), activeTab: tab }))}
-                className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
+                className={`whitespace-nowrap rounded-md px-3 py-2.5 text-sm font-semibold transition sm:whitespace-normal sm:px-4 sm:py-2 ${
                   currentSettings.activeTab === tab ? "bg-white text-ink shadow-sm" : "text-slate-500 hover:text-ink"
                 }`}
               >
@@ -1034,8 +1034,8 @@ function IbeConfigTab({
   const logoSource = pendingLogoImage || settings.logoImage || propertyLogo || "";
 
   return (
-    <section className="rounded-lg border border-line bg-white p-5 shadow-sm">
-      <div className="grid gap-7 xl:grid-cols-[1.45fr_1fr]">
+    <section className="rounded-lg border border-line bg-white p-5 shadow-sm max-sm:p-4">
+      <div className="grid gap-7 max-xl:grid-cols-[minmax(0,1fr)] xl:grid-cols-[1.45fr_1fr]">
         <div className="space-y-7">
           <div>
             <h2 className="mb-7 text-2xl font-semibold">IBE Configuration</h2>
@@ -1050,7 +1050,7 @@ function IbeConfigTab({
               <input
                 value={settings.config.headerColour}
                 onChange={(event) => updateConfig("headerColour", event.target.value)}
-                className="focus-ring h-12 min-w-64 flex-1 rounded-md border border-line px-4 text-sm"
+                className="focus-ring h-12 min-w-64 flex-1 rounded-md border border-line bg-white px-4 text-sm max-sm:w-0 max-sm:min-w-0"
               />
             </div>
           </div>
@@ -1089,7 +1089,7 @@ function IbeConfigTab({
 
           <div className="border-t border-line" />
 
-          <div className="grid gap-5 xl:grid-cols-[1fr_0.95fr]">
+          <div className="grid gap-5 max-xl:grid-cols-[minmax(0,1fr)] xl:grid-cols-[1fr_0.95fr]">
             <div>
               <div className="mb-4 grid gap-4 md:grid-cols-[1fr_0.95fr]">
                 <h3 className="text-base font-semibold text-slate-600">IBE home banner</h3>
@@ -1119,7 +1119,7 @@ function IbeConfigTab({
                 )}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <input type="file" accept="image/*" onChange={chooseBanner} className="block flex-1 rounded-md border border-line px-3 py-2 text-sm" />
+                <input type="file" accept="image/*" onChange={chooseBanner} className="block flex-1 rounded-md border border-line px-3 py-2 text-sm max-sm:w-full max-sm:min-w-0 max-sm:flex-none" />
                 <label className="flex min-w-48 items-center gap-2 text-sm text-slate-500">
                   Scale
                   <input
@@ -1413,21 +1413,21 @@ function MinStayTab({
         </button>
       </div>
 
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4 max-sm:mb-4">
+        <div className="flex items-center gap-2 max-sm:w-full">
           <button
             type="button"
             onClick={() => onStartDateChange(addDays(startDate, -14))}
-            className="grid h-11 w-11 place-items-center rounded-md border border-line bg-white hover:bg-slate-50"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line bg-white hover:bg-slate-50"
             aria-label="Previous date range"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <div className="min-w-52 rounded-md border border-line bg-white px-4 py-3 text-center font-semibold">{formatDateRangeLabel(startDate, addDays(startDate, 13))}</div>
+          <div className="min-w-52 rounded-md border border-line bg-white px-4 py-3 text-center font-semibold max-sm:min-w-0 max-sm:flex-1 max-sm:px-2 max-sm:text-sm">{formatDateRangeLabel(startDate, addDays(startDate, 13))}</div>
           <button
             type="button"
             onClick={() => onStartDateChange(addDays(startDate, 14))}
-            className="grid h-11 w-11 place-items-center rounded-md border border-line bg-white hover:bg-slate-50"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line bg-white hover:bg-slate-50"
             aria-label="Next date range"
           >
             <ChevronRight className="h-5 w-5" />
@@ -1548,7 +1548,7 @@ function IbeRateTab({
         <table className="w-full border-collapse text-sm" style={{ minWidth: 260 + dates.length * 92 }}>
           <thead>
             <tr className="border-b border-line bg-slate-50 text-slate-500">
-              <th className="sticky left-0 z-10 w-64 bg-slate-50 px-4 py-4 text-left font-semibold">Room Type</th>
+              <th className="sticky left-0 z-10 w-64 bg-slate-50 px-4 py-4 max-sm:w-28 max-sm:px-2 text-left font-semibold">Room Type</th>
               {dates.map((date, index) => (
                 <th
                   key={date}
@@ -1570,7 +1570,7 @@ function IbeRateTab({
                 </td>
               </tr>
               <tr className="border-b border-line bg-sky-50/80">
-                <td className="sticky left-0 z-10 bg-sky-50/95 px-4 py-3 font-semibold">
+                <td className="sticky left-0 z-10 bg-sky-50/95 px-4 py-3 max-sm:px-2 font-semibold">
                   <div>{room.roomType}</div>
                   <div className="mt-1 text-xs font-bold uppercase text-slate-500">AVL</div>
                 </td>
@@ -1586,9 +1586,9 @@ function IbeRateTab({
                   const baseValue = currency === "LKR" ? room.lkrRate : room.usdRate;
                   return (
                     <tr key={`${room.roomType}-${currency}-${occupancy}`} className="border-b border-line">
-                      <td className="sticky left-0 z-10 bg-white px-4 py-3 text-slate-500">
+                      <td className="sticky left-0 z-10 bg-white px-4 py-3 text-slate-500 max-sm:px-2 max-sm:text-xs">
                         <span className="font-semibold">RO ({currency})</span>
-                        <span className="ml-3 text-xs font-semibold">PAX {occupancy}</span>
+                        <span className="ml-3 text-xs max-sm:ml-1 max-sm:whitespace-nowrap font-semibold">PAX {occupancy}</span>
                       </td>
                       {dates.map((date) => {
                         const value = getIbeRateValue(settings, room.roomType, plan, currency, occupancy, date, baseValue);
@@ -1890,7 +1890,7 @@ function IbeRateOverrideDialog({
           event.preventDefault();
           if (canSave) onSave(draft);
         }}
-        className="w-full max-w-xl rounded-lg bg-white p-7 shadow-2xl"
+        className="w-full max-w-xl rounded-lg bg-white p-7 shadow-2xl max-sm:p-4"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
@@ -2265,7 +2265,7 @@ function SideDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40" role="dialog" aria-modal="true" aria-label={title}>
       <aside className="flex h-full w-full max-w-3xl flex-col bg-white shadow-2xl">
-        <header className="border-b border-line p-6">
+        <header className="border-b border-line p-6 max-sm:p-4">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-xl font-semibold text-ink">{title}</h2>
@@ -2276,8 +2276,8 @@ function SideDrawer({
             </button>
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto p-6">{children}</div>
-        {footer ? <footer className="flex justify-end gap-3 border-t border-line p-6">{footer}</footer> : null}
+        <div className="flex-1 overflow-y-auto p-6 max-sm:p-4">{children}</div>
+        {footer ? <footer className="flex justify-end gap-3 border-t border-line p-6 max-sm:p-4">{footer}</footer> : null}
       </aside>
     </div>
   );

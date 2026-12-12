@@ -24,11 +24,10 @@ import { useSessionState } from "@/app/components/hooks/use-session-state";
 import { dateLabel, type FinancialTransaction, property, type Reservation } from "@/app/data/pms-data";
 import { IntegrationsPage } from "./integrations";
 import { ProfitLossPage } from "./profit&loss";
-import { CreditNotesPage, InvoicesPage, RefundsPage } from "./financial-documents-page";
+import { CreditNotesPage, InvoiceDrawer, InvoicesPage, RefundsPage } from "./financial-documents-page";
 import { WithdrawalsPage } from "./withdrawals-page";
 import { DateRangeFilter } from "./date-range-filter";
 import { getBookingsApiErrorMessage, getReservationDetails } from "@/app/lib/bookings-api";
-import { postInvoicePayment } from "@/app/lib/financial-documents-api";
 import {
   type BackendFinancialTransaction,
   getTransactionsApiErrorMessage,
@@ -70,6 +69,7 @@ type FrontOfficeTransaction = {
 };
 
 type DisplayFinancialTransaction = FinancialTransaction & {
+  currency: string;
   direction: "Money In" | "Money Out" | "Non-cash" | "Transfer" | "Unspecified";
   dataSource: "Cloud" | "Local cache";
   description?: string;
@@ -89,6 +89,7 @@ function toDisplayBackendTransaction(transaction: BackendFinancialTransaction): 
     type: readableSourceType(transaction.source_type),
     documentNo: transaction.transaction_no,
     value: transaction.amount,
+    currency: transaction.currency,
     reservationNo: transaction.reservation_no || "-",
     roomNo: transaction.room_numbers.join(", ") || "-",
     createdBy: transaction.created_by?.name || transaction.created_by?.email || "System",
@@ -110,6 +111,7 @@ function toDisplayLocalTransaction(transaction: FinancialTransaction): DisplayFi
   return {
     ...transaction,
     id: `local:${transaction.id}`,
+    currency: property.currency,
     direction,
     dataSource: "Local cache"
   };
@@ -290,7 +292,6 @@ export function FinancialsPage(props: FinancialsPageProps) {
   const [purchases, setPurchases] = useSessionState<Purchase[]>(`${keyPrefix}:purchases`, []);
   const [expenses, setExpenses] = useSessionState<Expense[]>(`${keyPrefix}:expenses`, []);
   const [suppliers, setSuppliers] = useSessionState<Supplier[]>(`${keyPrefix}:suppliers`, initialSuppliers);
-  const [receivables, setReceivables] = useState<Receivable[]>([]);
   const [agents, setAgents] = useSessionState<TravelAgent[]>(`${keyPrefix}:travel-agents`, []);
   const path = props.activePath;
   const pathParts = path.split("/").filter(Boolean);
@@ -305,27 +306,27 @@ export function FinancialsPage(props: FinancialsPageProps) {
     setExpenses,
     suppliers,
     setSuppliers,
-    receivables,
-    setReceivables,
     agents,
     setAgents
   };
 
-  if (section === "purchases") return <PurchasesPage key={initialReference || "purchases"} {...shared} />;
-  if (section === "invoices") return <FinancialFrame><InvoicesPage key={initialReference || "invoices"} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} onReservationChanged={async (reservationId) => {
+  async function refreshReservation(reservationId: string) {
     try {
       const details = await getReservationDetails(props.propertyId, reservationId);
       props.setReservations((current) => current.map((item) => item.id === reservationId ? details.reservation : item));
     } catch (error) {
       props.setToast(getBookingsApiErrorMessage(error));
     }
-  }} /></FinancialFrame>;
+  }
+
+  if (section === "purchases") return <PurchasesPage key={initialReference || "purchases"} {...shared} />;
+  if (section === "invoices") return <FinancialFrame><InvoicesPage key={initialReference || "invoices"} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} onReservationChanged={refreshReservation} /></FinancialFrame>;
   if (section === "credit-notes") return <FinancialFrame><CreditNotesPage key={initialReference || "credit-notes"} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} /></FinancialFrame>;
   if (section === "refunds") return <FinancialFrame><RefundsPage key={initialReference || "refunds"} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} /></FinancialFrame>;
   if (section === "withdrawals") return <FinancialFrame><WithdrawalsPage key={initialReference || "withdrawals"} initialReference={initialReference} propertyId={props.propertyId} setToast={props.setToast} /></FinancialFrame>;
   if (section === "expenses") return <ExpensesPage key={initialReference || "expenses"} {...shared} />;
   if (section === "payables") return <PayablesPage {...shared} />;
-  if (section === "receivables") return <ReceivablesPage {...shared} />;
+  if (section === "receivables") return <ReceivablesPage key={props.propertyId} {...shared} onReservationChanged={refreshReservation} />;
   if (section === "profit-loss") return <ProfitLossPage propertyId={props.propertyId} setToast={props.setToast} />;
   if (section === "integrations") return <IntegrationsPage />;
 
@@ -340,8 +341,6 @@ type SharedFinancialState = FinancialsPageProps & {
   setExpenses: Dispatch<SetStateAction<Expense[]>>;
   suppliers: Supplier[];
   setSuppliers: Dispatch<SetStateAction<Supplier[]>>;
-  receivables: Receivable[];
-  setReceivables: Dispatch<SetStateAction<Receivable[]>>;
   agents: TravelAgent[];
   setAgents: Dispatch<SetStateAction<TravelAgent[]>>;
 };
@@ -398,6 +397,7 @@ function TransactionsPage({
       tran.type,
       tran.documentNo,
       tran.value,
+      tran.currency,
       tran.reservationNo,
       tran.roomNo,
       tran.createdBy,
@@ -466,7 +466,7 @@ function TransactionsPage({
                     <td className="px-4 py-4">{tran.type}</td>
                     <td className="px-4 py-4 font-semibold">{tran.direction}</td>
                     <td className="px-4 py-4">{tran.documentNo}</td>
-                    <td className="px-4 py-4">{money(tran.value)}</td>
+                    <td className="whitespace-nowrap px-4 py-4">{money(tran.value, tran.currency)}</td>
                     <td className="px-4 py-4">{tran.reservationNo}</td>
                     <td className="px-4 py-4">{tran.roomNo}</td>
                     <td className="max-w-[190px] truncate px-4 py-4">{tran.createdBy}</td>
@@ -945,7 +945,11 @@ function PayablesPage({ propertyId, purchases, setPurchases, suppliers, setSuppl
   );
 }
 
-function ReceivablesPage({ propertyId, receivables, setReceivables, agents, setAgents, setToast }: SharedFinancialState) {
+function ReceivablesPage({ propertyId, agents, setAgents, setToast, onReservationChanged }: SharedFinancialState & {
+  onReservationChanged: (reservationId: string) => Promise<void>;
+}) {
+  const [receivables, setReceivables] = useState<Receivable[]>([]);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ReceivableStatus | "All">("To be Paid");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -972,7 +976,7 @@ function ReceivablesPage({ propertyId, receivables, setReceivables, agents, setA
     } finally {
       setLoading(false);
     }
-  }, [dateFrom, dateTo, propertyId, search, setReceivables, setToast, status]);
+  }, [dateFrom, dateTo, propertyId, search, setToast, status]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadReceivables(), 250);
@@ -983,20 +987,6 @@ function ReceivablesPage({ propertyId, receivables, setReceivables, agents, setA
 
   const paged = paginate(visibleReceivables, page, rowsPerPage);
 
-  async function receive(row: Receivable) {
-    try {
-      await postInvoicePayment(propertyId, row.invoiceId, {
-        amount: row.balance,
-        paymentMethod: "other",
-        paymentReference: "Receivables workspace"
-      });
-      setToast(`${row.docNo} received in Cloud`);
-      await loadReceivables();
-    } catch (error) {
-      setToast(getReceivablesApiErrorMessage(error));
-    }
-  }
-
   function saveAgent(agent: TravelAgent) {
     setAgents((current) => upsertById(current, agent));
     setDrawerOpen(false);
@@ -1006,8 +996,8 @@ function ReceivablesPage({ propertyId, receivables, setReceivables, agents, setA
   function exportReceivables() {
     downloadCsv(
       "receivables.csv",
-      ["Doc No", "Res No", "Name", "Tour No", "Date", "INV Value", "Booker Name", "Paid", "Balance", "Age", "Status"],
-      visibleReceivables.map((row) => [row.docNo, row.resNo, row.name, row.tourNo, row.date, row.invValue, row.bookerName, row.paid, row.balance, row.age, row.status])
+      ["Doc No", "Res No", "Name", "Tour No", "Date", "Currency", "INV Value", "Booker Name", "Paid", "Balance", "Age", "Status"],
+      visibleReceivables.map((row) => [row.docNo, row.resNo, row.name, row.tourNo, row.date, row.currency, row.invValue, row.bookerName, row.paid, row.balance, row.age, row.status])
     );
     setToast("Receivables exported");
   }
@@ -1066,17 +1056,19 @@ function ReceivablesPage({ propertyId, receivables, setReceivables, agents, setA
                   <td className="px-4 py-4">{row.name}</td>
                   <td className="px-4 py-4">{row.tourNo}</td>
                   <td className="px-4 py-4">{row.date}</td>
-                  <td className="px-4 py-4">{money(row.invValue)}</td>
+                  <td className="whitespace-nowrap px-4 py-4">{money(row.invValue, row.currency)}</td>
                   <td className="px-4 py-4">{row.bookerName}</td>
-                  <td className="px-4 py-4">{money(row.paid)}</td>
-                  <td className="px-4 py-4">{money(row.balance)}</td>
+                  <td className="whitespace-nowrap px-4 py-4">{money(row.paid, row.currency)}</td>
+                  <td className="whitespace-nowrap px-4 py-4">{money(row.balance, row.currency)}</td>
                   <td className="px-4 py-4">{row.age}</td>
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-2">
                       <IconButton label="Print" onClick={() => window.print()}>
                         <Printer className="h-4 w-4" />
                       </IconButton>
-                      {row.status === "To be Paid" ? <SmallButton dark onClick={() => void receive(row)}>Receive</SmallButton> : <SmallButton>View</SmallButton>}
+                      <SmallButton dark={row.status === "To be Paid"} onClick={() => setSelectedInvoiceId(row.invoiceId)}>
+                        {row.status === "To be Paid" ? "Receive" : "View"}
+                      </SmallButton>
                     </div>
                   </td>
                 </tr>
@@ -1091,6 +1083,20 @@ function ReceivablesPage({ propertyId, receivables, setReceivables, agents, setA
         </div>
         <Pagination total={visibleReceivables.length} page={paged.page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} />
       </DataPanel>
+
+      {selectedInvoiceId && (
+        <InvoiceDrawer
+          key={selectedInvoiceId}
+          propertyId={propertyId}
+          invoiceId={selectedInvoiceId}
+          setToast={setToast}
+          onClose={() => setSelectedInvoiceId(null)}
+          onChanged={(reservationId) => {
+            void loadReceivables();
+            void onReservationChanged(reservationId);
+          }}
+        />
+      )}
 
       {drawerOpen ? (
         <TravelAgentDrawer
@@ -1642,7 +1648,7 @@ function FinancialTransactionDrawer({ transaction, onClose }: { transaction: Dis
           ["Direction", transaction.direction],
           ["Doc No", transaction.documentNo],
           ["Source document", transaction.sourceNumber || "-"],
-          ["Tran Value", money(transaction.value)],
+          ["Tran Value", money(transaction.value, transaction.currency)],
           ["Reservation No", transaction.reservationNo],
           ["Room No", transaction.roomNo],
           ["Created By", transaction.createdBy],
@@ -2069,8 +2075,8 @@ function shortDate(value: string) {
   return dateLabel(dateOnly);
 }
 
-function money(value: number) {
-  return `LKR ${Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function money(value: number, currency = "LKR") {
+  return `${currency} ${Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function usd(value: number) {

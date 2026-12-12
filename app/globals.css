@@ -470,6 +470,27 @@ button:disabled {
   background-color: #121212 !important;
 }
 
+/* Ink turns near-white in the dark theme, so white text on it would disappear.
+   Same look as the named primary actions below, which still override this. */
+:root[data-theme="dark"] [class~="bg-ink"][class~="text-white"] {
+  background-color: #14161a;
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] [class~="bg-ink"][class~="text-white"]:not(
+  .front-desk-action, .view-mode-toggle, .dashboard-date-apply, .template-category-selected, .template-create-button
+) {
+  border: 1px solid #3b3f45;
+}
+
+:root[data-theme="dark"] [class~="bg-ink"][class~="text-white"]:hover:not(:disabled) {
+  background-color: #202326;
+}
+
+:root[data-theme="dark"] [class~="bg-ink"][class~="text-white"]:disabled {
+  color: #91a0b7;
+}
+
 :root[data-theme="dark"] [class~="bg-white/70"],
 :root[data-theme="dark"] [class~="bg-white/80"],
 :root[data-theme="dark"] [class~="bg-white/90"],
@@ -543,7 +564,8 @@ button:disabled {
 
 :root[data-theme="dark"] [class~="bg-emerald-50"],
 :root[data-theme="dark"] [class~="bg-emerald-50/40"],
-:root[data-theme="dark"] [class~="bg-emerald-100"] {
+:root[data-theme="dark"] [class~="bg-emerald-100"],
+:root[data-theme="dark"] [class~="bg-green-100"] {
   background-color: color-mix(in srgb, #10b981 15%, #121212) !important;
 }
 
@@ -585,12 +607,15 @@ button:disabled {
 }
 
 :root[data-theme="dark"] [class~="bg-red-50"],
+:root[data-theme="dark"] [class~="bg-red-100"],
 :root[data-theme="dark"] [class~="bg-rose-50"],
 :root[data-theme="dark"] [class~="bg-rose-100"] {
   background-color: color-mix(in srgb, #f43f5e 14%, #121212) !important;
 }
 
 :root[data-theme="dark"] [class~="bg-sky-50"],
+:root[data-theme="dark"] [class~="bg-sky-50/80"],
+:root[data-theme="dark"] [class~="bg-sky-50/95"],
 :root[data-theme="dark"] [class~="bg-cyan-50"],
 :root[data-theme="dark"] [class~="bg-cyan-100"],
 :root[data-theme="dark"] [class~="bg-violet-50"],
@@ -606,7 +631,9 @@ button:disabled {
 }
 
 :root[data-theme="dark"] [class~="text-emerald-700"],
-:root[data-theme="dark"] [class~="text-emerald-800"] {
+:root[data-theme="dark"] [class~="text-emerald-800"],
+:root[data-theme="dark"] [class~="text-emerald-900"],
+:root[data-theme="dark"] [class~="text-green-700"] {
   color: #6ee7b7 !important;
 }
 

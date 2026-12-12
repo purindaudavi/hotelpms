@@ -64,15 +64,13 @@ export function IbeWebsiteKeyPanel({ propertyId, websiteOrigin, onChanged }: {
           <h4 className="font-semibold text-ink">Website API key</h4>
           <p className="mt-1 text-sm text-slate-500">Required for hotel details, room searches and website bookings.</p>
         </div>
-        <span className="rounded-full px-3 py-1 text-sm font-medium" style={{
-          color: credential?.active ? "#047857" : "#92400e", backgroundColor: credential?.active ? "#d1fae5" : "#fef3c7"
-        }}>{loading ? "Loading" : credential?.active ? "Active" : credential ? "Revoked" : "Not configured"}</span>
+        <span className={`rounded-full px-3 py-1 text-sm font-medium ${credential?.active ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>{loading ? "Loading" : credential?.active ? "Active" : credential ? "Revoked" : "Not configured"}</span>
       </div>
       {credential ? <div className="space-y-1 text-sm text-slate-500">
         <p>{credential.name} · {credential.website_origin}</p>
         <p>Created {new Date(credential.created_at).toLocaleString()} · Key ID {credential.id}</p>
       </div> : null}
-      {secret ? <div className="space-y-3 rounded-md border p-4" style={{ borderColor: "#fbbf24", backgroundColor: "#fffbeb", color: "#78350f" }}>
+      {secret ? <div className="space-y-3 rounded-md border border-amber-400 bg-amber-50 p-4 text-amber-900">
         <p className="text-sm font-semibold">Copy this secret now. It cannot be displayed again.</p>
         <textarea readOnly value={secret} rows={2} aria-label="New website API key"
           onFocus={(event) => event.target.select()}
@@ -94,7 +92,7 @@ export function IbeWebsiteKeyPanel({ propertyId, websiteOrigin, onChanged }: {
         <input value={name} maxLength={100} disabled={pending || loading} onChange={(event) => setName(event.target.value)}
           className="block w-full rounded-md border border-line bg-white px-3 py-2.5" />
       </label> : null}
-      {action ? <div className="space-y-3 rounded-md border p-4" style={{ borderColor: "#fbbf24", backgroundColor: "#fffbeb", color: "#78350f" }}>
+      {action ? <div className="space-y-3 rounded-md border border-amber-400 bg-amber-50 p-4 text-amber-900">
         <p className="text-sm font-semibold">{action === "replace" ? "Replacing the key immediately stops the old connection. Update the website server with the new key to reconnect." : "Revoking the key stops this website from requesting hotel data or creating bookings through the PMS API."}</p>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-1" />I understand this will disconnect the current website key.</label>
         <div className="flex flex-wrap gap-3">
