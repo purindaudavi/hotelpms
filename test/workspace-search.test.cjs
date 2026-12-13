@@ -23,6 +23,21 @@ test("recent history stores references only, is bounded, and separates hotel and
   assert.notEqual(search.searchHistoryKey("hotel-one", "user-one"), search.searchHistoryKey("hotel-two", "user-one"));
   assert.notEqual(search.searchHistoryKey("hotel-one", "user-one"), search.searchHistoryKey("hotel-one", "user-two"));
 });
+test("reopening search restores the newest eight distinct valid references from saved history", async () => {
+  const history = Array.from({ length: 9 }, (_, i) => `invoice:${String(9 - i).padStart(24, "0")}`);
+  const calls = [];
+  const api = { async get(url, { params }) { calls.push(params); return { data: { groups: [] } }; } };
+  const client = compile("../app/lib/workspace-search-api.ts", { "./api": { api } });
+
+  for (const count of [4, 8, 9]) {
+    const saved = JSON.stringify([history[0], "invalid", ...history.slice(0, count)]);
+    const recent = search.parseRecentSearch(saved);
+    await client.searchWorkspace("hotel-one", "", recent, new AbortController().signal);
+    assert.deepEqual(calls.at(-1), {
+      property_id: "hotel-one", q: "", latest: "1", recent: history.slice(0, Math.min(count, 8)).join(",")
+    });
+  }
+});
 test("corrupt and forged recent history cannot introduce destinations or record data", () => {
   for (const value of [null, "broken", "{}", '["https://example.test", {"path":"settings/users"}, "guest:wrong"]']) assert.deepEqual(search.parseRecentSearch(value), []);
   assert.deepEqual(search.parseRecentSearch(JSON.stringify([`reservation:${record.id}`, `reservation:${record.id}`, "guest:wrong"])), [`reservation:${record.id}`]);
