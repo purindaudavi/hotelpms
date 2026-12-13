@@ -11,7 +11,8 @@ export type FinancialTarget = {
   updated_at: string;
 };
 
-export async function listFinancialTargets(propertyId: string, currency = "LKR") {
+// An omitted currency returns targets in every currency.
+export async function listFinancialTargets(propertyId: string, currency?: string) {
   const response = await api.get<{ targets: FinancialTarget[] }>("/financial-targets", {
     params: { property_id: propertyId, currency }
   });
