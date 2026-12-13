@@ -647,8 +647,7 @@ function reservationPayload(booking: Reservation, includeOccupants: boolean) {
     cancellation_policy: booking.cancellationPolicy || "",
     financial_summary: {
       room_total: booking.total,
-      grand_total: booking.total,
-      paid_total: booking.paid
+      grand_total: booking.total
     },
     reservation_remarks: booking.reservationRemarks || "",
     guest_remarks: booking.guestRemarks || "",
