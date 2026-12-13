@@ -25,6 +25,7 @@ type TemplateCollectionResponse = {
   settings: { useDefaultTemplates: boolean };
   templates: EmailTemplateRecord[];
   defaults: EmailTemplateRecord[];
+  previewVariables?: Record<string, string>;
 };
 
 export async function getEmailTemplates(propertyId: string) {

@@ -39,6 +39,7 @@ const categoryLabels = Object.fromEntries(Object.entries(categoryKeys).map(([lab
 
 const placeholders = [
   ["Guest Name", "{{guestName}}"], ["Hotel Name", "{{hotelName}}"], ["Hotel Phone", "{{hotelPhone}}"],
+  ["Hotel Email", "{{hotelEmail}}"], ["Hotel Address", "{{hotelAddress}}"], ["Hotel Contact", "{{hotelContact}}"],
   ["Reservation No", "{{reservationNo}}"], ["Booking Source", "{{bookingSource}}"], ["Payment", "{{payment}}"],
   ["Check-in Date", "{{checkInDate}}"], ["Check-out Date", "{{checkOutDate}}"], ["Nights", "{{nights}}"],
   ["Rooms", "{{roomsCount}}"], ["Total Amount", "{{totalAmount}}"], ["Currency", "{{currency}}"],
@@ -47,23 +48,29 @@ const placeholders = [
   ["General Subject", "{{subject}}"], ["General Message", "{{message}}"]
 ] as const;
 
-const sample: Record<string, string> = {
-  guestName: "John Smith", hotelName: "Ronaka Airport Transit Hotel", hotelPhone: "+94 70 355 1340",
+const sampleGuest: Record<string, string> = {
+  guestName: "John Smith",
   reservationNo: "HM-24018", bookingSource: "Direct", payment: "Paid", checkInDate: "Monday, June 15 2026",
   checkOutDate: "Wednesday, June 17 2026", nights: "2 nights", roomsCount: "Deluxe Double - Room 101",
-  totalAmount: "52,000.00", currency: "LKR", guestEmail: "john@example.com", guestCountry: "United Kingdom",
+  totalAmount: "52,000.00", guestEmail: "john@example.com", guestCountry: "United Kingdom",
   specialRequests: "Late check-in", subject: "Information about your stay", message: "We look forward to welcoming you.",
-  timeLocation: "2:00 PM - Front Desk", wifiName: "Destination Management System Guest", wifiPassword: "Provided at check-in"
+  timeLocation: "2:00 PM - Front Desk", wifiName: "Contact Front Desk", wifiPassword: "Provided at check-in"
 };
+
+const blankHotelSample = { hotelName: "Your hotel", hotelPhone: "", hotelEmail: "", hotelAddress: "", hotelContact: "the front desk", currency: "" };
 
 const blockLibrary: Array<{ label: string; kind: BlockKind; content: string }> = [
   { label: "Header", kind: "header", content: "Dear {{guestName}},\n\nA message from {{hotelName}}." },
   { label: "Reservation details", kind: "reservation", content: "Reservation: {{reservationNo}}\nCheck-in: {{checkInDate}}\nCheck-out: {{checkOutDate}}\nRooms: {{roomsCount}}\nPayment: {{payment}}" },
   { label: "Custom message", kind: "custom", content: "Write your custom message here." },
-  { label: "Footer", kind: "footer", content: "Kind regards,\n{{hotelName}}\n{{hotelPhone}}" }
+  { label: "Footer", kind: "footer", content: "Kind regards,\n{{hotelName}}\n{{hotelContact}}" }
 ];
 
-export function SettingsTemplatesPage({ propertyId, setToast }: { propertyId: string; setToast: (message: string) => void }) {
+export function SettingsTemplatesPage(props: { propertyId: string; setToast: (message: string) => void }) {
+  return <SettingsTemplates key={props.propertyId} {...props} />;
+}
+
+function SettingsTemplates({ propertyId, setToast }: { propertyId: string; setToast: (message: string) => void }) {
   const [category, setCategory] = useState<Category>("Confirmation");
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [defaults, setDefaults] = useState<EmailTemplate[]>([]);
@@ -72,6 +79,8 @@ export function SettingsTemplatesPage({ propertyId, setToast }: { propertyId: st
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [previewVariables, setPreviewVariables] = useState<Record<string, string>>(blankHotelSample);
+  const sample = { ...sampleGuest, ...previewVariables };
 
   useEffect(() => {
     let cancelled = false;
@@ -83,6 +92,7 @@ export function SettingsTemplatesPage({ propertyId, setToast }: { propertyId: st
         setTemplates(response.templates.map(fromApiTemplate));
         setDefaults(response.defaults.map(fromApiTemplate));
         setUseDefaults(response.settings.useDefaultTemplates);
+        setPreviewVariables(response.previewVariables ?? blankHotelSample);
       })
       .catch((loadError) => { if (!cancelled) setError(getEmailTemplatesApiErrorMessage(loadError)); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -143,7 +153,7 @@ export function SettingsTemplatesPage({ propertyId, setToast }: { propertyId: st
   }
 
   if (editing) {
-    return <TemplateBuilder initial={editing === "new" ? null : editing} initialCategory={category} defaults={defaults} saving={saving} onCancel={() => setEditing(null)} onSave={saveTemplate} />;
+    return <TemplateBuilder initial={editing === "new" ? null : editing} initialCategory={category} defaults={defaults} sample={sample} saving={saving} onCancel={() => setEditing(null)} onSave={saveTemplate} />;
   }
 
   return <main className="pms-page">
@@ -165,7 +175,7 @@ export function SettingsTemplatesPage({ propertyId, setToast }: { propertyId: st
         </header>
         {error ? <div className="mb-5 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div> : null}
         {loading ? <div className="grid min-h-52 place-items-center rounded-lg border border-line"><RefreshCw className="h-6 w-6 animate-spin text-slate-400" /></div> : null}
-        {!loading && defaultTemplate ? <DefaultPreview template={defaultTemplate} active={useDefaults} /> : null}
+        {!loading && defaultTemplate ? <DefaultPreview template={defaultTemplate} active={useDefaults} sample={sample} /> : null}
         {!loading ? <section className={`mt-5 transition ${useDefaults ? "pointer-events-none select-none opacity-40 grayscale" : ""}`} aria-disabled={useDefaults}>
           {useDefaults ? <p className="mb-3 rounded-md bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-600">Custom templates are disabled while the default-template option is selected.</p> : null}
           {categoryTemplates.length ? <div className="grid pms-card-grid md:grid-cols-2">{categoryTemplates.map((template) => <TemplateCard key={template.id} template={template} saving={saving} onUse={() => void useTemplate(template)} onEdit={() => setEditing(template)} />)}</div> : <p className="rounded-lg border border-dashed border-line p-8 text-center text-slate-500">No custom template in this category yet. Create one from the current default, then select it when you are ready to use it.</p>}
@@ -184,19 +194,20 @@ function TemplateCard({ template, saving, onUse, onEdit }: { template: EmailTemp
   </article>;
 }
 
-function DefaultPreview({ template, active }: { template: EmailTemplate; active: boolean }) {
+function DefaultPreview({ template, active, sample }: { template: EmailTemplate; active: boolean; sample: Record<string, string> }) {
   return <article className={`rounded-lg border p-5 ${active ? "border-emerald-400 bg-emerald-50/30" : "border-line"}`}>
     <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">Default {template.category.toLowerCase()} email</h3>{active ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700"><Check className="h-3 w-3" />Currently used</span> : null}</div>
-    <p className="mt-2 text-sm text-slate-500">This is the original backend email. New custom templates begin as a copy of this format.</p>
+    <p className="mt-2 text-sm text-slate-500">Default email for this property. Custom templates begin as a copy of this format.</p>
     <p className="mt-2 text-sm text-slate-500">Subject: {template.subject}</p>
-    <div className="mt-4 max-h-[550px] overflow-y-auto rounded-lg bg-slate-100 p-6"><EmailPreview blocks={template.blocks} category={template.category} /></div>
+    <div className="mt-4 max-h-[550px] overflow-y-auto rounded-lg bg-slate-100 p-6"><EmailPreview blocks={template.blocks} category={template.category} sample={sample} /></div>
   </article>;
 }
 
-function TemplateBuilder({ initial, initialCategory, defaults, saving, onCancel, onSave }: {
+function TemplateBuilder({ initial, initialCategory, defaults, sample, saving, onCancel, onSave }: {
   initial: EmailTemplate | null;
   initialCategory: Category;
   defaults: EmailTemplate[];
+  sample: Record<string, string>;
   saving: boolean;
   onCancel: () => void;
   onSave: (template: EmailTemplate) => Promise<void>;
@@ -251,7 +262,7 @@ function TemplateBuilder({ initial, initialCategory, defaults, saving, onCancel,
         </div>
       </div>
       <p className="border-b border-line px-4 py-3 text-sm text-slate-500">Drag blocks from the left, reorder them, and edit their text.</p><div onDragOver={(event) => event.preventDefault()} onDrop={drop} className="min-h-96 flex-1 space-y-3 overflow-y-auto border-2 border-dashed border-slate-200 p-3">{blocks.length ? blocks.map((block, index) => <article key={block.id} onClick={() => setFocused(block.id)} className={`rounded-lg border bg-white ${focused === block.id ? "border-ocean ring-2 ring-ocean/10" : "border-line"}`}><header className="flex items-center gap-2 border-b border-line px-3 py-2 text-sm"><GripVertical className="h-4 w-4 text-slate-400" /><strong className="flex-1">{block.title}</strong><button onClick={() => move(index, -1)}><ArrowUp className="h-4 w-4" /></button><button onClick={() => move(index, 1)}><ArrowDown className="h-4 w-4" /></button><button onClick={() => setBlocks((items) => items.filter((item) => item.id !== block.id))} className="text-rose-500"><Trash2 className="h-4 w-4" /></button></header><input value={block.title} onChange={(event) => setBlocks((items) => items.map((item) => item.id === block.id ? { ...item, title: event.target.value } : item))} className="mx-3 mt-3 h-9 w-[calc(100%-1.5rem)] rounded border border-line px-2 text-sm font-semibold" /><textarea value={block.content} onFocus={() => setFocused(block.id)} onChange={(event) => setBlocks((items) => items.map((item) => item.id === block.id ? { ...item, content: event.target.value } : item))} className="min-h-28 w-full resize-y p-3 text-sm outline-none" /></article>) : <div className="grid h-80 place-items-center text-center text-slate-400">Drop email blocks here</div>}</div><footer className="flex justify-end gap-3 border-t border-line p-4"><button onClick={onCancel} className="h-11 rounded-md border border-line px-5 font-semibold">Cancel</button><button disabled={saving || !name.trim() || !subject.trim() || !blocks.length} onClick={() => void onSave({ id: initial?.id ?? "", category, name: name.trim(), subject: subject.trim(), blocks, active: initial?.active ?? false, updatedAt: initial?.updatedAt ?? null })} className="h-11 rounded-md bg-ink px-5 font-semibold text-white disabled:opacity-40">{saving ? "Saving..." : "Save template"}</button></footer></section>
-    <section className="min-w-0 rounded-lg border border-line"><h2 className="border-b border-line px-4 py-3 font-semibold">Preview</h2><div className="h-[900px] overflow-auto bg-slate-50 p-5"><EmailPreview blocks={rendered} category={category} /></div></section>
+    <section className="min-w-0 rounded-lg border border-line"><h2 className="border-b border-line px-4 py-3 font-semibold">Preview</h2><div className="h-[900px] overflow-auto bg-slate-50 p-5"><EmailPreview blocks={rendered} category={category} sample={sample} /></div></section>
   </div></main>;
 }
 
@@ -259,7 +270,7 @@ function BlockLibrary({ addBlock, insertPlaceholder }: { addBlock: (kind: BlockK
   return <aside className="rounded-lg border border-line p-3"><p className="mb-4 text-sm text-slate-500">Add a block, then insert placeholders into the focused block.</p>{blockLibrary.map((item) => <button key={item.label} draggable onDragStart={(event) => event.dataTransfer.setData("text/plain", JSON.stringify({ type: "block", ...item }))} onClick={() => addBlock(item.kind, item.label, item.content)} className="mb-2 flex w-full items-center justify-between rounded-md border border-line px-3 py-2 text-left text-sm hover:bg-slate-50">{item.label}<Copy className="h-3 w-3" /></button>)}<section className="mt-4 border-t border-line pt-4"><h3 className="text-xs font-bold text-slate-600">PLACEHOLDERS</h3><p className="mb-2 text-xs text-slate-500">Drag or click to insert</p><div className="flex flex-wrap gap-1.5">{placeholders.map(([label, token]) => <button key={token} draggable onDragStart={(event) => event.dataTransfer.setData("text/plain", JSON.stringify({ type: "placeholder", token }))} onClick={() => insertPlaceholder(token)} className="rounded border border-line bg-white px-2 py-1 text-xs font-semibold">{label}</button>)}</div></section></aside>;
 }
 
-function EmailPreview({ blocks, category }: { blocks: TemplateBlock[]; category: Category }) {
+function EmailPreview({ blocks, category, sample }: { blocks: TemplateBlock[]; category: Category; sample: Record<string, string> }) {
   const replace = (text: string) => text.replace(/{{(\w+)}}/g, (_match, key) => sample[key] ?? `{{${key}}}`);
   const heroClasses: Record<Category, string> = { Confirmation: "bg-green-400 text-white", "Check-in": "bg-teal-700 text-white", "Check-out": "bg-blue-600 text-white", Cancellation: "bg-rose-700 text-white", Reminder: "bg-amber-600 text-white", "No-show": "bg-slate-600 text-white", General: "bg-violet-700 text-white" };
   return <div className="mx-auto max-w-2xl overflow-hidden rounded-xl bg-white shadow-sm">{blocks.map((block) => <section key={block.id} className={block.kind === "header" ? `px-8 py-14 text-center ${heroClasses[category]}` : block.kind === "footer" ? "bg-slate-50 px-8 py-7" : "px-8 py-6"}><h3 className={`${block.kind === "header" ? "whitespace-pre-line text-3xl tracking-wide" : "text-lg"} mb-3 font-bold`}>{replace(block.title)}</h3>{replace(block.content).split("\n").map((line, index) => <p key={index} className={`${block.kind === "reservation" ? "border-b border-line py-2" : "mb-2"} whitespace-pre-wrap ${block.kind === "header" ? "text-current/90" : "text-slate-600"}`}>{line || "\u00a0"}</p>)}</section>)}</div>;

@@ -122,7 +122,7 @@ function buildPayload(booking: Reservation, category: EmailCategory, options: Em
       checkin: booking.checkIn,
       checkout: booking.checkOut,
       duration: nights,
-      finaltotal: `${currency} ${booking.total.toFixed(2)}`,
+      finaltotal: booking.total.toFixed(2),
       payment
     },
     cancellation: {
@@ -167,6 +167,8 @@ function buildPayload(booking: Reservation, category: EmailCategory, options: Em
   return {
     ...payloads[category],
     property_id: booking.propertyId || "demo",
+    reservation_id: booking.id,
+    currency,
     template_variables: {
       guestName: name,
       hotelName: hotel.hotelName,
