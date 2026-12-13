@@ -1,9 +1,11 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { CircleDollarSign, Eye, Plus, RefreshCw, Search, X } from "lucide-react";
 import { usePropertyAccess } from "@/app/components/property-access-gate";
 import { DateRangeFilter } from "./date-range-filter";
+import { Pagination } from "./pagination";
+import { useFinancialList } from "./use-financial-list";
 import {
   type Withdrawal,
   type WithdrawalAuditLog,
@@ -43,35 +45,14 @@ export function WithdrawalsPage({ propertyId, setToast, initialReference = "" }:
   const role = usePropertyAccess().role;
   const finance = ["administrator", "finance"].includes(role || "");
   const canApprove = role === "owner";
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
-  const [totals, setTotals] = useState<Array<{ currency: string; amount: number; count: number }>>([]);
-  const [search, setSearch] = useState(initialReference);
-  const [status, setStatus] = useState<WithdrawalStatus | "all">("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [loading, setLoading] = useState(true);
+  const { data, filters, pagination, loading, error, refresh, refreshFromStart } = useFinancialList({
+    propertyId, initialSearch: initialReference, initialStatus: "all" as WithdrawalStatus | "all",
+    request: listWithdrawals, errorMessage: getWithdrawalApiErrorMessage
+  });
+  const withdrawals = data?.withdrawals ?? [];
+  const totals = data?.totals ?? [];
   const [showCreate, setShowCreate] = useState(false);
   const [selected, setSelected] = useState<{ withdrawal: Withdrawal; logs: WithdrawalAuditLog[] } | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setWithdrawals([]);
-    setTotals([]);
-    try {
-      const response = await listWithdrawals(propertyId, { search: search.trim(), status, dateFrom, dateTo, limit: 100 });
-      setWithdrawals(response.withdrawals);
-      setTotals(response.totals);
-    } catch (error) {
-      setToast(getWithdrawalApiErrorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }, [dateFrom, dateTo, propertyId, search, setToast, status]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 250);
-    return () => window.clearTimeout(timer);
-  }, [load]);
 
   async function openDetails(id: string) {
     try {
@@ -82,7 +63,7 @@ export function WithdrawalsPage({ propertyId, setToast, initialReference = "" }:
   }
 
   async function handleComplete(withdrawal: Withdrawal, note: string, date: string) {
-    try { const response = await completeWithdrawal(propertyId, withdrawal, note, new Date(date).toISOString()); setToast(response.message); setSelected(null); await load(); }
+    try { const response = await completeWithdrawal(propertyId, withdrawal, note, new Date(date).toISOString()); setToast(response.message); setSelected(null); refresh(); }
     catch (failure) { setToast(getWithdrawalApiErrorMessage(failure)); throw failure; }
   }
 
@@ -93,7 +74,7 @@ export function WithdrawalsPage({ propertyId, setToast, initialReference = "" }:
       const response = await voidWithdrawal(propertyId, withdrawal._id, reason.trim());
       setToast(response.message);
       setSelected(null);
-      await load();
+      refresh();
     } catch (error) {
       setToast(getWithdrawalApiErrorMessage(error));
     }
@@ -106,7 +87,7 @@ export function WithdrawalsPage({ propertyId, setToast, initialReference = "" }:
         <p className="mt-1 text-sm text-slate-500">{finance ? "Prepare a withdrawal request for Owner approval. Pending requests do not post money." : "Review pending requests or record completed withdrawals. Approve only after money has actually been received."}</p>
       </div>
       <div className="flex gap-2">
-        <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-md border border-line px-4 py-2 text-sm font-semibold">
+        <button type="button" onClick={refresh} disabled={loading} className="inline-flex items-center gap-2 rounded-md border border-line px-4 py-2 text-sm font-semibold">
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
         </button>
         {(finance || canApprove) && <button type="button" onClick={() => setShowCreate(true)} className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700">
@@ -116,24 +97,24 @@ export function WithdrawalsPage({ propertyId, setToast, initialReference = "" }:
     </header>
 
     <div className="grid pms-card-grid sm:grid-cols-3">
-      <SummaryCard label="Completed withdrawals" value={String(totals.reduce((sum, item) => sum + item.count, 0))} />
-      <SummaryCard label="Total money withdrawn" value={totals.length ? totals.map((item) => money(item.amount, item.currency)).join(" · ") : "LKR 0.00"} />
-      <SummaryCard label="Records shown" value={String(withdrawals.length)} />
+      <SummaryCard label="Completed withdrawals" value={data ? String(totals.reduce((sum, item) => sum + item.count, 0)) : "—"} />
+      <SummaryCard label="Total money withdrawn" value={!data ? "—" : totals.length ? totals.map((item) => money(item.amount, item.currency)).join(" · ") : "LKR 0.00"} />
+      <SummaryCard label="Matching records" value={data ? String(data.total) : "—"} />
     </div>
 
     <div className="flex flex-wrap gap-3">
       <label className="flex min-w-[260px] flex-1 items-center gap-2 rounded-md border border-line bg-white px-3">
         <Search size={17} className="text-slate-400" />
-        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search number, recipient, reason or reference..." className="w-full bg-transparent py-3 outline-none" />
+        <input value={filters.search} onChange={(event) => filters.onSearch(event.target.value)} placeholder="Search number, recipient, reason or reference..." className="w-full bg-transparent py-3 outline-none" />
       </label>
-      <select value={status} onChange={(event) => setStatus(event.target.value as WithdrawalStatus | "all")} className="rounded-md border border-line bg-white px-4 py-3">
+      <select aria-label="Status" value={filters.status} onChange={(event) => filters.onStatus(event.target.value as WithdrawalStatus | "all")} className="rounded-md border border-line bg-white px-4 py-3">
         <option value="all">All statuses</option>
         <option value="pending">Pending approval</option>
         <option value="completed">Completed</option>
         <option value="voided">Voided</option>
       </select>
     </div>
-    <DateRangeFilter dateFrom={dateFrom} dateTo={dateTo} onDateFromChange={setDateFrom} onDateToChange={setDateTo} disabled={loading} />
+    <DateRangeFilter dateFrom={filters.dateFrom} dateTo={filters.dateTo} onDateFromChange={filters.onDateFrom} onDateToChange={filters.onDateTo} disabled={loading} />
 
     <section className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
       <div className="overflow-x-auto">
@@ -142,7 +123,9 @@ export function WithdrawalsPage({ propertyId, setToast, initialReference = "" }:
             {['Withdrawal No', 'Money received', 'Recipient', 'Reason', 'Source', 'Method', 'Amount', 'Recorded by', 'Status', 'Action'].map((heading) => <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>)}
           </tr></thead>
           <tbody>
-            {!loading && withdrawals.length === 0 && <tr><td colSpan={10} className="px-4 py-12 text-center text-slate-500">No withdrawals found.</td></tr>}
+            {!withdrawals.length && <tr><td colSpan={10} className="px-4 py-12 text-center text-slate-500">
+              {error ? <span role="alert" className="text-red-600">{error}</span> : loading ? "Loading withdrawals..." : "No withdrawals found."}
+            </td></tr>}
             {withdrawals.map((withdrawal) => <tr key={withdrawal._id} className="border-b border-line last:border-0 hover:bg-slate-50">
               <td className="px-4 py-4 font-semibold">{withdrawal.withdrawal_no}</td>
               <td className="px-4 py-4">{withdrawal.status === "pending" ? "Awaiting approval" : dateTime(withdrawal.money_received_at)}</td>
@@ -158,14 +141,15 @@ export function WithdrawalsPage({ propertyId, setToast, initialReference = "" }:
           </tbody>
         </table>
       </div>
+      {data && <div className="border-t border-line px-4 pb-4"><Pagination {...pagination} /></div>}
     </section>
 
-    {showCreate && <CreateWithdrawalDialog propertyId={propertyId} onClose={() => setShowCreate(false)} onCreated={async (message) => { setShowCreate(false); setToast(message); await load(); }} setToast={setToast} />}
+    {showCreate && <CreateWithdrawalDialog propertyId={propertyId} onClose={() => setShowCreate(false)} onCreated={(message) => { setShowCreate(false); setToast(message); refreshFromStart(); }} setToast={setToast} />}
     {selected && <WithdrawalDetails details={selected} onClose={() => setSelected(null)} onVoid={() => void handleVoid(selected.withdrawal)} onComplete={handleComplete} canApprove={canApprove} />}
   </div>;
 }
 
-function CreateWithdrawalDialog({ propertyId, onClose, onCreated, setToast }: Props & { onClose: () => void; onCreated: (message: string) => Promise<void> }) {
+function CreateWithdrawalDialog({ propertyId, onClose, onCreated, setToast }: Props & { onClose: () => void; onCreated: (message: string) => void }) {
   const finance = ["administrator", "finance"].includes(usePropertyAccess().role || "");
   const [recipients, setRecipients] = useState<WithdrawalRecipient[]>([]);
   const [recipientId, setRecipientId] = useState("");
@@ -209,7 +193,7 @@ function CreateWithdrawalDialog({ propertyId, onClose, onCreated, setToast }: Pr
         referenceNumber: referenceNumber.trim(),
         notes: notes.trim()
       });
-      await onCreated(response.message);
+      onCreated(response.message);
     } catch (error) {
       setToast(getWithdrawalApiErrorMessage(error));
     } finally {

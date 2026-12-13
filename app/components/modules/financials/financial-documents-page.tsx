@@ -7,6 +7,8 @@ import { usePropertyAccess } from "@/app/components/property-access-gate";
 import { CreditCard, FileMinus2, FileText, RefreshCw, Search, X } from "lucide-react";
 import type { Reservation } from "@/app/data/pms-data";
 import { DateRangeFilter } from "./date-range-filter";
+import { Pagination } from "./pagination";
+import { useFinancialList } from "./use-financial-list";
 import {
   type CreditNote,
   type CreditNoteDetails,
@@ -58,13 +60,12 @@ export function InvoicesPage({ propertyId, reservations, setToast, onReservation
   const searchParams = useSearchParams();
   const role = usePropertyAccess().role;
   const searchRecordId = searchParams.get("open");
-  const frontDesk = usePropertyAccess().role === "front_desk", finance = usePropertyAccess().role === "finance";
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [search, setSearch] = useState(initialReference);
-  const [status, setStatus] = useState<InvoiceStatus | "all">("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [loading, setLoading] = useState(true);
+  const frontDesk = role === "front_desk";
+  const { data, filters, pagination, loading, error, refresh, refreshFromStart } = useFinancialList({
+    propertyId, initialSearch: initialReference, initialStatus: invoiceStatuses[0],
+    request: listInvoices, errorMessage: getFinancialApiErrorMessage
+  });
+  const invoices = data?.invoices ?? [];
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
@@ -72,33 +73,15 @@ export function InvoicesPage({ propertyId, reservations, setToast, onReservation
     if (canUseWorkspaceSearch(role) && searchRecordId && /^[a-f\d]{24}$/i.test(searchRecordId)) setSelectedId(searchRecordId);
   }, [role, searchRecordId]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setInvoices([]);
-    try {
-      const response = await listInvoices(propertyId, { status, search: search.trim(), dateFrom, dateTo, limit: 100 });
-      setInvoices(response.invoices);
-    } catch (error) {
-      setToast(getFinancialApiErrorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }, [dateFrom, dateTo, propertyId, search, setToast, status]);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => void load(), 250);
-    return () => window.clearTimeout(timeout);
-  }, [load]);
-
   return <div className="space-y-5">
     <PageHeader
       title="Invoices"
       description={frontDesk ? "Review guest invoices and record payments." : "Create and manage official guest bills from saved reservations."}
       loading={loading}
-      onRefresh={() => void load()}
+      onRefresh={refresh}
       action={frontDesk ? undefined : <button type="button" onClick={() => setShowCreate(true)} className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700">+ Create Invoice</button>}
     />
-    <Filters search={search} onSearch={setSearch} status={status} statuses={invoiceStatuses} onStatus={(value) => setStatus(value as InvoiceStatus | "all")} dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo} loading={loading} />
+    <Filters {...filters} statuses={invoiceStatuses} loading={loading} />
     <section className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="min-w-[1180px] w-full text-left text-sm">
@@ -120,45 +103,27 @@ export function InvoicesPage({ propertyId, reservations, setToast, onReservation
           </tr>)}</tbody>
         </table>
       </div>
-      <EmptyState loading={loading} empty={!invoices.length} label="No invoices match these filters." />
+      <EmptyState loading={loading} error={error} empty={!invoices.length} label="No invoices match these filters." />
+      {data && <div className="border-t border-line px-4 pb-4"><Pagination {...pagination} /></div>}
     </section>
 
-    {showCreate ? <CreateInvoiceDialog propertyId={propertyId} reservations={reservations} setToast={setToast} onClose={() => setShowCreate(false)} onCreated={(invoice) => { setShowCreate(false); setInvoices((current) => [invoice, ...current]); setSelectedId(invoice._id); }} /> : null}
-    {selectedId ? <InvoiceDrawer key={selectedId} propertyId={propertyId} invoiceId={selectedId} setToast={setToast} onClose={() => setSelectedId(null)} onChanged={(reservationId) => { void load(); void onReservationChanged?.(reservationId); }} /> : null}
+    {showCreate ? <CreateInvoiceDialog propertyId={propertyId} reservations={reservations} setToast={setToast} onClose={() => setShowCreate(false)} onCreated={(invoice) => { setShowCreate(false); refreshFromStart(); setSelectedId(invoice._id); }} /> : null}
+    {selectedId ? <InvoiceDrawer key={selectedId} propertyId={propertyId} invoiceId={selectedId} setToast={setToast} onClose={() => setSelectedId(null)} onChanged={(reservationId) => { refresh(); void onReservationChanged?.(reservationId); }} /> : null}
   </div>;
 }
 
 export function CreditNotesPage({ propertyId, setToast, initialReference = "" }: PageProps) {
-  const [credits, setCredits] = useState<CreditNote[]>([]);
-  const [search, setSearch] = useState(initialReference);
-  const [status, setStatus] = useState<CreditNoteStatus | "all">("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [loading, setLoading] = useState(true);
+  const { data, filters, pagination, loading, error, refresh } = useFinancialList({
+    propertyId, initialSearch: initialReference, initialStatus: creditStatuses[0],
+    request: listCreditNotes, errorMessage: getFinancialApiErrorMessage
+  });
+  const credits = data?.credits ?? [];
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setCredits([]);
-    try {
-      const response = await listCreditNotes(propertyId, { status, search: search.trim(), dateFrom, dateTo, limit: 100 });
-      setCredits(response.credits);
-    } catch (error) {
-      setToast(getFinancialApiErrorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }, [dateFrom, dateTo, propertyId, search, setToast, status]);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => void load(), 250);
-    return () => window.clearTimeout(timeout);
-  }, [load]);
-
   return <div className="space-y-5">
-    <PageHeader title="Credit Notes" description="Correct issued invoices while keeping a complete financial history." loading={loading} onRefresh={() => void load()} />
+    <PageHeader title="Credit Notes" description="Correct issued invoices while keeping a complete financial history." loading={loading} onRefresh={refresh} />
     <p className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Create a credit note from an issued invoice in Financials → Invoices. A credit note reduces the invoice balance; it is not a payment.</p>
-    <Filters search={search} onSearch={setSearch} status={status} statuses={creditStatuses} onStatus={(value) => setStatus(value as CreditNoteStatus | "all")} dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo} loading={loading} />
+    <Filters {...filters} statuses={creditStatuses} loading={loading} />
     <section className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
       <div className="overflow-x-auto"><table className="min-w-[980px] w-full text-left text-sm">
         <thead><tr className="border-b border-line bg-slate-50 text-slate-500">{['Credit Note', 'Invoice', 'Reservation', 'Guest', 'Date', 'Reason', 'Value', 'Status', 'Action'].map((heading) => <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
@@ -166,43 +131,25 @@ export function CreditNotesPage({ propertyId, setToast, initialReference = "" }:
           <td className="px-4 py-4 font-semibold">{credit.credit_note_no}</td><td className="px-4 py-4">{credit.invoice_no}</td><td className="px-4 py-4">{credit.reservation_no}</td><td className="px-4 py-4">{credit.guest_snapshot.name}</td><td className="px-4 py-4">{dateOnly(credit.credit_date)}</td><td className="max-w-[260px] truncate px-4 py-4">{credit.reason}</td><td className="px-4 py-4 font-semibold">{money(credit.total_credit, credit.currency)}</td><td className="px-4 py-4"><DocumentStatus value={credit.status} /></td><td className="px-4 py-4"><button type="button" onClick={() => setSelectedId(credit._id)} className="rounded border border-line px-3 py-2 font-semibold">View</button></td>
         </tr>)}</tbody>
       </table></div>
-      <EmptyState loading={loading} empty={!credits.length} label="No credit notes match these filters." />
+      <EmptyState loading={loading} error={error} empty={!credits.length} label="No credit notes match these filters." />
+      {data && <div className="border-t border-line px-4 pb-4"><Pagination {...pagination} /></div>}
     </section>
-    {selectedId ? <CreditDrawer key={selectedId} propertyId={propertyId} creditId={selectedId} setToast={setToast} onClose={() => setSelectedId(null)} onChanged={() => void load()} /> : null}
+    {selectedId ? <CreditDrawer key={selectedId} propertyId={propertyId} creditId={selectedId} setToast={setToast} onClose={() => setSelectedId(null)} onChanged={refresh} /> : null}
   </div>;
 }
 
 export function RefundsPage({ propertyId, setToast, initialReference = "" }: PageProps) {
-  const [refunds, setRefunds] = useState<Refund[]>([]);
-  const [search, setSearch] = useState(initialReference);
-  const [status, setStatus] = useState<RefundStatus | "all">("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [loading, setLoading] = useState(true);
+  const { data, filters, pagination, loading, error, refresh } = useFinancialList({
+    propertyId, initialSearch: initialReference, initialStatus: refundStatuses[0],
+    request: listRefunds, errorMessage: getFinancialApiErrorMessage
+  });
+  const refunds = data?.refunds ?? [];
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setRefunds([]);
-    try {
-      const response = await listRefunds(propertyId, { status, search: search.trim(), dateFrom, dateTo, limit: 100 });
-      setRefunds(response.refunds);
-    } catch (error) {
-      setToast(getFinancialApiErrorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }, [dateFrom, dateTo, propertyId, search, setToast, status]);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => void load(), 250);
-    return () => window.clearTimeout(timeout);
-  }, [load]);
-
   return <div className="space-y-5">
-    <PageHeader title="Refunds" description="Track money returned against posted invoice payments." loading={loading} onRefresh={() => void load()} />
+    <PageHeader title="Refunds" description="Track money returned against posted invoice payments." loading={loading} onRefresh={refresh} />
     <p className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Start a refund from an invoice when its Refund Due amount is greater than zero. Complete it only after the money has actually been returned.</p>
-    <Filters search={search} onSearch={setSearch} status={status} statuses={refundStatuses} onStatus={(value) => setStatus(value as RefundStatus | "all")} dateFrom={dateFrom} dateTo={dateTo} onDateFrom={setDateFrom} onDateTo={setDateTo} loading={loading} />
+    <Filters {...filters} statuses={refundStatuses} loading={loading} />
     <section className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
       <div className="overflow-x-auto"><table className="min-w-[980px] w-full text-left text-sm">
         <thead><tr className="border-b border-line bg-slate-50 text-slate-500">{["Refund No", "Invoice", "Reservation", "Requested", "Completed", "Method", "Reason", "Amount", "Status", "Action"].map((heading) => <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
@@ -210,36 +157,26 @@ export function RefundsPage({ propertyId, setToast, initialReference = "" }: Pag
           <td className="px-4 py-4 font-semibold">{refund.refund_no}</td><td className="px-4 py-4">{refund.invoice_no}</td><td className="px-4 py-4">{refund.reservation_no}</td><td className="px-4 py-4">{dateOnly(refund.requested_at)}</td><td className="px-4 py-4">{refund.completed_at ? dateOnly(refund.completed_at) : "—"}</td><td className="px-4 py-4">{readable(refund.refund_method)}</td><td className="max-w-[260px] truncate px-4 py-4">{refund.reason}</td><td className="px-4 py-4 font-semibold">{money(refund.amount, refund.currency)}</td><td className="px-4 py-4"><DocumentStatus value={refund.status} /></td><td className="px-4 py-4"><button type="button" onClick={() => setSelectedId(refund._id)} className="rounded border border-line px-3 py-2 font-semibold">View</button></td>
         </tr>)}</tbody>
       </table></div>
-      <EmptyState loading={loading} empty={!refunds.length} label="No refunds match these filters." />
+      <EmptyState loading={loading} error={error} empty={!refunds.length} label="No refunds match these filters." />
+      {data && <div className="border-t border-line px-4 pb-4"><Pagination {...pagination} /></div>}
     </section>
-    {selectedId ? <RefundDrawer key={selectedId} propertyId={propertyId} refundId={selectedId} setToast={setToast} onClose={() => setSelectedId(null)} onChanged={() => void load()} /> : null}
+    {selectedId ? <RefundDrawer key={selectedId} propertyId={propertyId} refundId={selectedId} setToast={setToast} onClose={() => setSelectedId(null)} onChanged={refresh} /> : null}
   </div>;
 }
 
 export function ReservationFinancialsPanel({ propertyId, booking, setToast }: { propertyId: string; booking: Reservation; setToast: (message: string) => void }) {
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, pagination, loading, error, refresh, refreshFromStart } = useFinancialList({
+    propertyId, reservationId: booking.id, initialStatus: "all",
+    request: listInvoices, errorMessage: getFinancialApiErrorMessage
+  });
+  const invoices = data?.invoices ?? [];
   const [workingId, setWorkingId] = useState("");
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await listInvoices(propertyId, { reservationId: booking.id, limit: 100 });
-      setInvoices(response.invoices);
-    } catch (error) {
-      setToast(getFinancialApiErrorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }, [booking.id, propertyId, setToast]);
-
-  useEffect(() => { void load(); }, [load]);
 
   async function createDraft() {
     setWorkingId("create");
     try {
       const invoice = await createInvoice(propertyId, booking.id);
-      setInvoices((current) => [invoice, ...current]);
+      refreshFromStart();
       setToast(`Draft invoice ${invoice.invoice_no} created.`);
     } catch (error) {
       setToast(getFinancialApiErrorMessage(error));
@@ -252,7 +189,7 @@ export function ReservationFinancialsPanel({ propertyId, booking, setToast }: { 
     setWorkingId(invoice._id);
     try {
       const saved = await issueInvoice(propertyId, invoice._id);
-      setInvoices((current) => current.map((item) => item._id === saved._id ? saved : item));
+      refresh();
       setToast(`Invoice ${saved.invoice_no} issued.`);
     } catch (error) {
       setToast(getFinancialApiErrorMessage(error));
@@ -270,7 +207,9 @@ export function ReservationFinancialsPanel({ propertyId, booking, setToast }: { 
       <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><FileText className="h-4 w-4"/><b>{invoice.invoice_no}</b><DocumentStatus value={invoice.status}/></div><p className="mt-2 text-xs text-slate-500">Issued value {money(invoice.grand_total, invoice.currency)} · Paid {money(invoice.paid_amount, invoice.currency)} · Credited {money(invoice.credited_amount, invoice.currency)}</p></div><div className="text-right"><b>{money(invoice.balance_due, invoice.currency)}</b><p className="text-xs text-slate-500">Balance due</p></div></div>
       <div className="mt-3 flex flex-wrap gap-2">{invoice.status === "draft" ? <button type="button" disabled={workingId === invoice._id} onClick={() => void issue(invoice)} className="rounded border border-line px-3 py-2 font-semibold disabled:opacity-50">Issue</button> : null}<a href={`/properties/${propertyId}/financials/invoices`} className="rounded border border-line px-3 py-2 font-semibold">Open invoice workspace</a></div>
     </article>)}
-    {!loading && !invoices.length ? <Muted>No invoices have been created for this reservation.</Muted> : null}
+    {error && <p role="alert" className="text-sm text-red-600">{error} <button type="button" onClick={refresh} className="underline">Retry</button></p>}
+    {data && !invoices.length ? <Muted>No invoices have been created for this reservation.</Muted> : null}
+    {data && data.total > 5 && <Pagination {...pagination} />}
     {loading ? <Muted>Loading invoices from Cloud...</Muted> : null}
   </div>;
 }
@@ -503,15 +442,40 @@ function CreateRefundDialog({ propertyId, invoice, payments, refunds, maxAmount,
 }
 
 function PageHeader({ title, description, loading, onRefresh, action }: { title: string; description: string; loading: boolean; onRefresh: () => void; action?: React.ReactNode }) { return <header className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-2xl font-bold">{title}</h2><p className="mt-1 text-sm text-slate-500">{description}</p></div><div className="flex gap-2"><button type="button" onClick={onRefresh} disabled={loading} className="flex items-center gap-2 rounded-md border border-line px-4 py-2 text-sm font-semibold disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</button>{action}</div></header>; }
-function Filters({ search, onSearch, status, statuses, onStatus, dateFrom, dateTo, onDateFrom, onDateTo, loading }: { search: string; onSearch: (value: string) => void; status: string; statuses: string[]; onStatus: (value: string) => void; dateFrom: string; dateTo: string; onDateFrom: (value: string) => void; onDateTo: (value: string) => void; loading: boolean }) {
+function Filters<Status extends string>({
+  search, onSearch, status, statuses, onStatus, dateFrom, dateTo, onDateFrom, onDateTo, loading
+}: {
+  search: string;
+  onSearch: (value: string) => void;
+  status: Status;
+  statuses: Status[];
+  onStatus: (value: Status) => void;
+  dateFrom: string;
+  dateTo: string;
+  onDateFrom: (value: string) => void;
+  onDateTo: (value: string) => void;
+  loading: boolean;
+}) {
   return <div className="space-y-3">
-    <div className="grid gap-3 sm:grid-cols-[1fr_260px]"><label className="flex items-center gap-2 rounded-md border border-line bg-white px-3"><Search className="h-4 w-4 text-slate-400"/><input value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search number, guest, reservation or email" className="h-11 w-full bg-transparent outline-none" /></label><select value={status} onChange={(event) => onStatus(event.target.value)} className="h-11 rounded-md border border-line bg-white px-3">{statuses.map((item) => <option key={item} value={item}>{readable(item)}</option>)}</select></div>
+    <div className="grid gap-3 sm:grid-cols-[1fr_260px]">
+      <label className="flex items-center gap-2 rounded-md border border-line bg-white px-3">
+        <Search className="h-4 w-4 text-slate-400"/>
+        <input value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search number, guest, reservation or email" className="h-11 w-full bg-transparent outline-none" />
+      </label>
+      <select aria-label="Status" value={status} onChange={(event) => onStatus(event.target.value as Status)} className="h-11 rounded-md border border-line bg-white px-3">
+        {statuses.map((item) => <option key={item} value={item}>{readable(item)}</option>)}
+      </select>
+    </div>
     <DateRangeFilter dateFrom={dateFrom} dateTo={dateTo} onDateFromChange={onDateFrom} onDateToChange={onDateTo} disabled={loading} />
   </div>;
 }
 function MoneySummary({ invoice }: { invoice: Invoice }) { return <div className="grid pms-card-grid grid-cols-2 sm:grid-cols-5">{[["Total", invoice.grand_total], ["Paid", invoice.paid_amount], ["Credited", invoice.credited_amount], ["Balance", invoice.balance_due], ["Refund Due", invoice.refund_due]].map(([label, value]) => <div key={String(label)} className={`rounded-md border p-3 ${label === "Refund Due" && Number(value) > 0 ? "border-amber-300 bg-amber-50" : "border-line bg-slate-50"}`}><p className="text-xs text-slate-500">{label}</p><p className="mt-2 font-bold">{money(Number(value), invoice.currency)}</p></div>)}</div>; }
 function DocumentStatus({ value }: { value: string }) { const tone = value === "paid" || value === "issued" || value === "completed" ? "bg-emerald-100 text-emerald-700" : value === "draft" || value === "pending" ? "bg-amber-100 text-amber-700" : value === "partially_paid" ? "bg-blue-100 text-blue-700" : value === "voided" ? "bg-slate-200 text-slate-600" : "bg-purple-100 text-purple-700"; return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${tone}`}>{readable(value)}</span>; }
-function EmptyState({ loading, empty, label }: { loading: boolean; empty: boolean; label: string }) { if (!loading && !empty) return null; return <p className="p-8 text-center text-sm text-slate-500">{loading ? "Loading from Cloud..." : label}</p>; }
+function EmptyState({ loading, error, empty, label }: { loading: boolean; error?: string; empty: boolean; label: string }) {
+  if (error) return <p role="alert" className="p-8 text-center text-sm text-red-600">{error}</p>;
+  if (!loading && !empty) return null;
+  return <p className="p-8 text-center text-sm text-slate-500">{loading ? "Loading from Cloud..." : label}</p>;
+}
 function Drawer({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: React.ReactNode }) { return <div className="fixed inset-0 z-[70] bg-black/45"><aside className="ml-auto h-full w-full max-w-[760px] overflow-y-auto bg-white shadow-2xl"><header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-white px-5 py-4"><div><h2 className="text-xl font-bold">{title}</h2>{subtitle ? <p className="text-sm text-slate-500">{subtitle}</p> : null}</div><button type="button" onClick={onClose} className="rounded border border-line p-2" aria-label="Close"><X className="h-5 w-5"/></button></header>{children}</aside></div>; }
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) { return <div className="fixed inset-0 z-[90] grid place-items-center bg-black/55 p-4"><section className="max-h-[92vh] w-full max-w-[620px] overflow-y-auto rounded-lg bg-white shadow-2xl"><header className="flex items-center justify-between border-b border-line px-5 py-4"><h2 className="text-xl font-bold">{title}</h2><button type="button" onClick={onClose} className="rounded border border-line p-2"><X className="h-5 w-5"/></button></header>{children}</section></div>; }
 function Input({ label, value, onChange, ...props }: { label: string; value: string; onChange: (value: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) { return <label className="grid gap-1 text-sm font-semibold">{label}<input {...props} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 rounded-md border border-line bg-white px-3 font-normal" /></label>; }

@@ -221,6 +221,7 @@ export type RefundDetails = {
 };
 
 export type InvoiceFilters = {
+  signal?: AbortSignal;
   status?: InvoiceStatus | "all";
   search?: string;
   reservationId?: string;
@@ -231,6 +232,7 @@ export type InvoiceFilters = {
 };
 
 export type CreditFilters = {
+  signal?: AbortSignal;
   status?: CreditNoteStatus | "all";
   search?: string;
   invoiceId?: string;
@@ -241,6 +243,7 @@ export type CreditFilters = {
 };
 
 export type RefundFilters = {
+  signal?: AbortSignal;
   status?: RefundStatus | "all";
   search?: string;
   invoiceId?: string;
@@ -253,6 +256,7 @@ export type RefundFilters = {
 
 export async function listInvoices(propertyId: string, filters: InvoiceFilters = {}) {
   const response = await api.get<InvoiceListResponse>("/invoices", {
+    signal: filters.signal,
     params: {
       property_id: propertyId,
       status: filters.status,
@@ -376,6 +380,7 @@ export async function voidInvoicePayment(
 
 export async function listCreditNotes(propertyId: string, filters: CreditFilters = {}) {
   const response = await api.get<CreditListResponse>("/credits", {
+    signal: filters.signal,
     params: {
       property_id: propertyId,
       status: filters.status,
@@ -452,6 +457,7 @@ export async function voidCreditNote(propertyId: string, creditId: string, reaso
 
 export async function listRefunds(propertyId: string, filters: RefundFilters = {}) {
   const response = await api.get<RefundListResponse>("/refunds", {
+    signal: filters.signal,
     params: {
       property_id: propertyId,
       status: filters.status,

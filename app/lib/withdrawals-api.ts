@@ -79,7 +79,7 @@ export type CreateWithdrawalInput = {
 
 export async function listWithdrawals(
   propertyId: string,
-  options: { status?: WithdrawalStatus | "all"; search?: string; limit?: number; dateFrom?: string; dateTo?: string; mine?: boolean; signal?: AbortSignal } = {}
+  options: { status?: WithdrawalStatus | "all"; search?: string; page?: number; limit?: number; dateFrom?: string; dateTo?: string; mine?: boolean; signal?: AbortSignal } = {}
 ) {
   const response = await api.get<WithdrawalListResponse>("/withdrawals", {
     signal: options.signal,
@@ -90,6 +90,7 @@ export async function listWithdrawals(
       search: options.search || undefined,
       date_from: options.dateFrom || undefined,
       date_to: options.dateTo || undefined,
+      page: options.page,
       limit: options.limit ?? 100
     }
   });

@@ -28,15 +28,17 @@ export type ReceivableListResponse = {
   receivables: BackendReceivable[];
 };
 
-export async function listReceivables(propertyId: string, filters: {
+type ReceivableFilters = {
   status?: ReceivableStatus | "all";
   search?: string;
   dateFrom?: string;
   dateTo?: string;
-  page?: number;
-  limit?: number;
-} = {}) {
+  signal?: AbortSignal;
+};
+
+export async function listReceivables(propertyId: string, filters: ReceivableFilters & { page?: number; limit?: number } = {}) {
   const response = await api.get<ReceivableListResponse>("/receivables", {
+    signal: filters.signal,
     params: {
       property_id: propertyId,
       status: filters.status || "all",
@@ -48,6 +50,22 @@ export async function listReceivables(propertyId: string, filters: {
     }
   });
   return response.data;
+}
+
+// Fetch full pages only for exports. Never save a partial or duplicated list.
+export async function listAllReceivables(propertyId: string, filters: ReceivableFilters) {
+  const options = { ...filters, limit: 100 };
+  const first = await listReceivables(propertyId, { ...options, page: 1 });
+  const rows = [...first.receivables];
+  for (let page = 2; page <= first.pages; page++) {
+    const next = await listReceivables(propertyId, { ...options, page });
+    if (next.page !== page || next.total !== first.total) throw new Error("Receivables changed during export.");
+    rows.push(...next.receivables);
+  }
+  if (rows.length !== first.total || new Set(rows.map(row => row.invoice_id)).size !== first.total) {
+    throw new Error("Incomplete receivables export.");
+  }
+  return rows;
 }
 
 export function getReceivablesApiErrorMessage(error: unknown) {

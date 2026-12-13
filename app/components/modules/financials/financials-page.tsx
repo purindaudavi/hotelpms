@@ -1,12 +1,8 @@
 "use client";
 
-import { type Dispatch, type FormEvent, type SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
+import { type Dispatch, type FormEvent, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Download,
   Eye,
   FileText,
@@ -27,6 +23,8 @@ import { ProfitLossPage } from "./profit&loss";
 import { CreditNotesPage, InvoiceDrawer, InvoicesPage, RefundsPage } from "./financial-documents-page";
 import { WithdrawalsPage } from "./withdrawals-page";
 import { DateRangeFilter } from "./date-range-filter";
+import { Pagination } from "./pagination";
+import { useFinancialList } from "./use-financial-list";
 import { getBookingsApiErrorMessage, getReservationDetails } from "@/app/lib/bookings-api";
 import {
   type BackendFinancialTransaction,
@@ -45,6 +43,8 @@ import {
 } from "@/app/lib/purchases-expenses-api";
 import {
   type BackendReceivable,
+  type ReceivableStatus as ApiReceivableStatus,
+  listAllReceivables,
   getReceivablesApiErrorMessage,
   listReceivables
 } from "@/app/lib/receivables-api";
@@ -320,10 +320,10 @@ export function FinancialsPage(props: FinancialsPageProps) {
   }
 
   if (section === "purchases") return <PurchasesPage key={initialReference || "purchases"} {...shared} />;
-  if (section === "invoices") return <FinancialFrame><InvoicesPage key={initialReference || "invoices"} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} onReservationChanged={refreshReservation} /></FinancialFrame>;
-  if (section === "credit-notes") return <FinancialFrame><CreditNotesPage key={initialReference || "credit-notes"} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} /></FinancialFrame>;
-  if (section === "refunds") return <FinancialFrame><RefundsPage key={initialReference || "refunds"} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} /></FinancialFrame>;
-  if (section === "withdrawals") return <FinancialFrame><WithdrawalsPage key={initialReference || "withdrawals"} initialReference={initialReference} propertyId={props.propertyId} setToast={props.setToast} /></FinancialFrame>;
+  if (section === "invoices") return <FinancialFrame><InvoicesPage key={`${props.propertyId}:${initialReference}`} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} onReservationChanged={refreshReservation} /></FinancialFrame>;
+  if (section === "credit-notes") return <FinancialFrame><CreditNotesPage key={`${props.propertyId}:${initialReference}`} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} /></FinancialFrame>;
+  if (section === "refunds") return <FinancialFrame><RefundsPage key={`${props.propertyId}:${initialReference}`} initialReference={initialReference} propertyId={props.propertyId} reservations={props.reservations} setToast={props.setToast} /></FinancialFrame>;
+  if (section === "withdrawals") return <FinancialFrame><WithdrawalsPage key={`${props.propertyId}:${initialReference}`} initialReference={initialReference} propertyId={props.propertyId} setToast={props.setToast} /></FinancialFrame>;
   if (section === "expenses") return <ExpensesPage key={initialReference || "expenses"} {...shared} />;
   if (section === "payables") return <PayablesPage {...shared} />;
   if (section === "receivables") return <ReceivablesPage key={props.propertyId} {...shared} onReservationChanged={refreshReservation} />;
@@ -948,44 +948,16 @@ function PayablesPage({ propertyId, purchases, setPurchases, suppliers, setSuppl
 function ReceivablesPage({ propertyId, agents, setAgents, setToast, onReservationChanged }: SharedFinancialState & {
   onReservationChanged: (reservationId: string) => Promise<void>;
 }) {
-  const [receivables, setReceivables] = useState<Receivable[]>([]);
+  const { data, filters, pagination, loading, error, refresh } = useFinancialList({
+    propertyId, initialStatus: "to_be_paid" as ApiReceivableStatus | "all",
+    request: listReceivables, errorMessage: getReceivablesApiErrorMessage
+  });
+  const receivables = data?.receivables.map(fromBackendReceivable) ?? [];
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<ReceivableStatus | "All">("To be Paid");
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  const loadReceivables = useCallback(async () => {
-    setLoading(true);
-    setReceivables([]);
-    try {
-      const response = await listReceivables(propertyId, {
-        status: status === "All" ? "all" : status === "Paid" ? "paid" : "to_be_paid",
-        search: search.trim(),
-        dateFrom,
-        dateTo,
-        limit: 100
-      });
-      setReceivables(response.receivables.map(fromBackendReceivable));
-    } catch (error) {
-      setToast(getReceivablesApiErrorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }, [dateFrom, dateTo, propertyId, search, setToast, status]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => void loadReceivables(), 250);
-    return () => window.clearTimeout(timer);
-  }, [loadReceivables]);
-
-  const visibleReceivables = receivables;
-
-  const paged = paginate(visibleReceivables, page, rowsPerPage);
+  const [exporting, setExporting] = useState(false);
+  const exportRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => exportRequest.current?.abort(), []);
 
   function saveAgent(agent: TravelAgent) {
     setAgents((current) => upsertById(current, agent));
@@ -993,25 +965,41 @@ function ReceivablesPage({ propertyId, agents, setAgents, setToast, onReservatio
     setToast(`${agent.name} saved`);
   }
 
-  function exportReceivables() {
-    downloadCsv(
-      "receivables.csv",
-      ["Doc No", "Res No", "Name", "Tour No", "Date", "Currency", "INV Value", "Booker Name", "Paid", "Balance", "Age", "Status"],
-      visibleReceivables.map((row) => [row.docNo, row.resNo, row.name, row.tourNo, row.date, row.currency, row.invValue, row.bookerName, row.paid, row.balance, row.age, row.status])
-    );
-    setToast("Receivables exported");
+  async function exportReceivables() {
+    if (exportRequest.current) return;
+    const controller = new AbortController();
+    exportRequest.current = controller;
+    setExporting(true);
+    try {
+      const { search, status, dateFrom, dateTo } = filters;
+      const rows = await listAllReceivables(propertyId, {
+        search: search.trim(), status, dateFrom, dateTo, signal: controller.signal
+      });
+      if (controller.signal.aborted) return;
+      downloadCsv(
+        "receivables.csv",
+        ["Doc No", "Res No", "Name", "Tour No", "Date", "Currency", "INV Value", "Booker Name", "Paid", "Balance", "Age", "Status"],
+        rows.map(fromBackendReceivable).map((row) => [row.docNo, row.resNo, row.name, row.tourNo, row.date, row.currency, row.invValue, row.bookerName, row.paid, row.balance, row.age, row.status])
+      );
+      setToast("Receivables exported");
+    } catch {
+      if (!controller.signal.aborted) setToast("Receivables export failed. Refresh and retry.");
+    } finally {
+      exportRequest.current = null;
+      setExporting(false);
+    }
   }
 
   return (
     <FinancialFrame>
-      <PageActionBar title="Receivable">
-        <ActionButton onClick={() => void loadReceivables()} disabled={loading}>
+      <PageActionBar title="Receivables">
+        <ActionButton onClick={refresh} disabled={loading}>
           <RefreshCw className="h-4 w-4" />
           Refresh
         </ActionButton>
-        <ActionButton onClick={exportReceivables}>
+        <ActionButton onClick={exportReceivables} disabled={exporting || !data?.total}>
           <Download className="h-4 w-4" />
-          Export Excel
+          {exporting ? "Exporting..." : "Export Excel"}
         </ActionButton>
         <ActionButton tone="dark" onClick={() => setDrawerOpen(true)}>
           <Plus className="h-4 w-4" />
@@ -1019,23 +1007,20 @@ function ReceivablesPage({ propertyId, agents, setAgents, setToast, onReservatio
         </ActionButton>
       </PageActionBar>
 
-      <SearchInput value={search} onChange={setSearch} />
-      <DateRangeFilter dateFrom={dateFrom} dateTo={dateTo} onDateFromChange={setDateFrom} onDateToChange={setDateTo} disabled={loading} />
+      <SearchInput value={filters.search} onChange={filters.onSearch} />
+      <DateRangeFilter dateFrom={filters.dateFrom} dateTo={filters.dateTo} onDateFromChange={filters.onDateFrom} onDateToChange={filters.onDateTo} disabled={loading} />
 
       <DataPanel
         action={
           <SegmentedControl
             compact
             tabs={[
-              { label: "To be Paid", value: "To be Paid" },
-              { label: "Paid", value: "Paid" },
-              { label: "All", value: "All" }
+              { label: "To be Paid", value: "to_be_paid" },
+              { label: "Paid", value: "paid" },
+              { label: "All", value: "all" }
             ]}
-            value={status}
-            onChange={(value) => {
-              setStatus(value);
-              setPage(1);
-            }}
+            value={filters.status}
+            onChange={filters.onStatus}
           />
         }
       >
@@ -1049,13 +1034,13 @@ function ReceivablesPage({ propertyId, agents, setAgents, setToast, onReservatio
               </tr>
             </thead>
             <tbody>
-              {paged.rows.map((row) => (
+              {receivables.map((row) => (
                 <tr key={row.id} className="border-b border-line hover:bg-slate-50">
-                  <td className="px-4 py-4">{row.docNo}</td>
-                  <td className="px-4 py-4">{row.resNo}</td>
+                  <td className="whitespace-nowrap px-4 py-4">{row.docNo}</td>
+                  <td className="whitespace-nowrap px-4 py-4">{row.resNo}</td>
                   <td className="px-4 py-4">{row.name}</td>
                   <td className="px-4 py-4">{row.tourNo}</td>
-                  <td className="px-4 py-4">{row.date}</td>
+                  <td className="whitespace-nowrap px-4 py-4">{shortDate(row.date)}</td>
                   <td className="whitespace-nowrap px-4 py-4">{money(row.invValue, row.currency)}</td>
                   <td className="px-4 py-4">{row.bookerName}</td>
                   <td className="whitespace-nowrap px-4 py-4">{money(row.paid, row.currency)}</td>
@@ -1073,15 +1058,17 @@ function ReceivablesPage({ propertyId, agents, setAgents, setToast, onReservatio
                   </td>
                 </tr>
               ))}
-              {!paged.rows.length ? (
+              {!receivables.length ? (
                 <tr>
-                  <td colSpan={11} className="px-4 py-16 text-center text-slate-500">No receivables found</td>
+                  <td colSpan={11} className="px-4 py-16 text-center text-slate-500">
+                    {error ? <span role="alert" className="text-red-600">{error}</span> : loading ? "Loading receivables..." : "No receivables found"}
+                  </td>
                 </tr>
               ) : null}
             </tbody>
           </table>
         </div>
-        <Pagination total={visibleReceivables.length} page={paged.page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} />
+        {data && <Pagination {...pagination} />}
       </DataPanel>
 
       {selectedInvoiceId && (
@@ -1092,7 +1079,7 @@ function ReceivablesPage({ propertyId, agents, setAgents, setToast, onReservatio
           setToast={setToast}
           onClose={() => setSelectedInvoiceId(null)}
           onChanged={(reservationId) => {
-            void loadReceivables();
+            refresh();
             void onReservationChanged(reservationId);
           }}
         />
@@ -1991,68 +1978,6 @@ function DetailList({ items }: { items: Array<[string, React.ReactNode]> }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-function Pagination({
-  total,
-  page,
-  rowsPerPage,
-  onPageChange,
-  onRowsPerPageChange
-}: {
-  total: number;
-  page: number;
-  rowsPerPage: number;
-  onPageChange: (page: number) => void;
-  onRowsPerPageChange: (rows: number) => void;
-}) {
-  const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
-  const start = total === 0 ? 0 : (page - 1) * rowsPerPage + 1;
-  const end = Math.min(total, page * rowsPerPage);
-
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-3 pt-4 text-sm text-slate-500">
-      <span>{start}-{end} of {total}</span>
-      <label className="flex items-center gap-2">
-        Rows per page
-        <select
-          value={rowsPerPage}
-          onChange={(event) => {
-            onRowsPerPageChange(Number(event.target.value));
-            onPageChange(1);
-          }}
-          className="focus-ring h-10 rounded-md border border-line bg-white px-3 text-ink"
-        >
-          {[5, 10, 25, 50].map((value) => (
-            <option key={value} value={value}>{value}</option>
-          ))}
-        </select>
-      </label>
-      <span className="font-semibold text-ink">{page} / {totalPages}</span>
-      <div className="flex items-center gap-1">
-        <PagerButton label="First page" disabled={page <= 1} onClick={() => onPageChange(1)}>
-          <ChevronsLeft className="h-4 w-4" />
-        </PagerButton>
-        <PagerButton label="Previous page" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
-          <ChevronLeft className="h-4 w-4" />
-        </PagerButton>
-        <PagerButton label="Next page" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>
-          <ChevronRight className="h-4 w-4" />
-        </PagerButton>
-        <PagerButton label="Last page" disabled={page >= totalPages} onClick={() => onPageChange(totalPages)}>
-          <ChevronsRight className="h-4 w-4" />
-        </PagerButton>
-      </div>
-    </div>
-  );
-}
-
-function PagerButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="grid h-9 w-9 place-items-center rounded-md border border-line bg-white text-slate-600 disabled:opacity-40">
-      {children}
-    </button>
   );
 }
 
